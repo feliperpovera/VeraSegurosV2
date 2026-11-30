@@ -40,6 +40,17 @@ async function smsOk(tel: string, code: string) {
   return r.ok && (await r.json()).status === "approved";
 }
 
+// Empleado activo del CRM (sesión de Supabase Auth): cotiza sin SMS y sin límite por IP, igual que la función autos.
+async function empleado(req: Request) {
+  const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return null;
+  const { data } = await db.auth.getUser(jwt);
+  const email = data?.user?.email?.toLowerCase();
+  if (!email) return null;
+  const { data: e } = await db.from("empleado").select("email,nombre").eq("email", email).eq("activo", true).maybeSingle();
+  return e ?? null;
+}
+
 // Nombres de los grupos de coberturas que devuelve SURA (cdGrupoCoberturasResultadoTarifa).
 const GRUPOS: Record<string, string> = {
   PADanosAlCarroGrp: "Daños al carro", PAHurtoAlCarroGrp: "Hurto", PADanosATerceros: "Responsabilidad civil",
@@ -67,7 +78,7 @@ function vehiculoDe(arr: any[]) {
     fasecolda: txt(v.cdFasecolda, 10), valor: Number(v.valorTotalAsegurado ?? v.valorAsegurado) || 0 } : null;
 }
 
-async function cotizar(b: any, ip: string) {
+async function cotizar(b: any, ip: string, emp: any) {
   const placa = txt(b.placa, 7).toUpperCase().replace(/[^A-Z0-9]/g, "");
   const fasecolda = dig(b.fasecolda, 10), modelo = dig(b.modelo, 4), ceroKm = !!b.ceroKm, colectiva = dig(b.colectiva, 20);
   const tipoDoc = b.tipoDoc === "E" ? "E" : "C", doc = dig(b.doc, 12), ciudad = dig(b.ciudad, 5);
@@ -75,16 +86,16 @@ async function cotizar(b: any, ip: string) {
   const nac = /^\d{4}-\d{2}-\d{2}$/.test(b.nacimiento) ? b.nacimiento : "", tel = dig(b.telefono, 10), email = txt(b.email, 120);
   if ((!placa && !(fasecolda && modelo)) || (placa && !/^[A-Z0-9]{5,7}$/.test(placa)) || doc.length < 5 || ciudad.length < 4 || !nombres || !apellidos || !nac
     || !/^3\d{9}$/.test(tel) || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email) || b.acepta !== true) return { status: 400, body: { ok: false, error: "datos" } };
-  if (!(await smsOk(tel, dig(b.codigo, 8)))) return { status: 200, body: { ok: false, error: "codigo" } };
+  if (!emp && !(await smsOk(tel, dig(b.codigo, 8)))) return { status: 200, body: { ok: false, error: "codigo" } };
 
   const ip_hash = await sha(ip + new Date().toISOString().slice(0, 10)), desde = new Date(Date.now() - 86_400_000).toISOString();
   const [{ count: mias }, { count: total }] = await Promise.all([
     db.from("sura_cotizacion").select("id", { count: "exact", head: true }).eq("ip_hash", ip_hash).gte("creado", desde),
     db.from("sura_cotizacion").select("id", { count: "exact", head: true }).gte("creado", desde)]);
-  if ((mias ?? 0) >= POR_IP_DIA || (total ?? 0) >= TOPE_DIA) return { status: 429, body: { ok: false, error: "limite" } };
+  if ((!emp && (mias ?? 0) >= POR_IP_DIA) || (total ?? 0) >= TOPE_DIA) return { status: 429, body: { ok: false, error: "limite" } };
 
   const [n1, ...n2] = nombres.split(" "), [a1, ...a2] = apellidos.split(" ");
-  const datos = { placa, fasecolda, modelo, ceroKm, ...(colectiva ? { colectiva } : {}), tipoDoc, doc, ciudad, nombres, apellidos, nac, tel, email, utm: b.utm ?? null,
+  const datos = { placa, fasecolda, modelo, ceroKm, ...(colectiva ? { colectiva } : {}), tipoDoc, doc, ciudad, nombres, apellidos, nac, tel, email, utm: emp ? { source: "crm", medium: "asesor" } : b.utm ?? null, ...(emp ? { empleado: emp.email, empleado_nombre: emp.nombre } : {}),
     consentimiento: { fecha: new Date().toISOString(), version: "2026-11-27" } };
   const t = crypto.randomUUID().replace(/-/g, "");
   const { data: c, error } = await db.from("sura_cotizacion").insert({ token: t, ip_hash, datos }).select("id").single();
@@ -124,7 +135,7 @@ async function cotizar(b: any, ip: string) {
   // Solo 200 y 400 son respuestas de negocio; 401/403 (llave), 429 (cupo) y 5xx son fallas nuestras o de SURA.
   const estado = buenos.length ? "cotizada" : (r.status === 200 || r.status === 400) && !(planes.length && planes.every((p: any) => p.tecnico)) ? "sin_planes" : "error";
   await db.from("sura_cotizacion").update({ estado, planes, respuesta: r.body }).eq("id", c.id);
-  await correo(`Autos SURA (pauta) ${buenos.length ? "cotizada" : estado === "error" ? `ERROR SURA ${r.status}` : "SIN PLANES"}: ${nombres} ${apellidos} · ${placa || "0 km"}`,
+  await correo(`Autos SURA (${emp ? "CRM" : "pauta"}) ${buenos.length ? "cotizada" : estado === "error" ? `ERROR SURA ${r.status}` : "SIN PLANES"}: ${nombres} ${apellidos} · ${placa || "0 km"}`,
     htmlInterno(datos, planes, buenos.length ? "" : esc(r.body?.mensaje ?? r.body?.errors?.[0]?.message ?? `HTTP ${r.status}`).slice(0, 300)));
   if (buenos.length) await correo(`${nombres}, tus precios del seguro de autos SURA`, htmlCliente(datos, buenos, vehiculo), email);
   if (!buenos.length) return { status: 200, body: { ok: false, id: c.id, t, error: estado === "error" ? "servicio" : "rechazo",
@@ -250,7 +261,7 @@ function htmlInterno(d: any, planes: any[], nota: string) {
   const f = (k: string, v: unknown) => `<tr><td style="padding:4px 12px 4px 0;color:#646a78">${k}</td><td>${esc(v || "—")}</td></tr>`;
   const wa = `https://wa.me/57${d.tel}?text=` + encodeURIComponent(`Hola ${d.nombres}, te escribo de Vera Seguros por tu seguro de autos SURA${d.placa ? " para la placa " + d.placa : ""}.`);
   return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;color:#1d2433">
-  <h2 style="color:#0033a0;margin:0 0 12px">Autos SURA (landing de pauta): ${esc(d.nombres)} ${esc(d.apellidos)}</h2>
+  <h2 style="color:#0033a0;margin:0 0 12px">Autos SURA (${d.empleado ? "CRM · " + esc(d.empleado_nombre || d.empleado) : "landing de pauta"}): ${esc(d.nombres)} ${esc(d.apellidos)}</h2>
   ${nota ? `<p style="background:#fff8e1;padding:10px 12px;border-radius:8px">${nota}</p>` : ""}
   <table style="font-size:14px;border-collapse:collapse">${f("Celular", d.tel)}${f("Correo", d.email)}${f("Documento", `${d.tipoDoc} ${d.doc}`)}${f("Nacimiento", d.nac)}${f("Ciudad (DANE)", d.ciudad)}${f("Vehículo", d.placa ? "Placa " + d.placa : `0 km · Fasecolda ${d.fasecolda} · ${d.modelo}`)}${d.colectiva ? f("Póliza colectiva", d.colectiva) : ""}${f("Origen", d.utm ? [d.utm.source, d.utm.medium, d.utm.campaign].filter(Boolean).join(" / ") : "")}</table>
   ${planes.length ? `<h3 style="color:#0033a0">Planes</h3><table style="width:100%;font-size:14px;border-collapse:collapse">${planes.map((p) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e2e3e8">${esc(p.nombre)}</td><td style="padding:6px 0;border-bottom:1px solid #e2e3e8;text-align:right">${p.ok ? `<b>${peso(p.pagos?.[0]?.primaTotal ?? 0)}</b> · cot. ${esc(p.idCotizacion)}` : esc(p.motivo)}</td></tr>`).join("")}</table>` : ""}
@@ -260,12 +271,12 @@ function htmlInterno(d: any, planes: any[], nota: string) {
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   const cors = { "Access-Control-Allow-Origin": ORIGENES.includes(origin) ? origin : ORIGENES[0], "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "content-type", "Content-Type": "application/json" };
+    "Access-Control-Allow-Headers": "content-type, authorization", "Content-Type": "application/json" };
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST" || !ORIGENES.includes(origin)) return new Response('{"ok":false}', { status: 403, headers: cors });
   const b = await req.json().catch(() => ({}));
   try {
-    const r = b.accion === "cotizar" ? await cotizar(b, req.headers.get("x-forwarded-for")?.split(",")[0] ?? "")
+    const r = b.accion === "cotizar" ? await cotizar(b, req.headers.get("x-forwarded-for")?.split(",")[0] ?? "", await empleado(req))
       : b.accion === "expedir" ? await expedir(b) : b.accion === "estado" ? await estado(b) : b.accion === "pagado" ? await pagado(b) : { status: 400, body: { ok: false } };
     return new Response(JSON.stringify(r.body), { status: r.status, headers: cors });
   } catch (e) {

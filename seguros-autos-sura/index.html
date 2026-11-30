@@ -7,6 +7,7 @@
 <meta name="description" content="Seguro de autos SURA: cotiza con tu placa el seguro todo riesgo SURA para tu carro y conoce el precio del Plan Autos Clásico y Global. Pago anual o en cuotas, asesoría gratis con Vera.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0033a0">
+<script>/* ?crm=1: dentro del CRM solo se ve el formulario (cotiza con la sesión del asesor, sin SMS) */ if(/[?&]crm=1/.test(location.search))document.documentElement.classList.add('crm');</script>
 <link rel="icon" type="image/jpeg" href="/assets/favicon-vera.jpg">
 <link rel="preload" as="image" href="/assets/lg/sura-recorte.png">
 <script src="/cookies.js"></script>
@@ -17,6 +18,8 @@
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--r:16px}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
+html.crm body{background:transparent}html.crm .franja,html.crm header.top,html.crm .hero .texto,html.crm main>section:not(.hero),html.crm main>.wrap,html.crm footer,html.crm .wa-flot,html.crm #vera-ck,html.crm .solo-web{display:none!important}
+html.crm .hero{background:none}html.crm .hero .wrap{display:block;max-width:640px;padding:4px 0 24px}html.crm .form{box-shadow:0 0 0 1px var(--linea)}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{font-family:var(--font);color:var(--ink);background:#fff;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:var(--azul)}

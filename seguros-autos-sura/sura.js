@@ -6,13 +6,20 @@
   var $ = function (id) { return document.getElementById(id); };
   var peso = function (n) { return '$' + Math.round(n || 0).toLocaleString('es-CO'); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var CRM = /[?&]crm=1/.test(location.search);
+  var sesion = function () { try { return JSON.parse(localStorage.getItem('sb-cwfvqusyvfdohjmgefli-auth-token')).access_token || ''; } catch (e) { return ''; } };
   var post = function (fn, body) {
-    return fetch(BASE + fn, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    var h = { 'content-type': 'application/json' };
+    if (CRM && fn === 'autos-sura' && sesion()) h.authorization = 'Bearer ' + sesion(); // el asesor cotiza sin SMS
+    return fetch(BASE + fn, { method: 'POST', headers: h, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'servicio' }; }); })
       .catch(function () { return { ok: false, error: 'red' }; });
   };
-  var evento = function (n, x) { window.dataLayer = window.dataLayer || []; window.dataLayer.push(Object.assign({ event: 'sura_' + n }, x || {})); };
+  var evento = function (n, x) { if (CRM) return; window.dataLayer = window.dataLayer || []; window.dataLayer.push(Object.assign({ event: 'sura_' + n }, x || {})); };
   var q = new URLSearchParams(location.search);
+  // Altura para el iframe del CRM.
+  if (CRM && parent !== window) { var alto = function () { parent.postMessage({ veraCotizador: 'alto', alto: Math.ceil(document.body.getBoundingClientRect().height) + 8 }, location.origin); };
+    new ResizeObserver(alto).observe(document.body); addEventListener('load', alto); }
   var utm = { source: q.get('utm_source') || (q.get('gclid') ? 'google' : 'landing-sura'), medium: q.get('utm_medium') || (q.get('gclid') ? 'cpc' : null), campaign: q.get('utm_campaign') || 'autos_sura', gclid: q.get('gclid') };
 
   var st = { tipo: 'individual', modo: 'placa', doc: 'C', prenda: 'no', rem: 'no', com: 'no', ciudades: {}, cot: null, plan: null, pago: null };
@@ -37,6 +44,7 @@
     });
   }
   seg($('p-veh').querySelector('.seg'), 'modo', function (v) { st.modo = v; $('c-placa').hidden = v !== 'placa'; $('c-nuevo').hidden = v === 'placa'; if (v !== 'placa') marcas(); });
+  if (CRM) { $('b-per').textContent = 'Cotizar con SURA'; if (q.get('tipo') === 'colectiva') setTimeout(function () { document.querySelector('[data-tipo=colectiva]').click(); }); }
   seg(document.querySelector('[data-tipo]').parentNode, 'tipo', function (v) { st.tipo = v; $('c-colectiva').hidden = v !== 'colectiva'; if (v === 'colectiva') $('colectiva').focus(); });
   $('r-atras').onclick = function () { paso('p-per'); $('codigo').value = ''; $('c-codigo').hidden = true; $('b-per').textContent = 'Enviar código'; };
   seg($('p-per').querySelector('.seg'), 'doc', function (v) { st.doc = v; });
@@ -146,6 +154,7 @@
   $('p-per').onsubmit = function (e) {
     e.preventDefault(); $('e-per').textContent = '';
     var d = leerPer(); if (!d) return;
+    if (CRM) { per = d; $('b-per').disabled = true; $('b-per').textContent = 'Cotizando…'; return cotizar(Object.assign({ accion: 'cotizar', acepta: true, utm: utm }, veh, per)); } // sesión del asesor: sin SMS
     if ($('c-codigo').hidden || !per || per.telefono !== d.telefono) { per = d; return enviarSms(); }
     per = d;
     var codigo = $('codigo').value.replace(/\D/g, '');

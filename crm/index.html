@@ -298,9 +298,15 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenu
 
 // Menú agrupado: un grupo con una sola opción visible queda como botón directo.
 function menu(tabs) {
-  const nombre = Object.fromEntries(tabs), boton = (k) => `<button data-v="${k}">${nombre[k]}</button>`, grupo = (g, html) => html ? `<span class="grupo"><button type="button" class="abre" aria-expanded="false">${g} <i>▾</i></button><div class="sub" hidden>${html}</div></span>` : '';
-  const de = (ks) => ks.filter((k) => nombre[k]).map(boton).join('');
-  return de(['inicio', 'agenda', 'renovaciones', 'cartera', 'siniestros', 'produccion', 'ventas', 'clientes', 'cotizaciones']) + grupo('Más', de(['endosos', 'financiero', 'estrategia', 'correos', 'tareas']));
+  const nombre = Object.fromEntries(tabs), puede = (k) => k.split('/')[0] in nombre;
+  const boton = ([k, t]) => `<button data-v="${k}">${t ?? nombre[k]}</button>`;
+  const grupo = (g, items) => { const b = items.filter(([k]) => puede(k)); if (!b.length) return ''; if (b.length === 1) return boton(b[0]);
+    return `<span class="grupo"><button type="button" class="abre" aria-expanded="false">${g} <i>▾</i></button><div class="sub" hidden>${b.map(boton).join('')}</div></span>`; };
+  return [['inicio'], ['agenda']].filter(([k]) => puede(k)).map(boton).join('')
+    + grupo('Clientes y ventas', [['clientes'], ['cotizaciones', 'Cotizaciones recibidas'], ['produccion'], ['ventas']])
+    + grupo('Cotizar', [['cotizar', 'Comparativo (todas las aseguradoras)'], ['cotizar/renovacion', 'Renovación'], ['cotizar/sura', 'SURA individual (API)'], ['cotizar/colectiva', 'SURA colectiva (API)']])
+    + grupo('Pólizas', [['renovaciones'], ['cartera'], ['endosos'], ['siniestros']])
+    + grupo('Gestión', [['financiero'], ['estrategia'], ['correos'], ['tareas']]);
 }
 // Cada pilar tiene dos vistas del mismo dato: la lista de siempre y su tablero.
 const PILARES = { renovaciones: 'renovaciones', cartera: 'cartera', siniestros: 'siniestros', produccion: 'ventas', endosos: 'endosos' };
@@ -379,7 +385,7 @@ function pantallaClave(desdeCrm = false) {
 async function salir() { saliendo = true; await sb.auth.signOut(); saliendo = false; }
 
 function marcarMenu(v) {
-  const activo = { cliente: 'clientes', siniestro: 'siniestros', cotizar: 'cotizaciones' }[v] ?? pilarDe(v) ?? v;
+  const activo = { cliente: 'clientes', siniestro: 'siniestros' }[v] ?? (v === 'cotizar' ? vista : null) ?? pilarDe(v) ?? v;
   app.querySelectorAll('nav [data-v]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.v === activo));
   app.querySelector('nav [data-v][aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   document.title = `${app.querySelector('nav [data-v][aria-current]')?.textContent ?? 'CRM'} · Vera`;
@@ -393,7 +399,7 @@ function ir(ruta) {
   let [v, id] = String(ruta).split('/');
   if (v === 'contactos') v = 'clientes';
   if (!permitida(v)) v = misTabs[0][0];
-  if (!['cliente', 'siniestro'].includes(v)) id = undefined;
+  if (!['cliente', 'siniestro', 'cotizar'].includes(v)) id = undefined;
   vista = id ? `${v}/${id}` : v;
   if (location.hash.slice(1) !== vista) location.hash = vista;
   marcarMenu(v); pintarPilar(v);
@@ -1815,14 +1821,18 @@ async function ficha(m, id) {
 // ───────── Cotizar autos ─────────
 // El mismo cotizador de veraseguros.com; con ?crm=1 usa la sesión del empleado en lugar del SMS.
 // Al cotizar, el cliente, la oportunidad y la tarea se crean solos en Supabase (trigger crm en auto_cotizacion).
-function cotizar(m) {
-  // Dos paneles: seguro nuevo y renovación (carátula, compañías que se quitan y correo desde comunicaciones@).
-  const PANEL = { nuevo: ['Seguro nuevo', '/cotizador-de-autos/?crm=1'], renovacion: ['Renovación', '/cotizador-de-autos/?crm=1&tipo=renovacion'] };
+// SURA individual y colectiva: la página SURA (?crm=1) cotiza y expide directo con la API de SURA (función autos-sura), sin SMS.
+const PANEL_COTIZAR = { nuevo: ['Comparativo nuevo', '/cotizador-de-autos/?crm=1', 'Cotizar seguro nuevo'], renovacion: ['Renovación', '/cotizador-de-autos/?crm=1&tipo=renovacion', 'Cotizar renovación'],
+  sura: ['SURA individual', '/seguros-autos-sura/?crm=1', 'Cotizar con SURA (API)'], colectiva: ['SURA colectiva', '/seguros-autos-sura/?crm=1&tipo=colectiva', 'Cotizar colectiva SURA (API)'] };
+function cotizar(m, inicial) {
+  // Paneles: comparativo nuevo y renovación (Agentemotor) y SURA directo (individual y colectiva).
+  const PANEL = PANEL_COTIZAR;
   const abre = (k) => {
-    m.innerHTML = `<h1>${k === 'nuevo' ? 'Cotizar seguro nuevo' : 'Cotizar renovación'}</h1><div class="segmento" role="group" aria-label="Qué vas a cotizar" style="margin-bottom:14px">${Object.entries(PANEL).map(([x, [t]]) => `<button data-panel="${x}" aria-pressed="${x === k}">${t}</button>`).join('')}</div><iframe class="cotizador" id="cot" title="Cotizador de autos: ${PANEL[k][0]}" src="${PANEL[k][1]}"></iframe>`;
+    if (location.hash.slice(1) !== `cotizar/${k}` && k !== 'nuevo') history.replaceState(null, '', `#cotizar/${k}`);
+    m.innerHTML = `<h1>${PANEL[k][2]}</h1><div class="segmento" role="group" aria-label="Qué vas a cotizar" style="margin-bottom:14px">${Object.entries(PANEL).map(([x, [t]]) => `<button data-panel="${x}" aria-pressed="${x === k}">${t}</button>`).join('')}</div><iframe class="cotizador" id="cot" title="Cotizador de autos: ${PANEL[k][0]}" src="${PANEL[k][1]}"></iframe>`;
     m.querySelectorAll('[data-panel]').forEach((b) => b.onclick = () => abre(b.dataset.panel));
   };
-  abre('nuevo');
+  abre(PANEL[inicial] ? inicial : 'nuevo');
 }
 addEventListener('message', (e) => {
   if (e.origin === location.origin && e.data?.veraCotizador === 'alto') { const f = document.getElementById('cot'); if (f) f.style.height = e.data.alto + 'px'; }
