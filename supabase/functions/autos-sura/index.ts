@@ -157,6 +157,9 @@ async function expedir(b: any) {
   const link = `https://veraseguros.com/seguros-autos-sura/pago.html#${c.id}.${clave}`;
   await correo(`Autos SURA (pauta) COBRAR Y EXPEDIR: ${d.nombres} ${d.apellidos} · ${placa} · ${p.nombre} · ${pago ? peso(pago.primaTotal) : ""}`,
     htmlInterno({ ...d, placa }, [p], `El cliente pidió expedir. <b>Cóbrale ${esc(pago?.forma ?? "")} ${pago ? (pago.cuotas > 1 ? `${pago.cuotas} cuotas de ${peso(pago.cuota)}` : peso(pago.primaTotal)) : ""}</b>. Cuando el pago esté confirmado, registra el comprobante aquí y SURA expide: <a href="${link}">Registrar pago y expedir</a>.<br>Chasis ${esc(chasis)} · Motor ${esc(motor)} · Dirección ${esc(dir)}.`));
+  const cobro = pago ? (pago.cuotas > 1 ? `${pago.cuotas} cuotas de ${peso(pago.cuota)}` : `${peso(pago.primaTotal)} al año`) : "";
+  await correo(`${d.nombres}, recibimos tu solicitud del seguro SURA`, htmlAvance(d, "Recibimos tu solicitud",
+    `Pediste expedir el <b>${esc(p.nombre)}</b> para la placa <b>${esc(placa)}</b>${cobro ? `, pagando <b>${esc(cobro)}</b>` : ""}. Un asesor de Vera te envía por WhatsApp el enlace de pago. Cuando el pago esté confirmado, SURA expide tu póliza y te avisamos.`), d.email);
   return { status: 200, body: { ok: true, pendientePago: true } };
 }
 
@@ -182,6 +185,8 @@ async function pagado(b: any) {
   const d = c!.datos;
   await correo(`Autos SURA (pauta) EXPEDICIÓN ${ok ? "enviada" : "con ERROR"}: ${d.nombres} ${d.apellidos} · ${e.solicitud.infoVehiculo.placa} · ${e.plan}`,
     htmlInterno(d, [], `${ok ? "SURA recibió la solicitud de expedición. Avísale a SURA del recaudo para la legalización." : "SURA rechazó la expedición: " + esc(r.body?.mensaje ?? r.status)}<br>Pago: ${esc(medio)} · ref. ${esc(ref)} · registró ${esc(quien)}.`));
+  if (ok) await correo(`${d.nombres}, SURA está expidiendo tu póliza`, htmlAvance(d, "Recibimos tu pago",
+    `Registramos tu pago (${esc(medio)}, ref. ${esc(ref)}) y enviamos la expedición del <b>${esc(e.plan)}</b> para la placa <b>${esc(e.solicitud.infoVehiculo.placa)}</b> a SURA. Si SURA pide inspección, tu asesor te avisa. La póliza te llega a este correo.`), d.email);
   return { status: 200, body: { ok, motivo: ok ? undefined : String(r.body?.mensaje ?? r.body?.errors?.[0]?.message ?? `HTTP ${r.status}`).split("|")[0].slice(0, 200) } };
 }
 
@@ -218,6 +223,16 @@ function htmlCliente(d: any, planes: any[], v: any) {
   <p style="margin:24px 0 10px"><a href="${wa}" style="background:#0033a0;color:#fff;padding:14px 24px;border-radius:980px;text-decoration:none;font-weight:700;display:inline-block">Quiero expedir mi póliza</a></p>
   <p style="font-size:14px;color:#4b5263">Un asesor de Vera te acompaña en la compra y en cada siniestro, sin costo adicional.</p>
   <p style="font-size:12px;color:#646a78;line-height:1.5;margin-top:28px">Recibes este correo porque cotizaste en veraseguros.com y autorizaste el contacto. Precios calculados por Seguros Generales Suramericana S.A., sujetos a inspección y aceptación; no constituyen una póliza expedida. Vera Asesores Ltda., NIT 901.039.892-0, intermediario de seguros. Para no recibir más correos responde "no más".</p></div>`;
+}
+// Avances al cliente (solicitud y pago), con el mismo diseño del correo de precios.
+function htmlAvance(d: any, titulo: string, texto: string) {
+  const wa = "https://wa.me/573156705627?text=" + encodeURIComponent(`Hola Vera Seguros, soy ${d.nombres} ${d.apellidos}, tengo una pregunta sobre mi seguro de autos SURA.`);
+  return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1d2433">
+  <p style="margin:16px 0"><img src="https://veraseguros.com/assets/lg/sura-recorte.png" alt="SURA" height="32"> &nbsp; <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" height="28"></p>
+  <h1 style="font-size:22px;color:#0033a0;margin:0 0 8px">${esc(d.nombres)}, ${esc(titulo.charAt(0).toLowerCase() + titulo.slice(1))}</h1>
+  <p style="font-size:15px;line-height:1.6;color:#4b5263">${texto}</p>
+  <p style="margin:24px 0"><a href="${wa}" style="background:#25D366;color:#0b2217;padding:12px 22px;border-radius:980px;text-decoration:none;font-weight:700;display:inline-block">Hablar con mi asesor</a></p>
+  <p style="font-size:12px;color:#646a78;line-height:1.5;margin-top:28px">Seguros Generales Suramericana S.A. expide la póliza. Vera Asesores Ltda., NIT 901.039.892-0, intermediario de seguros.</p></div>`;
 }
 function htmlInterno(d: any, planes: any[], nota: string) {
   const f = (k: string, v: unknown) => `<tr><td style="padding:4px 12px 4px 0;color:#646a78">${k}</td><td>${esc(v || "—")}</td></tr>`;
