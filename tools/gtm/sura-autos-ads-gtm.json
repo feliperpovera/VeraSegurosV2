@@ -1,0 +1,186 @@
+{
+ "exportFormatVersion": 2,
+ "exportTime": "2026-11-30 11:00:00",
+ "containerVersion": {
+  "accountId": "6005057149",
+  "containerId": "52980371",
+  "containerVersionId": "0",
+  "container": {
+   "accountId": "6005057149",
+   "containerId": "52980371",
+   "name": "www.veraseguros.com",
+   "publicId": "GTM-TV8VZGC",
+   "usageContext": [
+    "WEB"
+   ]
+  },
+  "trigger": [
+   {
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "triggerId": "911",
+    "name": "CE | sura_lead (lead SURA autos)",
+    "type": "CUSTOM_EVENT",
+    "customEventFilter": [
+     {
+      "type": "EQUALS",
+      "parameter": [
+       {
+        "type": "TEMPLATE",
+        "key": "arg0",
+        "value": "{{_event}}"
+       },
+       {
+        "type": "TEMPLATE",
+        "key": "arg1",
+        "value": "sura_lead"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "triggerId": "912",
+    "name": "CE | sura_expedir (expedición SURA autos)",
+    "type": "CUSTOM_EVENT",
+    "customEventFilter": [
+     {
+      "type": "EQUALS",
+      "parameter": [
+       {
+        "type": "TEMPLATE",
+        "key": "arg0",
+        "value": "{{_event}}"
+       },
+       {
+        "type": "TEMPLATE",
+        "key": "arg1",
+        "value": "sura_expedir"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "tag": [
+   {
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "tagId": "981",
+    "name": "Google Ads | Conversión | SURA autos - Lead",
+    "type": "awct",
+    "tagFiringOption": "ONCE_PER_EVENT",
+    "firingTriggerId": [
+     "911"
+    ],
+    "parameter": [
+     {
+      "type": "BOOLEAN",
+      "key": "enableNewCustomerReporting",
+      "value": "false"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "enableConversionLinker",
+      "value": "true"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "enableProductReporting",
+      "value": "false"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "enableEnhancedConversion",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "conversionCookiePrefix",
+      "value": "_gcl"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "enableShippingData",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "conversionId",
+      "value": "479644906"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "conversionLabel",
+      "value": "xKgoCLLEtsIdEOqZ2-QB"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "rdp",
+      "value": "false"
+     }
+    ]
+   },
+   {
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "tagId": "982",
+    "name": "Google Ads | Conversión | SURA autos - Solicitud de expedición",
+    "type": "awct",
+    "tagFiringOption": "ONCE_PER_EVENT",
+    "firingTriggerId": [
+     "912"
+    ],
+    "parameter": [
+     {
+      "type": "BOOLEAN",
+      "key": "enableNewCustomerReporting",
+      "value": "false"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "enableConversionLinker",
+      "value": "true"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "enableProductReporting",
+      "value": "false"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "enableEnhancedConversion",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "conversionCookiePrefix",
+      "value": "_gcl"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "enableShippingData",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "conversionId",
+      "value": "479644906"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "conversionLabel",
+      "value": "3UGrCLXEtsIdEOqZ2-QB"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "rdp",
+      "value": "false"
+     }
+    ]
+   }
+  ]
+ }
+}

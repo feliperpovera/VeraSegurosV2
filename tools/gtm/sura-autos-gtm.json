@@ -1,0 +1,331 @@
+{
+ "exportFormatVersion": 2,
+ "containerVersion": {
+  "variable": [
+   {
+    "name": "DLV | plan",
+    "type": "v",
+    "parameter": [
+     {
+      "type": "INTEGER",
+      "key": "dataLayerVersion",
+      "value": "2"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "setDefaultValue",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "name",
+      "value": "plan"
+     }
+    ],
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "variableId": "950"
+   },
+   {
+    "name": "DLV | valor",
+    "type": "v",
+    "parameter": [
+     {
+      "type": "INTEGER",
+      "key": "dataLayerVersion",
+      "value": "2"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "setDefaultValue",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "name",
+      "value": "valor"
+     }
+    ],
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "variableId": "951"
+   },
+   {
+    "name": "DLV | tipo",
+    "type": "v",
+    "parameter": [
+     {
+      "type": "INTEGER",
+      "key": "dataLayerVersion",
+      "value": "2"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "setDefaultValue",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "name",
+      "value": "tipo"
+     }
+    ],
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "variableId": "952"
+   },
+   {
+    "name": "DLV | con_precio",
+    "type": "v",
+    "parameter": [
+     {
+      "type": "INTEGER",
+      "key": "dataLayerVersion",
+      "value": "2"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "setDefaultValue",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "name",
+      "value": "con_precio"
+     }
+    ],
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "variableId": "953"
+   },
+   {
+    "name": "DLV | planes",
+    "type": "v",
+    "parameter": [
+     {
+      "type": "INTEGER",
+      "key": "dataLayerVersion",
+      "value": "2"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "setDefaultValue",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "name",
+      "value": "planes"
+     }
+    ],
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "variableId": "954"
+   },
+   {
+    "name": "DLV | modo",
+    "type": "v",
+    "parameter": [
+     {
+      "type": "INTEGER",
+      "key": "dataLayerVersion",
+      "value": "2"
+     },
+     {
+      "type": "BOOLEAN",
+      "key": "setDefaultValue",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "name",
+      "value": "modo"
+     }
+    ],
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "variableId": "955"
+   }
+  ],
+  "trigger": [
+   {
+    "triggerId": "901",
+    "name": "CE | SURA autos (sura_*)",
+    "type": "CUSTOM_EVENT",
+    "customEventFilter": [
+     {
+      "type": "MATCH_REGEX",
+      "parameter": [
+       {
+        "type": "TEMPLATE",
+        "key": "arg0",
+        "value": "{{_event}}"
+       },
+       {
+        "type": "TEMPLATE",
+        "key": "arg1",
+        "value": "^sura_"
+       }
+      ]
+     }
+    ],
+    "accountId": "6005057149",
+    "containerId": "52980371"
+   }
+  ],
+  "tag": [
+   {
+    "name": "GA4 | Evento | SURA autos (sura_*)",
+    "type": "gaawe",
+    "tagFiringOption": "ONCE_PER_EVENT",
+    "firingTriggerId": [
+     "901"
+    ],
+    "parameter": [
+     {
+      "type": "BOOLEAN",
+      "key": "sendEcommerceData",
+      "value": "false"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "eventName",
+      "value": "{{Event}}"
+     },
+     {
+      "type": "TEMPLATE",
+      "key": "measurementIdOverride",
+      "value": "G-5XCWZP3SQE"
+     },
+     {
+      "type": "LIST",
+      "key": "eventSettingsTable",
+      "list": [
+       {
+        "type": "MAP",
+        "map": [
+         {
+          "type": "TEMPLATE",
+          "key": "parameter",
+          "value": "plan"
+         },
+         {
+          "type": "TEMPLATE",
+          "key": "parameterValue",
+          "value": "{{DLV | plan}}"
+         }
+        ]
+       },
+       {
+        "type": "MAP",
+        "map": [
+         {
+          "type": "TEMPLATE",
+          "key": "parameter",
+          "value": "valor"
+         },
+         {
+          "type": "TEMPLATE",
+          "key": "parameterValue",
+          "value": "{{DLV | valor}}"
+         }
+        ]
+       },
+       {
+        "type": "MAP",
+        "map": [
+         {
+          "type": "TEMPLATE",
+          "key": "parameter",
+          "value": "tipo"
+         },
+         {
+          "type": "TEMPLATE",
+          "key": "parameterValue",
+          "value": "{{DLV | tipo}}"
+         }
+        ]
+       },
+       {
+        "type": "MAP",
+        "map": [
+         {
+          "type": "TEMPLATE",
+          "key": "parameter",
+          "value": "con_precio"
+         },
+         {
+          "type": "TEMPLATE",
+          "key": "parameterValue",
+          "value": "{{DLV | con_precio}}"
+         }
+        ]
+       },
+       {
+        "type": "MAP",
+        "map": [
+         {
+          "type": "TEMPLATE",
+          "key": "parameter",
+          "value": "planes"
+         },
+         {
+          "type": "TEMPLATE",
+          "key": "parameterValue",
+          "value": "{{DLV | planes}}"
+         }
+        ]
+       },
+       {
+        "type": "MAP",
+        "map": [
+         {
+          "type": "TEMPLATE",
+          "key": "parameter",
+          "value": "modo"
+         },
+         {
+          "type": "TEMPLATE",
+          "key": "parameterValue",
+          "value": "{{DLV | modo}}"
+         }
+        ]
+       },
+       {
+        "type": "MAP",
+        "map": [
+         {
+          "type": "TEMPLATE",
+          "key": "parameter",
+          "value": "motivo"
+         },
+         {
+          "type": "TEMPLATE",
+          "key": "parameterValue",
+          "value": "{{DLV | motivo}}"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "accountId": "6005057149",
+    "containerId": "52980371",
+    "tagId": "970"
+   }
+  ],
+  "accountId": "6005057149",
+  "containerId": "52980371",
+  "containerVersionId": "0",
+  "container": {
+   "accountId": "6005057149",
+   "containerId": "52980371",
+   "name": "www.veraseguros.com",
+   "publicId": "GTM-TV8VZGC",
+   "usageContext": [
+    "WEB"
+   ]
+  }
+ },
+ "exportTime": "2026-11-30 10:40:00"
+}
