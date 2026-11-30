@@ -3,7 +3,7 @@
 // Secretos: SURA_APIKEY, SURA_ASESOR, SURA_OFICINA, SURA_DNI, SURA_ORG, SURA_CANAL,
 //           SURA_COTIZA_URL y SURA_EXPIDE_URL (por defecto el laboratorio api.labsura.com).
 // Sin SURA_APIKEY u oficina la página sigue funcionando: guarda el lead, avisa al equipo y responde "pendiente".
-// Acciones (POST JSON): cotizar, expedir (guarda la solicitud y pide cobrar), pagado (asesor: comprobante → SURA expide), estado.
+// Acciones (POST JSON): cotizar (individual o colectiva), expedir (guarda la solicitud y pide cobrar), pagado (asesor: comprobante → SURA expide), estado.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
@@ -69,7 +69,7 @@ function vehiculoDe(arr: any[]) {
 
 async function cotizar(b: any, ip: string) {
   const placa = txt(b.placa, 7).toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const fasecolda = dig(b.fasecolda, 10), modelo = dig(b.modelo, 4), ceroKm = !!b.ceroKm;
+  const fasecolda = dig(b.fasecolda, 10), modelo = dig(b.modelo, 4), ceroKm = !!b.ceroKm, colectiva = dig(b.colectiva, 20);
   const tipoDoc = b.tipoDoc === "E" ? "E" : "C", doc = dig(b.doc, 12), ciudad = dig(b.ciudad, 5);
   const nombres = txt(b.nombres, 60).replace(/\s+/g, " "), apellidos = txt(b.apellidos, 60).replace(/\s+/g, " ");
   const nac = /^\d{4}-\d{2}-\d{2}$/.test(b.nacimiento) ? b.nacimiento : "", tel = dig(b.telefono, 10), email = txt(b.email, 120);
@@ -84,7 +84,7 @@ async function cotizar(b: any, ip: string) {
   if ((mias ?? 0) >= POR_IP_DIA || (total ?? 0) >= TOPE_DIA) return { status: 429, body: { ok: false, error: "limite" } };
 
   const [n1, ...n2] = nombres.split(" "), [a1, ...a2] = apellidos.split(" ");
-  const datos = { placa, fasecolda, modelo, ceroKm, tipoDoc, doc, ciudad, nombres, apellidos, nac, tel, email, utm: b.utm ?? null,
+  const datos = { placa, fasecolda, modelo, ceroKm, ...(colectiva ? { colectiva } : {}), tipoDoc, doc, ciudad, nombres, apellidos, nac, tel, email, utm: b.utm ?? null,
     consentimiento: { fecha: new Date().toISOString(), version: "2026-11-27" } };
   const t = crypto.randomUUID().replace(/-/g, "");
   const { data: c, error } = await db.from("sura_cotizacion").insert({ token: t, ip_hash, datos }).select("id").single();
@@ -96,7 +96,10 @@ async function cotizar(b: any, ip: string) {
     return { status: 200, body: { ok: false, id: c.id, t, error: "pendiente" } };
   }
 
-  const r = await sura(`${COTIZA}/cotizacion/individual`, { method: "POST", body: JSON.stringify({
+  // Colectiva: misma petición más la póliza master vigente (obligatoria en /cotizacion/colectiva).
+  const hoy = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10) + "T00:00:00"; // Bogotá
+  const r = await sura(`${COTIZA}/cotizacion/${colectiva ? "colectiva" : "individual"}`, { method: "POST", body: JSON.stringify({
+    ...(colectiva ? { poliza: { numeroPoliza: colectiva, fechaInicioVigencia: hoy } } : {}),
     vehiculo: { placa: placa || null, cdFasecolda: placa ? null : fasecolda, modelo: placa ? null : modelo, cdCiudadCirculacion: ciudad8(ciudad),
       esCeroKm: ceroKm, esBlindado: false, tieneThermoKing: false, tieneGasVehicular: false, valorAccesorios: 0, valorAccesoriosEspeciales: 0 },
     asegurado: { tipoIdentificacion: tipoDoc, numeroIdentificacion: doc, primerNombre: n1, segundoNombre: n2.join(" ") || null, primerApellido: a1,
@@ -127,6 +130,7 @@ async function expedir(b: any) {
   const p = (c.planes ?? []).find((x: any) => x.ok && x.idCotizacion === txt(b.idCotizacion, 50));
   if (!p) return { status: 400, body: { ok: false, error: "plan" } };
   if (c.expedicion?.respuesta?.codigoResultado === "Exitoso") return { status: 200, body: { ok: true, ya: true } };
+  if (c.datos?.colectiva) return { status: 400, body: { ok: false, error: "colectiva" } }; // la inclusión la hace un asesor
   if (c.expedicion?.comprobante) return { status: 200, body: { ok: true, pendientePago: true } }; // ya pagó: no se cambian los datos
   const d = c.datos, x = b.expedicion ?? {};
   const placa = (d.placa || txt(x.placa, 7)).toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -205,7 +209,7 @@ function htmlInterno(d: any, planes: any[], nota: string) {
   return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;color:#1d2433">
   <h2 style="color:#0033a0;margin:0 0 12px">Autos SURA (landing de pauta): ${esc(d.nombres)} ${esc(d.apellidos)}</h2>
   ${nota ? `<p style="background:#fff8e1;padding:10px 12px;border-radius:8px">${nota}</p>` : ""}
-  <table style="font-size:14px;border-collapse:collapse">${f("Celular", d.tel)}${f("Correo", d.email)}${f("Documento", `${d.tipoDoc} ${d.doc}`)}${f("Nacimiento", d.nac)}${f("Ciudad (DANE)", d.ciudad)}${f("Vehículo", d.placa ? "Placa " + d.placa : `0 km · Fasecolda ${d.fasecolda} · ${d.modelo}`)}${f("Origen", d.utm ? [d.utm.source, d.utm.medium, d.utm.campaign].filter(Boolean).join(" / ") : "")}</table>
+  <table style="font-size:14px;border-collapse:collapse">${f("Celular", d.tel)}${f("Correo", d.email)}${f("Documento", `${d.tipoDoc} ${d.doc}`)}${f("Nacimiento", d.nac)}${f("Ciudad (DANE)", d.ciudad)}${f("Vehículo", d.placa ? "Placa " + d.placa : `0 km · Fasecolda ${d.fasecolda} · ${d.modelo}`)}${d.colectiva ? f("Póliza colectiva", d.colectiva) : ""}${f("Origen", d.utm ? [d.utm.source, d.utm.medium, d.utm.campaign].filter(Boolean).join(" / ") : "")}</table>
   ${planes.length ? `<h3 style="color:#0033a0">Planes</h3><table style="width:100%;font-size:14px;border-collapse:collapse">${planes.map((p) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e2e3e8">${esc(p.nombre)}</td><td style="padding:6px 0;border-bottom:1px solid #e2e3e8;text-align:right">${p.ok ? `<b>${peso(p.pagos?.[0]?.primaTotal ?? 0)}</b> · cot. ${esc(p.idCotizacion)}` : esc(p.motivo)}</td></tr>`).join("")}</table>` : ""}
   <p style="margin:20px 0"><a href="${wa}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a></p></div>`;
 }

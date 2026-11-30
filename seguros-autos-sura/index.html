@@ -210,6 +210,8 @@ footer p+p{margin-top:8px}footer a{color:#fff}
 
       <!-- Paso 1: vehículo -->
       <form id="p-veh" novalidate>
+        <div class="seg" role="group" aria-label="Tipo de póliza" style="margin-bottom:10px"><button type="button" class="on" data-tipo="individual" aria-pressed="true">Individual</button><button type="button" data-tipo="colectiva" aria-pressed="false">Colectiva (empresa o convenio)</button></div>
+        <div id="c-colectiva" hidden><label for="colectiva">Número de la póliza colectiva</label><input id="colectiva" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="Te lo da tu empresa o tu asesor"></div>
         <div class="seg" role="group" aria-label="Tipo de vehículo"><button type="button" class="on" data-modo="placa" aria-pressed="true">Tengo placa</button><button type="button" data-modo="nuevo" aria-pressed="false">Es 0 km</button></div>
         <div id="c-placa"><label for="placa">Placa</label><input id="placa" class="placa" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123"></div>
         <div id="c-nuevo" hidden>
@@ -241,6 +243,7 @@ footer p+p{margin-top:8px}footer a{color:#fff}
         <div id="r-veh" class="veh" hidden></div>
         <div id="r-planes" class="planes-r"></div>
         <div id="r-msg" class="msg" hidden></div>
+        <div class="acc" style="margin-top:14px"><button type="button" class="btn btn-borde" id="r-atras">Atrás: cambiar mis datos</button></div>
       </section>
 
       <!-- Paso 4: expedición -->

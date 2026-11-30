@@ -15,7 +15,7 @@
   var q = new URLSearchParams(location.search);
   var utm = { source: q.get('utm_source') || (q.get('gclid') ? 'google' : 'landing-sura'), medium: q.get('utm_medium') || (q.get('gclid') ? 'cpc' : null), campaign: q.get('utm_campaign') || 'autos_sura', gclid: q.get('gclid') };
 
-  var st = { modo: 'placa', doc: 'C', prenda: 'no', rem: 'no', com: 'no', ciudades: {}, cot: null, plan: null, pago: null };
+  var st = { tipo: 'individual', modo: 'placa', doc: 'C', prenda: 'no', rem: 'no', com: 'no', ciudades: {}, cot: null, plan: null, pago: null };
   var PASOS = ['p-veh', 'p-per', 'p-res', 'p-exp', 'p-fin'];
   function paso(id) {
     PASOS.forEach(function (p) { $(p).hidden = p !== id; });
@@ -37,6 +37,8 @@
     });
   }
   seg($('p-veh').querySelector('.seg'), 'modo', function (v) { st.modo = v; $('c-placa').hidden = v !== 'placa'; $('c-nuevo').hidden = v === 'placa'; if (v !== 'placa') marcas(); });
+  seg(document.querySelector('[data-tipo]').parentNode, 'tipo', function (v) { st.tipo = v; $('c-colectiva').hidden = v !== 'colectiva'; if (v === 'colectiva') $('colectiva').focus(); });
+  $('r-atras').onclick = function () { paso('p-per'); $('codigo').value = ''; $('c-codigo').hidden = true; $('b-per').textContent = 'Enviar código'; };
   seg($('p-per').querySelector('.seg'), 'doc', function (v) { st.doc = v; });
   [['prenda', function (v) { st.prenda = v; $('x-datos').hidden = v === 'si'; $('x-prenda').hidden = v !== 'si'; $('b-exp').textContent = v === 'si' ? 'Hablar con un asesor' : 'Continuar al pago'; }],
    ['rem', function (v) { st.rem = v; }], ['com', function (v) { st.com = v; }]].forEach(function (x) {
@@ -109,7 +111,10 @@
     if (st.modo !== 'placa' && !$('version').value) return mal('version', 'e-veh', 'Elige marca, año, referencia y versión.');
     var c = st.ciudades[$('ciudad').value.trim()];
     if (!c) return mal('ciudad', 'e-veh', 'Escribe tu ciudad y elígela de la lista.');
+    var col = $('colectiva').value.replace(/\D/g, '');
+    if (st.tipo === 'colectiva' && col.length < 5) return mal('colectiva', 'e-veh', 'Escribe el número de la póliza colectiva.');
     veh = st.modo === 'placa' ? { placa: placa, ciudad: c } : { ceroKm: true, fasecolda: $('version').value, modelo: $('modelo').value, ciudad: c };
+    if (st.tipo === 'colectiva') veh.colectiva = col;
     if (!$('ciudad2').value) $('ciudad2').value = $('ciudad').value;
     evento('vehiculo', { modo: st.modo }); paso('p-per'); $('doc').focus();
   };
@@ -196,9 +201,9 @@
       return '<button type="button" data-pago="' + esc(g.forma) + '" class="' + (i ? '' : 'on') + '" aria-pressed="' + !i + '">' + (g.cuotas > 1 ? g.cuotas + ' cuotas de ' + peso(g.cuota) : 'Anual ' + peso(g.primaTotal)) + '</button>';
     }).join('');
     st.pago = st.plan.pagos[0].forma;
-    if (veh.ceroKm) { // sin placa SURA no expide por API: lo termina un asesor
+    if (veh.ceroKm || veh.colectiva) { // sin placa, o colectiva (el tomador es el de la póliza master): lo termina un asesor
       $('x-datos').hidden = true; $('x-prenda').hidden = false; st.prenda = 'si';
-      $('x-prenda').textContent = 'Tu carro aún no tiene placa: un asesor de Vera termina la expedición contigo cuando la tengas.';
+      $('x-prenda').textContent = veh.colectiva ? 'En pólizas colectivas el tomador es la empresa o el convenio: un asesor de Vera termina la inclusión contigo.' : 'Tu carro aún no tiene placa: un asesor de Vera termina la expedición contigo cuando la tengas.';
       $('b-exp').textContent = 'Hablar con un asesor';
       $('p-exp').querySelector('[data-prenda]').parentNode.hidden = true; $('p-exp').querySelector('[data-prenda]').parentNode.previousElementSibling.hidden = true;
     }
@@ -211,7 +216,7 @@
     var p = st.plan;
     if (st.prenda === 'si') {
       evento('asesor', { motivo: veh.ceroKm ? '0km' : 'prenda' });
-      location.href = WA + encodeURIComponent('Hola, quiero expedir el ' + p.nombre + ' de SURA (' + peso(p.pagos[0].primaTotal) + ')' + (veh.placa ? ' para la placa ' + veh.placa : ' para mi carro 0 km') + (veh.ceroKm ? '.' : '. Mi carro tiene prenda.') + ' Cotización ' + p.idCotizacion + '.');
+      location.href = WA + encodeURIComponent('Hola, quiero expedir el ' + p.nombre + ' de SURA (' + peso(p.pagos[0].primaTotal) + ')' + (veh.placa ? ' para la placa ' + veh.placa : ' para mi carro 0 km') + (veh.colectiva ? ' (póliza colectiva ' + veh.colectiva + ').' : veh.ceroKm ? '.' : '. Mi carro tiene prenda.') + ' Cotización ' + p.idCotizacion + '.');
       return;
     }
     var x = { chasis: $('chasis').value.trim(), motor: $('motor').value.trim(), fechaExpedicion: fecha('fexp'), direccion: $('direccion').value.trim(),
