@@ -63,7 +63,7 @@ function plan(x: any) {
 }
 function vehiculoDe(arr: any[]) {
   const v = arr.find((x) => x?.vehiculo)?.vehiculo;
-  return v ? { marca: txt(v.dsMarca, 40), linea: txt(v.dsLinea, 60), version: txt(v.dsLineaEspecifica, 80), modelo: txt(String(v.modelo ?? ""), 4), placa: txt(v.placa, 7),
+  return v ? { marca: txt(v.dsMarca, 40), linea: txt(v.dsLinea, 60), version: txt(v.dsLineaEspecifica, 80), modelo: txt(String(v.modelo ?? ""), 4), placa: v.placa === "NOPLACA" ? "" : txt(v.placa, 7),
     fasecolda: txt(v.cdFasecolda, 10), valor: Number(v.valorTotalAsegurado ?? v.valorAsegurado) || 0 } : null;
 }
 
@@ -103,8 +103,8 @@ async function cotizar(b: any, ip: string) {
     vehiculo: { placa: placa || null, cdFasecolda: placa ? null : fasecolda, modelo: placa ? null : modelo, cdCiudadCirculacion: ciudad8(ciudad),
       esCeroKm: ceroKm, esBlindado: false, tieneThermoKing: false, tieneGasVehicular: false, valorAccesorios: 0, valorAccesoriosEspeciales: 0 },
     asegurado: { tipoIdentificacion: tipoDoc, numeroIdentificacion: doc, primerNombre: n1, segundoNombre: n2.join(" ") || null, primerApellido: a1,
-      segundoApellido: a2.join(" ") || null, fechaNacimiento: nac, celular: tel, correoElectronico: email },
-    asesor: { cdAsesor: env("SURA_ASESOR", "10146"), cdOficina: env("SURA_OFICINA"), cdOrganizacion: env("SURA_ORG") || null, cdCanal: env("SURA_CANAL") || null, dni: env("SURA_DNI") || null },
+      segundoApellido: a2.join(" ") || null, fechaNacimiento: nac + "T00:00:00", celular: tel, correoElectronico: email },
+    asesor: { cdAsesor: env("SURA_ASESOR", "10146"), cdOficina: env("SURA_OFICINA"), cdOrganizacion: env("SURA_ORG") || null, cdCanal: env("SURA_CANAL") || null, dni: env("SURA_DNI").replace(/^A/i, "") || null }, // SURA responde 500 con la "A" del NIT
   }) });
   const arr = Array.isArray(r.body) ? r.body : r.body ? [r.body] : [];
   const planes = arr.filter((x: any) => x?.plan).map(plan), vehiculo = vehiculoDe(arr);

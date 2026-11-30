@@ -178,7 +178,7 @@
     var v = r.vehiculo;
     if (v) { $('r-veh').hidden = false; $('r-veh').innerHTML = '<b>' + esc([v.marca, v.linea, v.modelo].filter(Boolean).join(' ')) + '</b>' + (v.version ? ' · ' + esc(v.version) : '') + (v.placa ? ' · Placa ' + esc(v.placa) : '') + (v.valor ? '<br>Valor asegurado: <b>' + peso(v.valor) + '</b>' : ''); }
     var buenos = r.planes.filter(function (p) { return p.ok; }).sort(function (a, b) { return a.pagos[0].primaTotal - b.pagos[0].primaTotal; });
-    var caro = buenos[buenos.length - 1];
+    var caro = buenos.filter(function (p) { return /global/i.test(p.nombre); })[0] || buenos[buenos.length - 1]; // "Más completo": el Global, no el más caro
     st.planes = buenos;
     $('r-planes').innerHTML = buenos.map(function (p, i) {
       var anual = p.pagos.filter(function (g) { return g.cuotas <= 1; })[0] || p.pagos[0], mes = p.pagos.filter(function (g) { return g.cuotas > 1; })[0];
