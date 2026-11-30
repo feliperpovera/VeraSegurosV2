@@ -171,6 +171,7 @@
       if (r.error === 'limite') return mal(null, 'e-per', 'Hiciste varias cotizaciones hoy. Escríbenos por WhatsApp y te ayudamos.');
       paso('p-res'); $('r-cargando').hidden = true;
       st.cot = r.id ? { id: r.id, t: r.t } : null;
+      if (r.id) evento('lead', { tipo: veh.colectiva ? 'colectiva' : 'individual', con_precio: r.ok ? 'si' : 'no' }); // conversión principal: lead guardado, con o sin precio
       if (r.ok) { evento('cotizacion', { planes: r.planes.filter(function (p) { return p.ok; }).length }); return pintar(r); }
       evento('cotizacion_' + (r.error || 'error'));
       var texto = r.error === 'pendiente' ? '<b>Recibimos tus datos.</b> Un asesor de Vera te envía tu precio SURA por WhatsApp en minutos (lunes a viernes de 8 a.m. a 6 p.m., sábados hasta la 1 p.m.).'
