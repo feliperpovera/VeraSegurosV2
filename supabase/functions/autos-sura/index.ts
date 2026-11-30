@@ -114,6 +114,7 @@ async function cotizar(b: any, ip: string) {
   await db.from("sura_cotizacion").update({ estado, planes, respuesta: r.body }).eq("id", c.id);
   await correo(`Autos SURA (pauta) ${buenos.length ? "cotizada" : estado === "error" ? `ERROR SURA ${r.status}` : "SIN PLANES"}: ${nombres} ${apellidos} · ${placa || "0 km"}`,
     htmlInterno(datos, planes, buenos.length ? "" : esc(r.body?.mensaje ?? r.body?.errors?.[0]?.message ?? `HTTP ${r.status}`).slice(0, 300)));
+  if (buenos.length) await correo(`${nombres}, tus precios del seguro de autos SURA`, htmlCliente(datos, buenos, vehiculo), email);
   if (!buenos.length) return { status: 200, body: { ok: false, id: c.id, t, error: estado === "error" ? "servicio" : "rechazo",
     motivo: String(r.body?.mensaje ?? planes.find((p: any) => p.motivo)?.motivo ?? "").split("|")[0].replace(/^\d+-ERR-/, "").slice(0, 200) } };
   return { status: 200, body: { ok: true, id: c.id, t, planes, vehiculo } };
@@ -195,13 +196,28 @@ async function estado(b: any) {
 
 // Aviso al equipo (mismos destinatarios que la función autos).
 const EQUIPO = env("CORREO_INTERNO", "info@veraseguros.com,comercial@veraseguros.com,feliperestrepo@veraseguros.com").split(",");
-async function correo(asunto: string, html: string) {
+async function correo(asunto: string, html: string, para?: string) {
   const llave = env("RESEND_API_KEY");
   if (!llave) return false;
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${llave}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: env("CORREO_DE", "Vera Seguros <cotizaciones@veraseguros.com>"), reply_to: "info@veraseguros.com", to: EQUIPO, subject: asunto, html }) }).catch(() => null);
+    body: JSON.stringify({ from: env("CORREO_DE", "Vera Seguros <cotizaciones@veraseguros.com>"), reply_to: "info@veraseguros.com", to: para ? [para] : EQUIPO, ...(para ? { bcc: EQUIPO } : {}), subject: asunto, html }) }).catch(() => null);
   if (r && !r.ok) console.error(`correo ${r.status} ${(await r.text()).slice(0, 200)}`);
   return !!r?.ok;
+}
+// Correo al cliente con los planes que SURA aprobó (el equipo recibe copia oculta).
+function htmlCliente(d: any, planes: any[], v: any) {
+  const veh = v?.marca ? `${v.marca} ${v.linea ?? ""} ${v.modelo ?? ""}`.trim() : d.placa ? "placa " + d.placa : "tu vehículo 0 km";
+  const wa = "https://wa.me/573156705627?text=" + encodeURIComponent(`Hola Vera Seguros, soy ${d.nombres} ${d.apellidos}. Quiero expedir el seguro de autos SURA${d.placa ? " para la placa " + d.placa : ""}.`);
+  const filas = planes.map((p) => { const a = p.pagos.find((g: any) => g.cuotas <= 1) ?? p.pagos[0], m = p.pagos.find((g: any) => g.cuotas > 1);
+    return `<tr><td style="padding:12px 0;border-bottom:1px solid #e2e3e8"><b>${esc(p.nombre)}</b>${m ? `<br><span style="font-size:13px;color:#646a78">o ${m.cuotas} cuotas de ${peso(m.cuota)}</span>` : ""}</td><td style="padding:12px 0;border-bottom:1px solid #e2e3e8;text-align:right;font-weight:700;color:#0033a0">${peso(a.primaTotal)}<br><span style="font-size:12px;font-weight:400;color:#646a78">al año, IVA incluido</span></td></tr>`; }).join("");
+  return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1d2433">
+  <p style="margin:16px 0"><img src="https://veraseguros.com/assets/lg/sura-recorte.png" alt="SURA" height="32"> &nbsp; <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" height="28"></p>
+  <h1 style="font-size:22px;color:#0033a0;margin:0 0 8px">${esc(d.nombres)}, estos son tus precios SURA</h1>
+  <p style="font-size:15px;line-height:1.5;color:#4b5263">Seguro de autos SURA para ${esc(veh)}${v?.valor ? `, asegurado por ${peso(v.valor)}` : ""}:</p>
+  <table style="width:100%;border-collapse:collapse;font-size:15px">${filas}</table>
+  <p style="margin:24px 0 10px"><a href="${wa}" style="background:#0033a0;color:#fff;padding:14px 24px;border-radius:980px;text-decoration:none;font-weight:700;display:inline-block">Quiero expedir mi póliza</a></p>
+  <p style="font-size:14px;color:#4b5263">Un asesor de Vera te acompaña en la compra y en cada siniestro, sin costo adicional.</p>
+  <p style="font-size:12px;color:#646a78;line-height:1.5;margin-top:28px">Recibes este correo porque cotizaste en veraseguros.com y autorizaste el contacto. Precios calculados por Seguros Generales Suramericana S.A., sujetos a inspección y aceptación; no constituyen una póliza expedida. Vera Asesores Ltda., NIT 901.039.892-0, intermediario de seguros. Para no recibir más correos responde "no más".</p></div>`;
 }
 function htmlInterno(d: any, planes: any[], nota: string) {
   const f = (k: string, v: unknown) => `<tr><td style="padding:4px 12px 4px 0;color:#646a78">${k}</td><td>${esc(v || "—")}</td></tr>`;
