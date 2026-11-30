@@ -189,7 +189,7 @@
         (cob ? '<details><summary>Ver coberturas</summary><dl>' + cob + '</dl></details>' : '') +
         '<button type="button" class="btn btn-azul ancho" data-plan="' + i + '">Quiero este plan</button></article>';
     }).join('') + r.planes.filter(function (p) { return !p.ok; }).map(function (p) {
-      return '<article class="pr no"><h3>' + esc(p.nombre) + '</h3><p>No disponible para tu vehículo: ' + esc(p.motivo) + '</p></article>';
+      return '<article class="pr no"><h3>' + esc(p.nombre) + '</h3><p>' + (p.tecnico ? 'SURA no pudo calcular este plan en este momento. Un asesor de Vera te envía el precio por WhatsApp.' : 'No disponible para tu vehículo: ' + esc(p.motivo)) + '</p></article>';
     }).join('');
   }
   $('r-planes').addEventListener('click', function (e) {

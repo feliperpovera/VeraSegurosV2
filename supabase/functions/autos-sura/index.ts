@@ -50,7 +50,7 @@ const GRUPOS: Record<string, string> = {
 function plan(x: any) {
   const base = { codigo: txt(x?.plan?.codigoPlan, 10), nombre: txt(x?.plan?.nombrePlan, 80) || "Plan SURA" };
   if (x?.codigoResultado !== "Exitoso" || !Array.isArray(x?.tarifa) || !x.tarifa.length)
-    return { ...base, ok: false, motivo: String(x?.mensaje ?? x?.error ?? "No disponible").split("|")[0].replace(/^\d+-ERR-/, "").slice(0, 200) };
+    return { ...base, ok: false, tecnico: /ErrorTecnico|ErrorDesconocido/.test(String(x?.codigoResultado ?? "")), motivo: String(x?.mensaje ?? x?.error ?? "No disponible").split("|")[0].replace(/^\d+-ERR-/, "").slice(0, 200) };
   const t0 = x.tarifa[0];
   return { ...base, ok: true, idCotizacion: String(t0.idCotizacion ?? ""), idSolicitud: String(x.idSolicitud ?? ""),
     vigencia: { desde: txt(x.feInicioVigencia, 10), hasta: txt(x.feFinVigencia, 10) },
@@ -98,7 +98,7 @@ async function cotizar(b: any, ip: string) {
 
   // Colectiva: misma petición más la póliza master vigente (obligatoria en /cotizacion/colectiva).
   const hoy = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10) + "T00:00:00"; // Bogotá
-  const r = await sura(`${COTIZA}/cotizacion/${colectiva ? "colectiva" : "individual"}`, { method: "POST", body: JSON.stringify({
+  const pedir = () => sura(`${COTIZA}/cotizacion/${colectiva ? "colectiva" : "individual"}`, { method: "POST", body: JSON.stringify({
     ...(colectiva ? { poliza: { numeroPoliza: colectiva, fechaInicioVigencia: hoy } } : {}),
     vehiculo: { placa: placa || null, cdFasecolda: placa ? null : fasecolda, modelo: placa ? null : modelo, cdCiudadCirculacion: ciudad8(ciudad),
       esCeroKm: ceroKm, esBlindado: false, tieneThermoKing: false, tieneGasVehicular: false, valorAccesorios: 0, valorAccesoriosEspeciales: 0 },
@@ -106,11 +106,19 @@ async function cotizar(b: any, ip: string) {
       segundoApellido: a2.join(" ") || null, fechaNacimiento: nac + "T00:00:00", celular: tel, correoElectronico: email },
     asesor: { cdAsesor: env("SURA_ASESOR", "10146"), cdOficina: env("SURA_OFICINA"), cdOrganizacion: env("SURA_ORG") || null, cdCanal: env("SURA_CANAL") || null, dni: env("SURA_DNI").replace(/^A/i, "") || null }, // SURA responde 500 con la "A" del NIT
   }) });
+  const tecnico = (b: any) => (Array.isArray(b) ? b : [b]).some((x: any) => /ErrorTecnico|ErrorDesconocido/.test(String(x?.codigoResultado ?? "")));
+  let r = await pedir();
+  if (r.status >= 500 || tecnico(r.body)) { await new Promise((ok) => setTimeout(ok, 1500)); const r2 = await pedir(); if (r2.status < 500 && !tecnico(r2.body)) r = r2;
+    else if (Array.isArray(r.body) && Array.isArray(r2.body)) { // se queda con lo mejor de cada plan
+      const buenos = new Map(r2.body.filter((x: any) => x?.codigoResultado === "Exitoso").map((x: any) => [x.plan?.codigoPlan, x]));
+      r = { ...r, body: r.body.map((x: any) => x?.codigoResultado === "Exitoso" ? x : buenos.get(x?.plan?.codigoPlan) ?? x) }; } }
   const arr = Array.isArray(r.body) ? r.body : r.body ? [r.body] : [];
-  const planes = arr.filter((x: any) => x?.plan).map(plan), vehiculo = vehiculoDe(arr);
+  const clase = String(arr.find((x: any) => x?.vehiculo)?.vehiculo?.dsClase ?? "").toUpperCase();
+  const utilitario = /PICK|CAMION(?!ETA)|FURG|CARGA|VOLQ|TRACTO|BUS|UTILIT/.test(clase);
+  const planes = arr.filter((x: any) => x?.plan && (utilitario || !/utilitario|pesado/i.test(x.plan.nombrePlan ?? ""))).map(plan), vehiculo = vehiculoDe(arr);
   const buenos = planes.filter((p: any) => p.ok);
   // Solo 200 y 400 son respuestas de negocio; 401/403 (llave), 429 (cupo) y 5xx son fallas nuestras o de SURA.
-  const estado = buenos.length ? "cotizada" : r.status === 200 || r.status === 400 ? "sin_planes" : "error";
+  const estado = buenos.length ? "cotizada" : (r.status === 200 || r.status === 400) && !(planes.length && planes.every((p: any) => p.tecnico)) ? "sin_planes" : "error";
   await db.from("sura_cotizacion").update({ estado, planes, respuesta: r.body }).eq("id", c.id);
   await correo(`Autos SURA (pauta) ${buenos.length ? "cotizada" : estado === "error" ? `ERROR SURA ${r.status}` : "SIN PLANES"}: ${nombres} ${apellidos} · ${placa || "0 km"}`,
     htmlInterno(datos, planes, buenos.length ? "" : esc(r.body?.mensaje ?? r.body?.errors?.[0]?.message ?? `HTTP ${r.status}`).slice(0, 300)));
