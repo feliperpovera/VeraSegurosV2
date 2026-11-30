@@ -103,7 +103,9 @@ async function callback(req: Request, cb: string) {
       .filter((x: any) => x && typeof x === "object" && x.view_status !== "Invisible");
     const filas = lista.map((x: any) => ({ cotizacion_id: id, evento: "oferta", data: oferta(x) })).filter((f: any) => f.data.aseguradora);
     if (filas.length) await db.from("auto_oferta").insert(filas);
-    else console.error(`callback sin ofertas legibles ${JSON.stringify(b).slice(0, 600)}`);
+    // Planes por kilómetro: se ocultan también en Agentemotor para que no salgan en su PDF comparativo (el que adjuntamos al cliente).
+    for (const f of filas) if (f.data.id && POR_KM.test(f.data.plan ?? "")) await agm("/app/co/customers/update_view_status", { method: "POST", body: JSON.stringify({ sale_order: String(f.data.id), view_status: "Oculta", tenant: TENANT }) }).catch((e) => console.error(`ocultar km ${e}`));
+    if (!filas.length) console.error(`callback sin ofertas legibles ${JSON.stringify(b).slice(0, 600)}`);
   } else if (b?.event_name === "error_message") {
     const e = b.data?.error ?? {};
     const motivo = `${e.status ?? ""} ${e.message ?? ""}`;
