@@ -115,7 +115,11 @@ async function cotizar(b: any, ip: string) {
   const arr = Array.isArray(r.body) ? r.body : r.body ? [r.body] : [];
   const clase = String(arr.find((x: any) => x?.vehiculo)?.vehiculo?.dsClase ?? "").toUpperCase();
   const utilitario = /PICK|CAMION(?!ETA)|FURG|CARGA|VOLQ|TRACTO|BUS|UTILIT/.test(clase);
-  const planes = arr.filter((x: any) => x?.plan && (utilitario || !/utilitario|pesado/i.test(x.plan.nombrePlan ?? ""))).map(plan), vehiculo = vehiculoDe(arr);
+  // Utilitarios y de carga: solo el Plan Utilitarios y Pesados. Particulares: Clásico y Global (y Eléctricos e Híbridos si lo es).
+  const v0 = arr.find((x: any) => x?.vehiculo)?.vehiculo ?? {};
+  const electrico = /ELE|HIB/i.test(`${v0.cdTipoCombustible ?? ""} ${v0.tipoCombustible ?? ""}`);
+  const permitido = (n: string) => utilitario ? /utilitario|pesado/i.test(n) : /cl[aá]sico|global/i.test(n) || (electrico && /el[eé]ctric|h[ií]brid/i.test(n));
+  const planes = arr.filter((x: any) => x?.plan && permitido(String(x.plan.nombrePlan ?? ""))).map(plan), vehiculo = vehiculoDe(arr);
   const buenos = planes.filter((p: any) => p.ok);
   // Solo 200 y 400 son respuestas de negocio; 401/403 (llave), 429 (cupo) y 5xx son fallas nuestras o de SURA.
   const estado = buenos.length ? "cotizada" : (r.status === 200 || r.status === 400) && !(planes.length && planes.every((p: any) => p.tecnico)) ? "sin_planes" : "error";
