@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cotiza tu seguro todo riesgo | Vera Seguros</title>
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src https://cwfvqusyvfdohjmgefli.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src https://cwfvqusyvfdohjmgefli.supabase.co wss://www.agm-dev.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>
 // Guardia anti-clickjacking (igual que /cotizador-de-salud/).
@@ -636,7 +636,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       vista('res'); $('f1').classList.add('oculto'); $('res').classList.remove('oculto');
       subir(document.body);
       d.placaTxt = placa || 'vehículo 0 km';
-      sondear(r.id, r.t, d.placaTxt);
+      sondear(r.id, r.t, d.placaTxt); enVivo(r.canal, r.id, r.t, d.placaTxt);
     }).catch(function(){ $('enviar').disabled = false; $('enviar').textContent = 'Ver precios'; err.textContent = 'Sin conexión. Intenta de nuevo.'; });
   });
 
@@ -827,8 +827,20 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       var fin = r.segundos >= MAX; $('estado-sub').classList.toggle('oculto', fin); $('barra-c').classList.toggle('oculto', fin);
       $('estado').textContent = fin ? (ofertas.length ? ofertas.length + ' ofertas para tu vehículo' : 'Las aseguradoras no respondieron. Te contactamos por WhatsApp.')
         : (ofertas.length ? ofertas.length + ' ofertas · seguimos consultando…' : 'Consultando aseguradoras…');
-      if (!fin) setTimeout(function(){ sondear(id, t, placa); }, 4000);
-    }).catch(function(){ setTimeout(function(){ sondear(id, t, placa); }, 6000); });
+      clearTimeout(tSondeo); if (!fin) tSondeo = setTimeout(function(){ sondear(id, t, placa); }, 4000); else if (WS) { try { WS.close(); } catch (e) {} WS = null; }
+    }).catch(function(){ clearTimeout(tSondeo); tSondeo = setTimeout(function(){ sondear(id, t, placa); }, 6000); });
+  }
+  // Agentemotor avisa por WebSocket cada oferta que llega: se piden las ofertas al instante en vez de esperar el siguiente ciclo.
+  // Si el canal falla, sigue el sondeo cada 4 s. El aviso solo dispara la consulta; los datos siempre vienen de nuestro servidor.
+  var tSondeo = 0, WS = null;
+  function enVivo(canal, id, t, placa){
+    if (!canal || !window.WebSocket || WS) return;
+    try {
+      WS = new WebSocket('wss://www.agm-dev.com/websocket/');
+      WS.onopen = function(){ WS.send(JSON.stringify({ meta:'create_room', roomID:canal, clientID:(crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)), message:'' })); };
+      WS.onmessage = function(ev){ if (/room created|^Connected$/i.test(String(ev.data))) return; clearTimeout(tSondeo); tSondeo = setTimeout(function(){ sondear(id, t, placa); }, 800); };
+      WS.onerror = WS.onclose = function(){ WS = null; };
+    } catch (e) { WS = null; }
   }
   // Logos propios del sitio (/assets/lg/) para que se vean igual que el resto de Vera; si no hay, el de Agentemotor.
   var LOGOS = { allianz:'allianz', qualitas:'qualitas', 'quálitas':'qualitas', sura:'sura', bolivar:'bolivar', 'bolívar':'bolivar', axa:'axa-colpatria', colpatria:'axa-colpatria',

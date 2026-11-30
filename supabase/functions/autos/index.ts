@@ -116,6 +116,8 @@ async function callback(req: Request, cb: string) {
   return new Response("ok");
 }
 
+// Sala del WebSocket de Agentemotor (wss://www.agm-dev.com/websocket/) para avisar al cotizador apenas llega cada oferta.
+const canal = (id: string) => `vera-${id}@${TENANT}`;
 function cuerpo(id: string, t: string, d: any) {
   const vehicle: any = d.ceroKm || !d.placa
     ? { plate: "", model: d.modelo, codification: { code: d.fasecolda }, vehicle_risk: { in_agency: d.ceroKm } }
@@ -132,7 +134,7 @@ function cuerpo(id: string, t: string, d: any) {
     { party_rol: "Conductor", party_type: "person", person: persona(e.rep) }] : [{ party_rol: "Asegurado", party_type: "person", person: persona(d) }];
   return { name: "event-create-quote",
     tenant_data: { name: TENANT, campaign: { campaign: txt(utm.campaign) || "web", medium: txt(utm.medium) || "cotizador", source: txt(utm.source) || "veraseguros.com" } },
-    callback: { url_callback: `${SUPA}/functions/v1/autos?cb=${id}.${t}`, callback_param: id },
+    callback: { url_callback: `${SUPA}/functions/v1/autos?cb=${id}.${t}`, callback_param: id, channel_name: canal(id) }, // canal: avisa al navegador en vivo
     data: { business_line: "vehiculos", insurable_objects: [{ type: "vehicle", vehicle }],
       parties,
       ubication: { place: { city_code: d.ciudad, country_code: "170" } } } };
@@ -256,8 +258,19 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   // Un solo correo al equipo por cotización: si Agentemotor la rechaza, ya; si no, cuando llegan las ofertas finales (tareas, 12 min).
   if (!ok && !ren) await correo(EQUIPO, `${marcaCrm(datos)}${marcaMenor(datos)}Cotización autos RECHAZADA: ${nombre} ${apellido} · ${placa || "0 km"} · ${msg.slice(0, 70)}`,
     htmlInterno({ id: c.id, token: t, datos, estado: "rechazada", opp_id: null, creado: new Date().toISOString(), pdf_url: null }, [], [])).catch(() => false);
+  if (r.status === 403 && /saldo/i.test(msg)) await avisoSinSaldo(msg).catch((e) => console.error(`sin saldo ${e}`));
   if (!ok) return { status: 200, body: { ok: false, id: c.id, t, error: /p[uú]blico/i.test(msg) ? "publico" : /placa no encontrada/i.test(msg) || (r.status === 400 && !fasecolda) ? "placa" : "servicio" } };
-  return { status: 200, body: { ok: true, id: c.id, t } };
+  return { status: 200, body: { ok: true, id: c.id, t, canal: canal(c.id) } };
+}
+// Agentemotor sin saldo: ninguna cotización sale. Correo urgente al equipo, máximo uno cada 2 horas (config_interna agm_sin_saldo).
+async function avisoSinSaldo(msg: string) {
+  const { data: u } = await db.from("config_interna").select("v").eq("k", "agm_sin_saldo").maybeSingle();
+  if (u?.v && Date.now() - Date.parse(u.v) < 2 * 3_600_000) return;
+  await db.from("config_interna").upsert({ k: "agm_sin_saldo", v: new Date().toISOString() });
+  await correo(EQUIPO, "URGENTE: Agentemotor sin saldo, no se están cotizando autos", `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;color:#1d2433">
+  <h2 style="color:#a3231f;margin:0 0 12px">Agentemotor no tiene saldo</h2>
+  <p style="font-size:15px;line-height:1.5">Las cotizaciones de autos de la web, el CRM y WhatsApp están fallando desde ${esc(new Date().toLocaleString("es-CO", { timeZone: "America/Bogota" }))}. Hay que recargar la cuenta en Agentemotor.</p>
+  <p style="font-size:13px;color:#646a78">Respuesta de Agentemotor: ${esc(msg.slice(0, 160))}. Este aviso se repite cada 2 horas mientras siga sin saldo.</p></div>`).catch(() => false);
 }
 
 // Alertas internas de autos (web y WhatsApp): a info@, comercial@ y feliperestrepo@ (secreto CORREO_INTERNO).
