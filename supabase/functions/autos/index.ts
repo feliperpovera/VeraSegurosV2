@@ -360,7 +360,7 @@ function htmlInterno(c: any, ofertas: any[], fallas: any[]) {
   ${fallas.length ? `<p style="font-size:13px;color:#646a78">No cotizaron: ${fallas.map((f) => esc(`${f.aseguradora} (${f.estado || f.mensaje})`)).join(", ")}</p>` : ""}
   <p style="margin:20px 0"><a href="${wa}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a>
   &nbsp; <a href="https://veraseguros.com/cotizador-de-autos/?wz=${c.id}.${c.token}" style="background:#203152;color:#fff;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Enviar por Woztell</a></p>
-  <p style="margin:0 0 12px"><a href="${SUPA}/functions/v1/autos?tabla=${c.id}.${c.token}" style="background:#e7ecf8;color:#203152;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Tabla de todas las condiciones (Excel)</a></p>
+  <p style="margin:0 0 12px"><a href="https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&pdf=todas#cotizador" style="background:#e7ecf8;color:#203152;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Todas las condiciones (PDF)</a> &nbsp; <a href="${SUPA}/functions/v1/autos?tabla=${c.id}.${c.token}" style="color:#2d4777;font-size:13px">en Excel</a></p>
   <p style="margin:0 0 20px"><a href="${pdfVera(c)}" style="color:#2d4777">Comparativo PDF Vera</a> &nbsp; <a href="https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}#cotizador" style="color:#2d4777">Ver sus ofertas</a>${c.pdf_url ? ` &nbsp; <a href="${esc(c.pdf_url)}" style="color:#2d4777">PDF comparativo</a>` : ""}</p></div>`;
 }
 // Aviso interno de una solicitud hecha en el cotizador de WhatsApp (bot de Woztell): solo datos, sin ofertas.

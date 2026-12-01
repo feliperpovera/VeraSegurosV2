@@ -144,7 +144,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 .exp .req{color:var(--error)}
 .listo{text-align:center}
 .listo .ico{width:72px;height:72px;border-radius:50%;background:var(--accent);color:#fff;font-size:40px;display:flex;align-items:center;justify-content:center;margin:6px auto 14px}
-.tabla{display:block;text-align:center;margin:12px 0 0;font:600 14px var(--font);color:var(--navy)}.tabla.oculto{display:none}.pdf{display:block;width:100%;text-align:center;margin:20px 0 0;padding:14px;font:600 15px var(--font);color:var(--navy);background:#fff;border:1.5px solid var(--navy);border-radius:980px;cursor:pointer}
+.tabla{display:block;width:100%;text-align:center;margin:12px 0 0;padding:6px;font:600 14px var(--font);color:var(--navy);background:none;border:0;text-decoration:underline;cursor:pointer}.tabla.oculto{display:none}.pdf{display:block;width:100%;text-align:center;margin:20px 0 0;padding:14px;font:600 15px var(--font);color:var(--navy);background:#fff;border:1.5px solid var(--navy);border-radius:980px;cursor:pointer}
 .fila.datos{grid-auto-flow:dense}.fila.datos>div:has(.tri){grid-column:1/-1}.tri{display:grid;grid-template-columns:1fr 1.35fr 1.1fr;gap:8px}.tri select,.lis select{width:100%;margin:0}.lis input{margin-top:8px}.seg.mini{margin:0}.seg.mini button{padding:10px 6px}.pasos{list-style:none;display:flex;gap:6px;margin:0 0 18px;padding:0}.pasos li{flex:1;display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--ink-3);border-top:4px solid var(--hairline);padding-top:9px;white-space:nowrap}.pasos.oculto{display:none}.pasos b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--parchment);font-size:12.5px;flex:none}
 .pasos li.ok,.pasos li[aria-current]{border-color:var(--accent);color:var(--navy)}.pasos li.ok b,.pasos li[aria-current] b{background:var(--accent);color:#fff}
 .veh-r{display:none}.p2 .veh-r{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--parchment);border-radius:14px;padding:6px 8px 6px 16px;font-size:17px;font-weight:700;letter-spacing:.02em;color:var(--navy)}.veh-r button{min-height:44px;border:0;background:none;font:600 14px var(--font);color:var(--link);padding:0 10px;cursor:pointer}
@@ -333,7 +333,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   <div class="ofertas" id="ofertas"></div>
   <div id="sin" class="sin oculto"></div>
   <button type="button" class="pdf oculto" id="pdf">Descargar mi comparativo en PDF</button>
-  <a class="tabla oculto" id="tabla" download>Ver todas las condiciones (Excel)</a>
+  <button type="button" class="tabla oculto" id="tabla">Ver todas las condiciones (PDF)</button>
   <div id="mas" class="mas oculto">
     <h3>Completa tu protección</h3>
     <a class="mas-c" href="https://veraseguros.com/seguros/auto/?soat=1#soat" target="_blank" rel="noopener"><b>SOAT</b><span>Cotízalo y cómpralo en línea con tu placa.</span><i>Comprar SOAT →</i></a>
@@ -810,7 +810,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       // Sin planes por kilómetro ni repetidas.
       $('mas').classList.toggle('oculto', !ofertas.length); opp = r.opp || ''; previo = r.previo || previo; cliente = r.cliente || cliente; placaReal = r.placa || placaReal; if (r.vehiculo) ficha(r.vehiculo);
       pintar(placa); pintarMenor(); pintarRen(); revision(r.vehiculo); if (ofertas.length) paso('ofertas', { ofertas: ofertas.length });
-      if (Q.get('pdf') && ofertas.length) return comparativoPdf(true); // enlace del WhatsApp: el comparativo directo
+      if (Q.get('pdf') && ofertas.length) return Q.get('pdf') === 'todas' ? condicionesPdf(true) : comparativoPdf(true); // enlace del correo/WhatsApp: el PDF directo
       // ?exp=vera (o id de oferta) desde los correos: abre directo el formulario de expedición.
       if (EXP && TARJETAS.length) { var k = 0; TARJETAS.forEach(function(x, i){ if (String(x.o.id) === EXP) k = i; }); EXP = ''; abrirExp(k); }
       // ?det=<id de oferta> desde el «+ Ver detalle» del correo: abre esa póliza con todas sus coberturas.
@@ -823,7 +823,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
         return '<li><span style="text-transform:capitalize">' + esc(String(x.aseguradora).toLowerCase()) + '</span><span>' + (x.tecnico ? (r.reintento ? 'Sin respuesta · reintentando' : 'Sin respuesta') : 'No asegura este vehículo') + '</span></li>'; }).join('') + '</ul>' +
         (tec ? '<p>Volvemos a consultar en 5 minutos las que no respondieron. Si cierras esta página, te enviamos los precios por correo.</p>' : '');
       if (tec && MAX < 600) MAX = 600;
-      $('pdf').classList.toggle('oculto', !ofertas.length); $('tabla').classList.toggle('oculto', !ofertas.length); $('tabla').href = API + '?tabla=' + encodeURIComponent(id + '.' + t);
+      $('pdf').classList.toggle('oculto', !ofertas.length); $('tabla').classList.toggle('oculto', !ofertas.length);
       $('barra').style.width = Math.min(100, r.segundos / MAX * 100) + '%';
       var fin = r.segundos >= MAX; $('estado-sub').classList.toggle('oculto', fin); $('barra-c').classList.toggle('oculto', fin);
       $('estado').textContent = fin ? (ofertas.length ? ofertas.length + ' ofertas para tu vehículo' : 'Las aseguradoras no respondieron. Te contactamos por WhatsApp.')
@@ -988,6 +988,38 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     paso('pdf');
   }
   $('pdf').addEventListener('click', function(){ comparativoPdf(); });
+  // PDF con TODAS las condiciones de cada oferta (una fila por cobertura), de 5 en 5 ofertas por tabla, en hoja horizontal.
+  function condicionesPdf(propio){
+    var O = location.origin, hoy = new Date().toLocaleDateString('es-CO', { day:'numeric', month:'long', year:'numeric' });
+    var ofs = ofertas.filter(function(o){ return !o.renovacion || o.coberturas; }), nombres = [];
+    ofs.forEach(function(o){ (o.coberturas || []).forEach(function(c){ if (c.tag !== 'VALASE' && nombres.indexOf(c.cobertura) < 0) nombres.push(c.cobertura); }); });
+    var val = function(o, n){ var x = (o.coberturas || []).filter(function(c){ return c.cobertura === n; })[0]; if (!x) return '<td class="na">—</td>';
+      var v = String(x.valor).trim(); if (/^\d{5,}$/.test(v)) v = peso(+v); return /^(no|no cubre|no aplica|no ampara)$/i.test(v) ? '<td class="no">✕</td>' : /^(si|sí|si cubre|sí cubre|incluido)$/i.test(v) ? '<td class="si">✓</td>' : '<td>' + esc(v) + '</td>'; };
+    var vase = function(o){ var x = (o.coberturas || []).filter(function(c){ return c.tag === 'VALASE'; })[0]; return x ? esc(x.valor) : '—'; };
+    var bloques = []; for (var i = 0; i < ofs.length; i += 5) bloques.push(ofs.slice(i, i + 5));
+    var tablas = bloques.map(function(b, k){
+      return '<table><thead><tr><th class="cn">Condición' + (bloques.length > 1 ? ' · ofertas ' + (k * 5 + 1) + ' a ' + (k * 5 + b.length) + ' de ' + ofs.length : '') + '</th>' + b.map(function(o){
+        var l = logo(o), pdf = o.id && COT_OK.test(o.aseguradora) && /^https:/.test(o.pdf || '') ? '<a href="' + API + '?pdf=' + encodeURIComponent(curId + '.' + curT) + '&o=' + encodeURIComponent(o.id) + '">PDF de la aseguradora ↗</a>' : '';
+        return '<th>' + (l ? '<img src="' + esc(/^https?:/.test(l) ? l : O + l) + '" alt="">' : '') + '<b>' + esc(o.aseguradora) + '</b><small>' + esc(o.plan) + '</small><span class="pr">' + (o.precio ? peso(o.precio) : '—') + ' al año</span>' + pdf + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        '<tr><td class="cn">Valor asegurado</td>' + b.map(function(o){ return '<td>' + vase(o) + '</td>'; }).join('') + '</tr>' +
+        nombres.filter(function(n){ return b.some(function(o){ return (o.coberturas || []).some(function(c){ return c.cobertura === n; }); }); }).map(function(n){ return '<tr><td class="cn">' + esc(n) + '</td>' + b.map(function(o){ return val(o, n); }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }).join('');
+    var doc = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Condiciones completas ' + esc(placaReal || '') + ' - Vera Seguros</title><style>' +
+      '@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box;margin:0;padding:0}body{font:10px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2433;background:#f5f5f7;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.hoja{max-width:1280px;margin:0 auto;background:#fff;padding:20px}header{background:#203152;color:#fff;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}' +
+      'header img{height:22px;filter:brightness(0) invert(1)}header h1{font-size:15px;margin-top:5px}header p{opacity:.85;font-size:10.5px}.meta{text-align:right;font-size:10px}.meta b{display:block;font-size:11.5px}' +
+      'table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:14px;break-inside:auto}thead{display:table-header-group}th{background:#f5f5f7;text-align:left;vertical-align:top;padding:6px 5px;font-weight:400}' +
+      'th img{display:block;height:15px;max-width:60px;object-fit:contain;margin-bottom:3px}th b{display:block;font-size:10.5px}th small{display:block;color:#646a78;font-size:9px}th .pr{display:block;font-weight:700;color:#203152;font-size:10.5px;margin-top:2px}th a{display:block;font-size:8.5px;color:#2d4777;margin-top:2px}' +
+      '.cn{width:24%;color:#4b5263;font-weight:600}td{padding:3px 5px;border-bottom:1px solid #eceef2;vertical-align:top;font-size:9px;word-wrap:break-word}tr{break-inside:avoid}.si{color:#1d6b54;font-weight:700}.no{color:#B23B4E}.na{color:#9aa0ab}' +
+      'footer{font-size:8px;color:#646a78;line-height:1.4}.bar{position:sticky;top:0;background:#203152;padding:10px;text-align:center;z-index:2}.bar button{font:700 15px -apple-system,Roboto,Arial,sans-serif;background:#25D366;color:#0b2217;border:0;border-radius:980px;padding:12px 26px;cursor:pointer}' +
+      '@media print{body{background:#fff}.hoja{padding:0}.bar{display:none}}</style></head><body><div class="bar"><button onclick="print()">Guardar como PDF</button></div><div class="hoja">' +
+      '<header><div><img src="' + O + '/assets/logo-vera-wordmark.png" alt="Vera Seguros"><h1>Condiciones completas de cada oferta</h1><p>Para ' + esc(String(cliente || 'ti').toLowerCase().replace(/(^|\s)\S/g, function(m){ return m.toUpperCase(); })) + ' · ' + esc(VEH) + '</p></div><div class="meta"><b>' + hoy + '</b>' + (opp ? 'Ref. ' + esc(opp) + ' · ' : '') + ofs.length + ' ofertas</div></header>' +
+      tablas + '<footer>Condiciones tal como las reporta cada aseguradora en su cotización (✓ incluido · ✕ no incluye · — no reportado). Precios anuales de referencia, sujetos a inspección y aceptación de la aseguradora; prima el clausulado de cada compañía. Vera Asesores Ltda. · NIT 901.039.892-0 · Medellín · veraseguros.com · +57 315 670 5627</footer></div></body></html>';
+    if (propio && window.parent !== window) { window.parent.postMessage({ veraPdf: doc }, location.origin); return; }
+    var w = propio ? window : window.open('', '_blank');
+    if (!w) { location.href = URL.createObjectURL(new Blob([doc], { type:'text/html' })); return; }
+    w.document.open(); w.document.write(doc); w.document.close(); paso('condiciones');
+  }
+  $('tabla').addEventListener('click', function(){ condicionesPdf(); });
 
   // ---------- Expedición: SARLAFT (formulario sectorial Fasecolda v2.2025, que aceptan 11 de las 12 aseguradoras) + documentos ----------
   var TARJETAS = [], elegida = null, curId = '', curT = '', previo = {};
