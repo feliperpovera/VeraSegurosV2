@@ -618,7 +618,7 @@ ${cta('Hi Vera Seguros! (English, please) Which prepaid medicine is best for me?
 
   add({ slug: 'prepaid-medicine-seniors-colombia',
     title: 'Prepaid medicine and health insurance for seniors in Colombia',
-    description: 'Health insurance for people over 60 in Colombia: entry age limits per insurer and 2026 reference prices. Advice in English from Medellín.',
+    description: 'Health insurance for people over 60 in Colombia: entry age limits per insurer and 2026 reference prices. Advice in English across Colombia.',
     h1: 'Prepaid medicine for seniors: options after 60',
     lead: 'Entry age by plan and what it costs.',
     contenido: `<h2>The short answer</h2>
@@ -629,24 +629,24 @@ ${cta('Hi Vera Seguros! (English, please) Which prepaid medicine is best for me?
 ${cta('Hi Vera Seguros! (English, please) I am looking for health insurance for someone over 60.', 'Get a quote in English')}${nota}` });
 
   add({ slug: 'insurance-agency-medellin',
-    title: 'Insurance agency in Medellín with advice in English',
-    description: 'Vera Seguros, insurance agency in Medellín: we compare SURA, Bolívar, Allianz, AXA Colpatria, MAPFRE and more for you. Free advice in English.',
-    h1: 'Insurance agency in Medellín, in English',
+    title: 'Insurance agency in Colombia with advice in English',
+    description: 'Vera Seguros, insurance agency in Colombia: we compare SURA, Bolívar, Allianz, AXA Colpatria, MAPFRE and more for you. Free advice in English.',
+    h1: 'Insurance agency in Colombia, in English',
     lead: 'Compare several insurers in one conversation. Free advice.',
     contenido: `<h2>The short answer</h2>
 <p>An insurance agency works with <strong>several insurers at once</strong>. Tell an advisor what you need and you get the options side by side. Advice from Vera Seguros is free for you.</p>
 <h2>What we do</h2>
 <ul><li><strong>Compare</strong> SURA, Seguros Bolívar, Allianz, AXA Colpatria, MAPFRE, Seguros Mundial and Coomeva.</li><li><strong>Explain the policy terms</strong> in plain English.</li><li><strong>Help with claims</strong> with the insurer.</li></ul>
 <p>We are based in Medellín and serve all of Colombia on WhatsApp. Start with <a href="/en/health-insurance/">health insurance in Colombia</a>.</p>
-${cta('Hi Vera Seguros! (English, please) I would like advice from an insurance agency in Medellín.', 'Talk to an advisor')}` });
+${cta('Hi Vera Seguros! (English, please) I would like advice from an insurance agency in Colombia.', 'Talk to an advisor')}` });
 
   const x = extranjeros(FUENTES, esc);
   if (x) add({ slug: 'health-insurance-foreigners-colombia',
     title: 'Health insurance for foreigners in Colombia: visas, EPS, policies',
-    description: 'Which Colombian visas require health insurance, how foreigners join an EPS and which insurers accept residents. Official sources. Advice in English, Medellín.',
+    description: 'Which Colombian visas require health insurance, how foreigners join an EPS and which insurers accept residents. Official sources. Free advice in English.',
     h1: 'Health insurance for foreigners and expats in Colombia',
     lead: 'What your visa requires, how to join the EPS and which policy you can buy. Official sources only.',
-    contenido: x.html('en') + `\n<p>Living in Medellín or moving here? We help you pick the policy your visa requires, in English.</p>
+    contenido: x.html('en') + `\n<p>Living in Colombia or moving here? We help you pick the policy your visa requires, in English.</p>
 ${cta('Hi Vera Seguros! (English, please) I am a foreigner looking for health insurance in Colombia.', 'Get a quote in English')}` + x.fuentes('en') });
 
   const org = { '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Vera Seguros' };
@@ -667,12 +667,12 @@ ${p.contenido}
   </div></article>`,
   }));
   out.unshift({ ruta: '/en/blog/', alt: '/blog/', activo: 'salud', title: 'Insurance blog for Colombia, in English | Vera Seguros',
-    description: 'Health insurance, prepaid medicine and insurance for foreigners in Colombia, explained in English with official sources. Vera Seguros, Medellín.',
+    description: 'Health insurance, prepaid medicine and insurance for foreigners in Colombia, explained in English with official sources by Vera Seguros.',
     ld: [{ '@context': 'https://schema.org', '@type': 'Blog', name: 'Vera Seguros Blog', url: BASE, inLanguage: 'en', publisher: org }],
     body: `
   <section class="hero"><div class="wrap">${migas()}
     <h1>Insurance blog</h1>
-    <p class="lead">Clear answers about health insurance in Colombia, in English. From Medellín.</p>
+    <p class="lead">Clear answers about health insurance in Colombia, in English, for all of Colombia.</p>
   </div></section>
   <section class="block"><div class="wrap">${lista()}</div></section>` });
   return out;

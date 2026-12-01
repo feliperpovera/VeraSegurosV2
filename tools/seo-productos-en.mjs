@@ -6,9 +6,9 @@ export const SEO_EN = {
     "slug_en": "car-insurance",
     "nombre_en": "Car insurance",
     "kw_principal": "car insurance in colombia",
-    "title": "Car insurance in Colombia and Medellín | Vera Seguros",
-    "description": "Car insurance in Colombia: damage, theft, third-party liability and towing, depending on the plan. We compare insurers in Medellín. Free quote on WhatsApp.",
-    "h1": "Car insurance in Medellín and across Colombia",
+    "title": "Car insurance in Colombia | Vera Seguros",
+    "description": "Car insurance in Colombia: damage, theft, third-party liability and towing, depending on the plan. We compare several insurers for you. Free quote on WhatsApp.",
+    "h1": "Car insurance across Colombia",
     "intro": "Compare car insurance from several insurers in Colombia and choose the coverage that fits your car and budget.",
     "coberturas": [
       "Total and partial loss from damage or accident",
@@ -48,7 +48,7 @@ export const SEO_EN = {
         "a": "Each insurer sets its own requirements for foreign customers, including which ID it accepts. Send us your ID type (passport or cédula de extranjería), the plate and how you use the car, and we check which insurers can cover you."
       },
       {
-        "q": "Where can I get car insurance in Medellín?",
+        "q": "Where can I get car insurance in Colombia?",
         "a": "With Vera Seguros, an agency based in Medellín with over 20 years of experience. We compare SURA, Bolívar, Allianz, AXA Colpatria, HDI, Mapfre and others, and support you through the whole process. Our advice is free."
       }
     ]
@@ -57,9 +57,9 @@ export const SEO_EN = {
     "slug_en": "motorcycle-insurance",
     "nombre_en": "Motorcycle insurance",
     "kw_principal": "motorcycle insurance in colombia",
-    "title": "Motorcycle insurance in Colombia and Medellín | Vera Seguros",
+    "title": "Motorcycle insurance in Colombia | Vera Seguros",
     "description": "Motorcycle insurance in Colombia: damage, theft, third-party liability and roadside assistance, depending on the plan. Free quote on WhatsApp.",
-    "h1": "Motorcycle insurance in Medellín and Colombia",
+    "h1": "Motorcycle insurance across Colombia",
     "intro": "Motorcycle insurance protects your bike against damage and theft and covers damage you cause to others, depending on the plan.",
     "coberturas": [
       "Damage to and total loss of the motorcycle",
@@ -143,7 +143,7 @@ export const SEO_EN = {
         "a": "Every vehicle on Colombian roads must have SOAT (Ley 769 de 2002), whatever the nationality of its owner or driver. To buy it, we need the plate, the buyer's details and the vehicle registration card (licencia de tránsito)."
       },
       {
-        "q": "Where can I buy SOAT in Medellín?",
+        "q": "Where can I buy SOAT in Colombia?",
         "a": "With Vera Seguros, an agency based in Medellín. Coverage is set by law and is the same at every authorized insurer, so choose based on service: we issue it with SURA, AXA Colpatria, HDI, Mundial and others, and remind you to renew."
       }
     ]
@@ -197,7 +197,7 @@ export const SEO_EN = {
       },
       {
         "q": "Can foreigners insure a home in Colombia?",
-        "a": "Each insurer sets its own requirements for the policyholder, including which ID it accepts. Tell us your ID type (passport or cédula de extranjería) and the property's details, and from Medellín we check which insurers can cover your home."
+        "a": "Each insurer sets its own requirements for the policyholder, including which ID it accepts. Tell us your ID type (passport or cédula de extranjería) and the property's details, and we check which insurers can cover your home."
       }
     ]
   },
@@ -253,8 +253,8 @@ export const SEO_EN = {
     "slug_en": "life-insurance",
     "nombre_en": "Life insurance",
     "kw_principal": "life insurance in colombia",
-    "title": "Life insurance in Colombia and Medellín | Vera Seguros",
-    "description": "Life insurance in Colombia to protect your family if you pass away. We compare SURA, Bolívar, Allianz and more from Medellín. Free quote on WhatsApp.",
+    "title": "Life insurance in Colombia | Vera Seguros",
+    "description": "Life insurance in Colombia to protect your family if you pass away. We compare SURA, Bolívar, Allianz and more. Free quote on WhatsApp.",
     "h1": "Life insurance in Colombia to protect your family",
     "intro": "With life insurance, your family receives financial support if you pass away, so they can keep their stability and plans.",
     "coberturas": [
@@ -351,7 +351,7 @@ export const SEO_EN = {
     "nombre_en": "Funeral insurance",
     "kw_principal": "funeral insurance",
     "title": "Funeral insurance in Colombia (plan exequial) | Vera Seguros",
-    "description": "Funeral insurance in Colombia (seguro exequial): full funeral service for you and your family. We compare insurers from Medellín. Free quote on WhatsApp.",
+    "description": "Funeral insurance in Colombia (seguro exequial): full funeral service for you and your family. We compare insurers. Free quote on WhatsApp.",
     "h1": "Funeral insurance for you and your family",
     "intro": "With funeral insurance, your family's funeral service is covered, so you don't carry that expense at a difficult time.",
     "coberturas": [
@@ -437,7 +437,7 @@ export const SEO_EN = {
         "a": "It depends on the plan: some cover emergencies related to pre-existing conditions up to a limit, and others exclude them. Tell us your case when you ask for a quote and we'll show you which plans include them."
       },
       {
-        "q": "Where can I buy travel insurance in Medellín?",
+        "q": "Where can I buy travel insurance in Colombia?",
         "a": "With Vera Seguros, an agency based in Medellín. We compare plans from SURA, Bolívar, Allianz, AXA Colpatria, Zurich, Chubb, SBS and Assist Card, and handle it on WhatsApp before your trip. Our advice is free."
       }
     ]
@@ -469,7 +469,7 @@ export const SEO_EN = {
     "faq": [
       {
         "q": "Is there pet insurance in Colombia?",
-        "a": "Yes. From Medellín, we compare plans from SURA, Bolívar, HDI, Mapfre, Mundial, Solidaria and SBS for dogs and cats, and give you free advice on WhatsApp."
+        "a": "Yes. We compare plans from SURA, Bolívar, HDI, Mapfre, Mundial, Solidaria and SBS for dogs and cats, and give you free advice on WhatsApp."
       },
       {
         "q": "What does pet insurance cover?",
@@ -622,7 +622,7 @@ export const SEO_EN = {
       },
       {
         "q": "Can foreigners living in Colombia get it?",
-        "a": "Each insurer sets its own requirements, including which ID it accepts. Tell us your age and ID type (passport or cédula de extranjería), and from Medellín we check which insurers can cover you. Our advice is free."
+        "a": "Each insurer sets its own requirements, including which ID it accepts. Tell us your age and ID type (passport or cédula de extranjería), and we check which insurers can cover you. Our advice is free."
       }
     ]
   },
@@ -631,7 +631,7 @@ export const SEO_EN = {
     "nombre_en": "Voluntary pension",
     "kw_principal": "voluntary pension",
     "title": "Voluntary pension plans in Colombia | Vera Seguros",
-    "description": "Voluntary pension plans in Colombia: save for retirement with flexible contributions and possible tax benefits. Free advice on WhatsApp from Medellín.",
+    "description": "Voluntary pension plans in Colombia: save for retirement with flexible contributions and possible tax benefits. Free advice on WhatsApp.",
     "h1": "Voluntary pension: save for your retirement",
     "intro": "A voluntary pension is flexible savings to top up your pension or build the capital you want for retirement.",
     "coberturas": [
@@ -669,7 +669,7 @@ export const SEO_EN = {
       },
       {
         "q": "How do I choose a voluntary pension plan in Colombia?",
-        "a": "Compare the minimum contribution, fees, returns, investment options and withdrawal conditions. From Medellín, we do it with you with SURA, Bolívar, Allianz and other insurers, at no cost."
+        "a": "Compare the minimum contribution, fees, returns, investment options and withdrawal conditions. We do it with you with SURA, Bolívar, Allianz and other insurers, at no cost."
       }
     ]
   },
@@ -722,7 +722,7 @@ export const SEO_EN = {
     "slug_en": "business-insurance",
     "nombre_en": "All-risk business insurance",
     "kw_principal": "business insurance",
-    "title": "Business insurance in Colombia and Medellín | Vera Seguros",
+    "title": "Business insurance in Colombia | Vera Seguros",
     "description": "Business insurance in Colombia: an all-risk policy for your building, machinery, inventory and operations. Free advice and quotes on WhatsApp.",
     "h1": "All-risk business insurance in Colombia",
     "intro": "All-risk business insurance protects your company's property, equipment and operations under one policy.",
@@ -760,7 +760,7 @@ export const SEO_EN = {
       },
       {
         "q": "What do I need for a quote?",
-        "a": "Your company's activity, the address of the premises and the value of the building, machinery, equipment and inventory. With that, we compare options from SURA, Bolívar, Allianz, AXA Colpatria and others, with free advice from Medellín."
+        "a": "Your company's activity, the address of the premises and the value of the building, machinery, equipment and inventory. With that, we compare options from SURA, Bolívar, Allianz, AXA Colpatria and others, with free advice."
       },
       {
         "q": "Does it work for small businesses?",
@@ -856,7 +856,7 @@ export const SEO_EN = {
         "a": "The list of people with their ages and the plan you want. Each insurer sets its own entry conditions, such as a minimum group size, ages and pre-existing conditions. We guide you through the application and enrollment."
       },
       {
-        "q": "Do you work with companies in Medellín and the rest of Colombia?",
+        "q": "Do you work with companies across Colombia?",
         "a": "Yes. Vera Seguros is based in Medellín and has over 20 years of experience. We compare SURA, Bolívar, Allianz, AXA Colpatria and other insurers, and support you with renewals, group changes and claims."
       }
     ]
@@ -900,7 +900,7 @@ export const SEO_EN = {
       },
       {
         "q": "Does it cover imports and exports?",
-        "a": "Yes. It can cover road shipments within Colombia and import or export shipments by sea or air, depending on the policy. From Medellín, we advise companies across the country."
+        "a": "Yes. It can cover road shipments within Colombia and import or export shipments by sea or air, depending on the policy. We advise companies across the country."
       },
       {
         "q": "Can I insure a single shipment?",
@@ -951,7 +951,7 @@ export const SEO_EN = {
       },
       {
         "q": "How do I get crime insurance for my company?",
-        "a": "Message us on WhatsApp. We ask for company details, the number of employees, positions that handle money and your internal controls. From Medellín, we compare insurers for companies across Colombia, with free advice."
+        "a": "Message us on WhatsApp. We ask for company details, the number of employees, positions that handle money and your internal controls. We compare insurers for companies across Colombia, with free advice."
       }
     ]
   },
@@ -960,7 +960,7 @@ export const SEO_EN = {
     "nombre_en": "Medical malpractice insurance",
     "kw_principal": "medical malpractice insurance",
     "title": "Medical malpractice insurance in Colombia | Vera Seguros",
-    "description": "Medical malpractice insurance in Colombia for doctors, clinics and hospitals. We compare insurers from Medellín. Free advice and quotes on WhatsApp.",
+    "description": "Medical malpractice insurance in Colombia for doctors, clinics and hospitals. We compare insurers. Free advice and quotes on WhatsApp.",
     "h1": "Medical malpractice insurance for doctors and clinics",
     "intro": "Medical malpractice insurance backs healthcare professionals, clinics and hospitals against patient claims.",
     "coberturas": [
@@ -998,7 +998,7 @@ export const SEO_EN = {
         "a": "Yes. Besides policies for doctors and healthcare professionals, there's coverage for the liability of clinics, hospitals and other healthcare institutions. We help you define what you need and compare insurers."
       },
       {
-        "q": "Where can I get medical malpractice insurance in Medellín?",
+        "q": "Where can I get medical malpractice insurance in Colombia?",
         "a": "At Vera Seguros, based in Medellín, we advise doctors, healthcare professionals, clinics and hospitals across Colombia. We compare SURA, Bolívar, AXA Colpatria, Mapfre and more, and our advice is free."
       }
     ]
@@ -1097,7 +1097,7 @@ export const SEO_EN = {
       },
       {
         "q": "What do I need for a D&O quote?",
-        "a": "Usually company information: activity, size, financial statements and claims history. Each insurer has its own form. From Medellín, we guide you through the process and compare options for companies across Colombia."
+        "a": "Usually company information: activity, size, financial statements and claims history. Each insurer has its own form. We guide you through the process and compare options for companies across Colombia."
       }
     ]
   },
@@ -1189,7 +1189,7 @@ export const SEO_EN = {
       },
       {
         "q": "How do I get digital protection insurance?",
-        "a": "Tell us what your company does, how it makes and receives payments and what digital information it handles. The insurer may ask for a security questionnaire. From Medellín, we help you fill it out and compare options."
+        "a": "Tell us what your company does, how it makes and receives payments and what digital information it handles. The insurer may ask for a security questionnaire. We help you fill it out and compare options."
       },
       {
         "q": "What should I do if my company suffers electronic fraud?",
@@ -1201,7 +1201,7 @@ export const SEO_EN = {
     "slug_en": "liability-insurance",
     "nombre_en": "Liability insurance",
     "kw_principal": "liability insurance",
-    "title": "Liability insurance in Colombia and Medellín | Vera Seguros",
+    "title": "Liability insurance in Colombia | Vera Seguros",
     "description": "Liability insurance in Colombia (responsabilidad civil) for damage your activity causes to third parties. Free advice and quotes on WhatsApp.",
     "h1": "Liability insurance for damage to third parties",
     "intro": "Liability insurance (responsabilidad civil extracontractual) backs you if your activity causes damage to third parties, depending on its terms.",
@@ -1240,7 +1240,7 @@ export const SEO_EN = {
         "a": "Under Decreto 1082 de 2015 (art. 2.2.1.2.3.1.8), the state agency must require it in construction contracts and in others where it deems it necessary due to the contract's risks. Check the bid terms and we help you get it."
       },
       {
-        "q": "Where can I get liability insurance in Medellín?",
+        "q": "Where can I get liability insurance in Colombia?",
         "a": "At Vera Seguros, based in Medellín, we compare liability policies for companies, professionals and individuals across Colombia. If you're an independent professional, we also review professional liability options. Our advice is free."
       }
     ]
@@ -1287,7 +1287,7 @@ export const SEO_EN = {
         "a": "If your company handles personal data, Ley 1581 de 2012 (arts. 17 and 18) requires you to protect it and report to the SIC (Superintendencia de Industria y Comercio) any security breaches that put that information at risk. The policy can cover incident response."
       },
       {
-        "q": "Where can I get cyber insurance in Medellín?",
+        "q": "Where can I get cyber insurance in Colombia?",
         "a": "At Vera Seguros, based in Medellín, we compare cyber policies from SURA, Bolívar, Allianz, AXA Colpatria, Chubb, Zurich and more for companies across Colombia. Our advice is free."
       }
     ]
@@ -1333,7 +1333,7 @@ export const SEO_EN = {
       },
       {
         "q": "How do I get transit insurance in Colombia?",
-        "a": "Message us from any city. We ask what you move, how much, how often and how. From Medellín, we compare SURA, Bolívar, Allianz, Chubb and others, and our advice is free."
+        "a": "Message us from any city. We ask what you move, how much, how often and how. We compare SURA, Bolívar, Allianz, Chubb and others, and our advice is free."
       }
     ]
   },
@@ -1380,7 +1380,7 @@ export const SEO_EN = {
       },
       {
         "q": "What do I need for a quote?",
-        "a": "The type of construction or installation project, its value, schedule, location and the machinery you'll use. From Medellín, we give free advice to builders and contractors across Colombia."
+        "a": "The type of construction or installation project, its value, schedule, location and the machinery you'll use. We give free advice to builders and contractors across Colombia."
       }
     ]
   },

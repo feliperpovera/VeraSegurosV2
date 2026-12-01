@@ -39,12 +39,12 @@ export function paginasEn({ ROOT, SITE, esc, WA, ICON_WA, VERSION_COTIZADOR, IFR
   ];
   const inicio = {
     ruta: '/en/', alt: '/', activo: 'inicio',
-    title: 'Insurance agency in Medellín, Colombia | Vera Seguros',
-    description: 'Insurance agency in Medellín, Colombia: we compare health insurance, prepaid health plans, car, life and business insurance. Free advice on WhatsApp.',
-    ld: [{ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Vera Seguros — Insurance agency in Medellín, Colombia', url: `${SITE}/en/`, inLanguage: 'en', about: org }, faqLd(faqInicio)],
+    title: 'Insurance agency in Colombia | Vera Seguros',
+    description: 'Insurance agency in Colombia: we compare health insurance, prepaid health plans, car, life and business insurance. Free advice on WhatsApp.',
+    ld: [{ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Vera Seguros — Insurance agency in Colombia', url: `${SITE}/en/`, inLanguage: 'en', about: org }, faqLd(faqInicio)],
     body: `
   <section class="hero"><div class="wrap">
-    <h1>Insurance agency in Medellín, Colombia</h1>
+    <h1>Insurance agency in Colombia</h1>
     <p class="lead">We compare health, car, life and business insurance from Colombia’s leading insurers, at no extra cost to you.</p>
     <div class="ctas">
       <a class="btn-wa boton-grande btn-wa-hero" href="${WA('Hi Vera Seguros! (English, please) I would like an insurance quote.')}" target="_blank" rel="noopener">${ICON_WA} Get a quote on WhatsApp</a>
@@ -118,7 +118,7 @@ ${cta('Not sure which insurance you need?', 'Hi Vera Seguros! (English, please) 
   <section class="hero"><div class="wrap">
     <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/en/">Home</a></li><li aria-current="page">Health insurance</li></ol></nav>
     <h1>Health insurance in Colombia for expats and residents</h1>
-    <p class="lead">Compare SURA, Coomeva, Seguros Bolívar, Allianz, AXA Colpatria, MAPFRE and Seguros Mundial with prices by age, and get free advice in English on WhatsApp from our office in Medellín.</p>
+    <p class="lead">Compare SURA, Coomeva, Seguros Bolívar, Allianz, AXA Colpatria, MAPFRE and Seguros Mundial with prices by age, and get free advice in English on WhatsApp, wherever you are in Colombia.</p>
     <div class="ctas">
       <a class="btn-wa boton-grande btn-wa-producto" data-seguro="Health" href="${WA('Hi Vera Seguros! (English, please) I would like a health insurance quote.')}" target="_blank" rel="noopener">${ICON_WA} Get a quote on WhatsApp</a>
       <a class="btn-tel" href="tel:+573156705627">Call: +57 315 670 5627</a>
@@ -269,12 +269,12 @@ ${cta('Not sure which insurer to choose?', 'Hi Vera Seguros! (English, please) I
   const nosotros = {
     ruta: '/en/about/', alt: '/Nosotros.dc.html', activo: 'nosotros',
     title: 'About Vera Seguros: 20+ years of insurance advice',
-    description: 'Vera Seguros is an independent insurance agency in Medellín, Colombia: 20+ years, 7,000+ policies managed and 100+ companies that trust us.',
+    description: 'Vera Seguros is an independent insurance agency serving all of Colombia: 20+ years, 7,000+ policies managed and 100+ companies that trust us.',
     ld: [{ '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About Vera Seguros', url: `${SITE}/en/about/`, inLanguage: 'en', about: org }],
     body: `
   <section class="hero"><div class="wrap">
     <h1>About Vera Seguros</h1>
-    <p class="lead">An independent insurance agency in Medellín that helps people, families and businesses protect what they value most.</p>
+    <p class="lead">An independent insurance agency, based in Medellín and serving all of Colombia, that helps people, families and businesses protect what they value most.</p>
   </div></section>
   <section class="block alt"><div class="wrap grid-2">
     <div>
