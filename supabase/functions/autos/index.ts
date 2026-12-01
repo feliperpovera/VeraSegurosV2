@@ -89,6 +89,33 @@ function oferta(d: any) {
       .concat(Number(d?.amount_quoted) > 0 ? [{ tag: "VALASE", grupo: "Valor", cobertura: "Valor asegurado del vehículo", valor: peso(Number(d.amount_quoted)) }] : []) };
 }
 
+// PDF de la aseguradora: Agentemotor lo deja en una carpeta temporal; se copia al bucket privado cotizaciones-pdf.
+async function guardarPdf(id: string, o: any) {
+  if (!/^https:\/\/agm-storage-pro\.s3\.[\w-]+\.amazonaws\.com\//.test(o.pdf ?? "")) return "";
+  try {
+    const r = await fetch(o.pdf, { signal: AbortSignal.timeout(15_000) });
+    if (!r.ok || !/pdf/i.test(r.headers.get("content-type") ?? "")) return "";
+    const ruta = `${id}/${String(o.id ?? crypto.randomUUID()).replace(/\W/g, "")}.pdf`;
+    const { error } = await db.storage.from("cotizaciones-pdf").upload(ruta, await r.arrayBuffer(), { contentType: "application/pdf", upsert: true });
+    return error ? "" : ruta;
+  } catch (e) { console.error(`pdf aseguradora ${e}`); return ""; }
+}
+// Tabla de condiciones (CSV para Excel): una fila por cobertura y una columna por oferta, con el enlace al PDF de cada aseguradora.
+function tablaCsv(c: any, ofertas: any[]) {
+  const celda = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""').replace(/\s+/g, " ").trim()}"`;
+  const nombres: string[] = [];
+  for (const o of ofertas) for (const x of o.coberturas ?? []) if (x.tag !== "VALASE" && !nombres.includes(x.cobertura)) nombres.push(x.cobertura);
+  const valor = (o: any, n: string) => (o.coberturas ?? []).find((x: any) => x.cobertura === n)?.valor ?? "—";
+  const pdf = (o: any) => o.pdf_vera || o.pdf ? `${SUPA}/functions/v1/autos?pdf=${c.id}.${c.token}&o=${o.id}` : "—";
+  const filas = [
+    ["Aseguradora", ...ofertas.map((o) => o.aseguradora)], ["Plan", ...ofertas.map((o) => o.plan)], ["Nivel", ...ofertas.map((o) => o.nivel)],
+    ["Precio anual", ...ofertas.map((o) => o.precio ? peso(o.precio) : "—")], ["Cuotas", ...ofertas.map((o) => String(o.cuotas ?? "").replace(/^.*::\s*/, "") || "—")],
+    ["Valor asegurado", ...ofertas.map((o) => valor(o, (o.coberturas ?? []).find((x: any) => x.tag === "VALASE")?.cobertura ?? ""))],
+    ...nombres.map((n) => [n, ...ofertas.map((o) => valor(o, n))]), ["PDF de la aseguradora", ...ofertas.map(pdf)],
+  ];
+  const d = c.datos ?? {};
+  return "\uFEFF" + [[`Condiciones de todas las ofertas · ${d.nombre ?? ""} ${d.apellido ?? ""} · ${d.placa || "0 km"} · Vera Seguros`], ...filas].map((f) => f.map(celda).join(";")).join("\r\n");
+}
 async function callback(req: Request, cb: string) {
   const [id, t] = cb.split(".");
   const { data: c } = await db.from("auto_cotizacion").select("id,token").eq("id", id).maybeSingle();
@@ -104,6 +131,7 @@ async function callback(req: Request, cb: string) {
     const todas = lista.map((x: any) => ({ cotizacion_id: id, evento: "oferta", data: oferta(x) })).filter((f: any) => f.data.aseguradora);
     // Política de la agencia: no vendemos seguro por kilómetro. No se guarda y se oculta en Agentemotor (así no sale en su PDF comparativo).
     const filas = todas.filter((f: any) => !POR_KM.test(f.data.plan ?? ""));
+    await Promise.all(filas.map(async (f: any) => { f.data.pdf_vera = await guardarPdf(id, f.data); }));
     if (filas.length) await db.from("auto_oferta").insert(filas);
     for (const f of todas) if (f.data.id && POR_KM.test(f.data.plan ?? "")) await agm("/app/co/customers/update_view_status", { method: "POST", body: JSON.stringify({ sale_order: String(f.data.id), view_status: "Oculta", tenant: TENANT }) }).catch((e) => console.error(`ocultar km ${e}`));
     if (!todas.length) console.error(`callback sin ofertas legibles ${JSON.stringify(b).slice(0, 600)}`);
@@ -328,10 +356,11 @@ function htmlInterno(c: any, ofertas: any[], fallas: any[]) {
   <h2 style="color:#203152;margin:0 0 12px">${delCrm(d) ? "Cotización de autos desde el CRM" : "Nueva cotización de autos"}: ${esc(d.nombre)} ${esc(d.apellido)}</h2>${avisoCrm(d)}
   <table style="font-size:14px;border-collapse:collapse">${fila("Celular", d.tel)}${fila("Correo", d.email)}${d.empresa ? fila("Empresa", `${d.empresa.razon} · NIT ${d.empresa.nit}-${d.empresa.dv}`) + fila("Representante legal", `${d.empresa.rep.nombre} ${d.empresa.rep.apellido} · C.C. ${d.empresa.rep.doc}`) + (d.empresa.direccion ? fila("Dirección", d.empresa.direccion) : "") : fila("Cédula", d.doc)}${fila("Nacimiento", d.nac)}${fila("Género", d.genero)}${fila("Ciudad (código)", d.ciudad)}${fila("Vehículo", [d.placa ? "Placa " + d.placa : "0 km", c.veh?.brand ? `${c.veh.brand} ${c.veh.line ?? ""} · ${c.veh.model ?? ""}` : d.modelo ? "modelo " + d.modelo : ""].filter(Boolean).join(" · "))}${fila("Fasecolda", c.veh?.codification?.code ?? d.fasecolda)}${d.factura ? fila("Valor factura (cotizado)", peso(d.factura)) + fila("Valor Fasecolda 0 km", d.guia0 ? peso(d.guia0) : "") : d.valor ? fila("Valor Fasecolda", peso(d.guia)) + fila("Valor pedido", `${peso(d.valor)} (${d.pct}% por debajo de Fasecolda; el cliente aceptó)`) : fila("Valor asegurado", c.veh?.vehicle_risk?.commercial_price ? peso(c.veh.vehicle_risk.commercial_price) : "")}${fila("Estado", c.estado)}${fila("Ref. Agente Motor", c.opp_id)}${fila("Fecha", new Date(c.creado).toLocaleString("es-CO", { timeZone: "America/Bogota" }))}${fila("Origen", d.utm ? [d.utm.source, d.utm.medium, d.utm.campaign].filter(Boolean).join(" / ") : "")}</table>
   <h3 style="color:#203152;margin:20px 0 8px">Ofertas (${ofertas.length})</h3>
-  ${ofertas.length ? `<table style="width:100%;font-size:14px;border-collapse:collapse">${ofertas.map((o) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e2e3e8">${esc(o.aseguradora)} · ${esc(o.plan)}${o.nivel ? ` <span style="color:#646a78">(${esc(o.nivel)})</span>` : ""}${d.valor || d.factura ? ` · asegura ${esc(vaDe(o) || "por confirmar")}` : ""}</td><td style="padding:6px 0;border-bottom:1px solid #e2e3e8;text-align:right;font-weight:700">${peso(o.precio)}</td></tr>`).join("")}</table>` : "<p>Sin ofertas.</p>"}
+  ${ofertas.length ? `<table style="width:100%;font-size:14px;border-collapse:collapse">${ofertas.map((o) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e2e3e8">${esc(o.aseguradora)} · ${esc(o.plan)}${o.nivel ? ` <span style="color:#646a78">(${esc(o.nivel)})</span>` : ""}${d.valor || d.factura ? ` · asegura ${esc(vaDe(o) || "por confirmar")}` : ""}${o.id && (o.pdf_vera || o.pdf) ? ` · <a href="${SUPA}/functions/v1/autos?pdf=${c.id}.${c.token}&o=${o.id}" style="color:#2d4777">PDF</a>` : ""}</td><td style="padding:6px 0;border-bottom:1px solid #e2e3e8;text-align:right;font-weight:700">${peso(o.precio)}</td></tr>`).join("")}</table>` : "<p>Sin ofertas.</p>"}
   ${fallas.length ? `<p style="font-size:13px;color:#646a78">No cotizaron: ${fallas.map((f) => esc(`${f.aseguradora} (${f.estado || f.mensaje})`)).join(", ")}</p>` : ""}
   <p style="margin:20px 0"><a href="${wa}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a>
   &nbsp; <a href="https://veraseguros.com/cotizador-de-autos/?wz=${c.id}.${c.token}" style="background:#203152;color:#fff;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Enviar por Woztell</a></p>
+  <p style="margin:0 0 12px"><a href="${SUPA}/functions/v1/autos?tabla=${c.id}.${c.token}" style="background:#e7ecf8;color:#203152;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Tabla de todas las condiciones (Excel)</a></p>
   <p style="margin:0 0 20px"><a href="${pdfVera(c)}" style="color:#2d4777">Comparativo PDF Vera</a> &nbsp; <a href="https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}#cotizador" style="color:#2d4777">Ver sus ofertas</a>${c.pdf_url ? ` &nbsp; <a href="${esc(c.pdf_url)}" style="color:#2d4777">PDF comparativo</a>` : ""}</p></div>`;
 }
 // Aviso interno de una solicitud hecha en el cotizador de WhatsApp (bot de Woztell): solo datos, sin ofertas.
@@ -618,6 +647,21 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ ok }), { headers: { "content-type": "application/json" } });
   }
   // El bot de Woztell (sin Origin) consulta las ofertas con ?wa=<id>.<token> y registra la elegida con POST {"elegida": índice}.
+  // ?tabla=<id>.<token>: Excel (CSV) con todas las condiciones · ?pdf=<id>.<token>&o=<oferta>: PDF de la aseguradora (copia propia si existe).
+  const tabla = url.searchParams.get("tabla") ?? url.searchParams.get("pdf");
+  if (tabla && req.method === "GET") {
+    const [id, t] = tabla.split(".");
+    const { data: c } = await db.from("auto_cotizacion").select("id,token,datos").eq("id", txt(id, 40)).maybeSingle();
+    if (!c || c.token !== t) return new Response("Enlace no válido", { status: 403 });
+    if (url.searchParams.has("pdf")) {
+      const { data: o } = await db.from("auto_oferta").select("data").eq("cotizacion_id", c.id).eq("evento", "oferta").eq("data->>id", txt(url.searchParams.get("o"), 20)).limit(1).maybeSingle();
+      let destino = o?.data?.pdf ?? "";
+      if (o?.data?.pdf_vera) destino = (await db.storage.from("cotizaciones-pdf").createSignedUrl(o.data.pdf_vera, 600)).data?.signedUrl ?? destino;
+      return destino ? Response.redirect(destino, 302) : new Response("Esta aseguradora no envió PDF", { status: 404 });
+    }
+    const csv = tablaCsv(c, await ofertasUnicas(c.id));
+    return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="Condiciones ${txt(c.datos?.placa, 8) || "0km"} - Vera Seguros.csv"` } });
+  }
   const wa = url.searchParams.get("wa");
   if (wa) {
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });

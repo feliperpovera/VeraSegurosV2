@@ -144,7 +144,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 .exp .req{color:var(--error)}
 .listo{text-align:center}
 .listo .ico{width:72px;height:72px;border-radius:50%;background:var(--accent);color:#fff;font-size:40px;display:flex;align-items:center;justify-content:center;margin:6px auto 14px}
-.pdf{display:block;width:100%;text-align:center;margin:20px 0 0;padding:14px;font:600 15px var(--font);color:var(--navy);background:#fff;border:1.5px solid var(--navy);border-radius:980px;cursor:pointer}
+.tabla{display:block;text-align:center;margin:12px 0 0;font:600 14px var(--font);color:var(--navy)}.tabla.oculto{display:none}.pdf{display:block;width:100%;text-align:center;margin:20px 0 0;padding:14px;font:600 15px var(--font);color:var(--navy);background:#fff;border:1.5px solid var(--navy);border-radius:980px;cursor:pointer}
 .fila.datos{grid-auto-flow:dense}.fila.datos>div:has(.tri){grid-column:1/-1}.tri{display:grid;grid-template-columns:1fr 1.35fr 1.1fr;gap:8px}.tri select,.lis select{width:100%;margin:0}.lis input{margin-top:8px}.seg.mini{margin:0}.seg.mini button{padding:10px 6px}.pasos{list-style:none;display:flex;gap:6px;margin:0 0 18px;padding:0}.pasos li{flex:1;display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--ink-3);border-top:4px solid var(--hairline);padding-top:9px;white-space:nowrap}.pasos.oculto{display:none}.pasos b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--parchment);font-size:12.5px;flex:none}
 .pasos li.ok,.pasos li[aria-current]{border-color:var(--accent);color:var(--navy)}.pasos li.ok b,.pasos li[aria-current] b{background:var(--accent);color:#fff}
 .veh-r{display:none}.p2 .veh-r{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--parchment);border-radius:14px;padding:6px 8px 6px 16px;font-size:17px;font-weight:700;letter-spacing:.02em;color:var(--navy)}.veh-r button{min-height:44px;border:0;background:none;font:600 14px var(--font);color:var(--link);padding:0 10px;cursor:pointer}
@@ -333,6 +333,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   <div class="ofertas" id="ofertas"></div>
   <div id="sin" class="sin oculto"></div>
   <button type="button" class="pdf oculto" id="pdf">Descargar mi comparativo en PDF</button>
+  <a class="tabla oculto" id="tabla" download>Ver todas las condiciones (Excel)</a>
   <div id="mas" class="mas oculto">
     <h3>Completa tu protección</h3>
     <a class="mas-c" href="https://veraseguros.com/seguros/auto/?soat=1#soat" target="_blank" rel="noopener"><b>SOAT</b><span>Cotízalo y cómpralo en línea con tu placa.</span><i>Comprar SOAT →</i></a>
@@ -822,7 +823,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
         return '<li><span style="text-transform:capitalize">' + esc(String(x.aseguradora).toLowerCase()) + '</span><span>' + (x.tecnico ? (r.reintento ? 'Sin respuesta · reintentando' : 'Sin respuesta') : 'No asegura este vehículo') + '</span></li>'; }).join('') + '</ul>' +
         (tec ? '<p>Volvemos a consultar en 5 minutos las que no respondieron. Si cierras esta página, te enviamos los precios por correo.</p>' : '');
       if (tec && MAX < 600) MAX = 600;
-      $('pdf').classList.toggle('oculto', !ofertas.length);
+      $('pdf').classList.toggle('oculto', !ofertas.length); $('tabla').classList.toggle('oculto', !ofertas.length); $('tabla').href = API + '?tabla=' + encodeURIComponent(id + '.' + t);
       $('barra').style.width = Math.min(100, r.segundos / MAX * 100) + '%';
       var fin = r.segundos >= MAX; $('estado-sub').classList.toggle('oculto', fin); $('barra-c').classList.toggle('oculto', fin);
       $('estado').textContent = fin ? (ofertas.length ? ofertas.length + ' ofertas para tu vehículo' : 'Las aseguradoras no respondieron. Te contactamos por WhatsApp.')
