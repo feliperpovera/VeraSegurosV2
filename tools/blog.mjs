@@ -523,7 +523,7 @@ ${p.cat === 'salud' ? fuente : ''}
   }));
 
   paginas.unshift({
-    slug: '', title: 'Blog de seguros en Colombia | Vera Seguros',
+    slug: '', alt: '/en/blog/', title: 'Blog de seguros en Colombia | Vera Seguros',
     description: 'Precios, comparativos y guías claras sobre seguros de salud, medicina prepagada y más en Colombia. Escrito por asesores de Vera Seguros.',
     canonical: BASE,
     ld: [{ '@context': 'https://schema.org', '@type': 'Blog', name: 'Blog de Vera Seguros', url: BASE, inLanguage: 'es-CO', publisher: org,

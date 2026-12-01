@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
+# Variables de plantilla ({{ … }}) que algunos robots leen como enlaces sin ejecutar JavaScript
+Disallow: /*%7B%7B
+Disallow: /*{{
+Disallow: /cotizador-de-salud/'
+Disallow: /cotizador-de-autos/'
 
 # IA / LLM crawlers bienvenidos
 User-agent: GPTBot
