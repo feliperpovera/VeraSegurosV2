@@ -22,7 +22,7 @@
     new ResizeObserver(alto).observe(document.body); addEventListener('load', alto); }
   var utm = { source: q.get('utm_source') || (q.get('gclid') ? 'google' : 'landing-sura'), medium: q.get('utm_medium') || (q.get('gclid') ? 'cpc' : null), campaign: q.get('utm_campaign') || 'autos_sura', gclid: q.get('gclid') };
 
-  var st = { tipo: 'individual', modo: 'placa', doc: 'C', prenda: 'no', rem: 'no', com: 'no', ciudades: {}, cot: null, plan: null, pago: null };
+  var st = { genero: '', tipo: 'individual', modo: 'placa', doc: 'C', prenda: 'no', rem: 'no', com: 'no', ciudades: {}, cot: null, plan: null, pago: null };
   var PASOS = ['p-veh', 'p-per', 'p-res', 'p-exp', 'p-fin'];
   function paso(id) {
     PASOS.forEach(function (p) { $(p).hidden = p !== id; });
@@ -47,6 +47,7 @@
   if (CRM) { $('b-per').textContent = 'Cotizar con SURA'; if (q.get('tipo') === 'colectiva') setTimeout(function () { document.querySelector('[data-tipo=colectiva]').click(); }); }
   seg(document.querySelector('[data-tipo]').parentNode, 'tipo', function (v) { st.tipo = v; $('c-colectiva').hidden = v !== 'colectiva'; if (v === 'colectiva') $('colectiva').focus(); });
   $('r-atras').onclick = function () { paso('p-per'); $('codigo').value = ''; $('c-codigo').hidden = true; $('b-per').textContent = 'Enviar código'; };
+  seg(document.querySelector('[data-gen]').parentNode, 'gen', function (v) { st.genero = v; });
   seg($('p-per').querySelector('.seg'), 'doc', function (v) { st.doc = v; });
   [['prenda', function (v) { st.prenda = v; $('x-datos').hidden = v === 'si'; $('x-prenda').hidden = v !== 'si'; $('b-exp').textContent = v === 'si' ? 'Hablar con un asesor' : 'Continuar al pago'; }],
    ['rem', function (v) { st.rem = v; }], ['com', function (v) { st.com = v; }]].forEach(function (x) {
@@ -136,6 +137,7 @@
     if (d.nombres.length < 2) return mal('nombres', 'e-per', 'Escribe tus nombres.');
     if (d.apellidos.length < 2) return mal('apellidos', 'e-per', 'Escribe tus apellidos.');
     if (!d.nacimiento) return mal('nac-d', 'e-per', 'Elige tu fecha de nacimiento.');
+    if (!st.genero) return mal(null, 'e-per', 'Elige tu género (SURA lo usa para calcular el precio).');
     if (!/^3\d{9}$/.test(d.telefono)) return mal('tel', 'e-per', 'Escribe un celular de 10 dígitos que empiece por 3.');
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(d.email)) return mal('email', 'e-per', 'Revisa tu correo.');
     if (!$('acepta').checked) return mal('acepta', 'e-per', 'Para cotizar debes autorizar el tratamiento de tus datos.');
@@ -172,6 +174,9 @@
       paso('p-res'); $('r-cargando').hidden = true;
       st.cot = r.id ? { id: r.id, t: r.t } : null;
       if (r.id) evento('lead', { tipo: veh.colectiva ? 'colectiva' : 'individual', con_precio: r.ok ? 'si' : 'no' }); // conversión principal: lead guardado, con o sin precio
+      // Sin API de producción (o SURA caído): precio real de SURA por Agentemotor, sin pedir otro SMS.
+      if (!r.ok && st.cot && (r.error === 'agentemotor' || r.error === 'servicio') && !CRM && !veh.ceroKm && !veh.colectiva) return porAgentemotor();
+      if (r.ok && r.laboratorio) msg('<b>Laboratorio de SURA:</b> estos precios son de prueba. No se los ofrezcas al cliente hasta que la API esté en producción.');
       if (r.ok) { evento('cotizacion', { planes: r.planes.filter(function (p) { return p.ok; }).length }); return pintar(r); }
       evento('cotizacion_' + (r.error || 'error'));
       var texto = r.error === 'pendiente' ? '<b>Recibimos tus datos.</b> Un asesor de Vera te envía tu precio SURA por WhatsApp en minutos (lunes a viernes de 8 a.m. a 6 p.m., sábados hasta la 1 p.m.).'
@@ -181,6 +186,53 @@
     });
     paso('p-res'); $('r-cargando').hidden = false; $('r-planes').innerHTML = ''; $('r-msg').hidden = true; $('r-veh').hidden = true;
   }
+  // ── Respaldo: SURA por Agentemotor (precios reales de producción) ──
+  var AM = null;
+  function porAgentemotor() {
+    $('r-cargando').hidden = false; $('r-cargando').querySelector('b').textContent = 'Consultando a SURA…'; $('r-cargando').querySelector('small').textContent = 'Tarda 1 a 3 minutos.';
+    var b = { accion: 'cotizar', acepta: true, utm: utm, sura: st.cot, excluir: ['bolivar', 'hdi', 'allianz', 'axa', 'mapfre', 'sbs', 'zurich', 'qualitas', 'solidaria'], cedula: per.doc, nombre: per.nombres, apellido: per.apellidos, genero: st.genero,
+      nacimiento: per.nacimiento, telefono: per.telefono, email: per.email, ciudad: veh.ciudad, placa: veh.placa };
+    post('autos', b).then(function (r) {
+      if (!r.ok) return sinPrecio();
+      AM = { id: r.id, t: r.t, inicio: Date.now() }; sondear();
+    });
+  }
+  function sondear() {
+    post('autos', { accion: 'ofertas', id: AM.id, t: AM.t }).then(function (r) {
+      var sura = (r.ofertas || []).filter(function (o) { return /sura/i.test(o.aseguradora) && o.precio && !/kil[oó]metr|por\s*km/i.test(o.plan); });
+      var listo = (r.ofertas || []).length && (Date.now() - AM.inicio > 60000 || (r.sin_oferta || []).some(function (x) { return /sura/i.test(x.aseguradora); }));
+      if (sura.length) pintarAM(sura, r.vehiculo);
+      if ((sura.length && listo) || Date.now() - AM.inicio > 180000) { $('r-cargando').hidden = true; if (!sura.length) sinPrecio(); return; }
+      setTimeout(sondear, 5000);
+    });
+  }
+  function sinPrecio() { $('r-cargando').hidden = true; msg('<b>SURA no respondió en este momento.</b> Ya tenemos tus datos: un asesor te envía tu precio por WhatsApp. <br><a href="' + WA + encodeURIComponent('Hola, coticé el seguro de autos SURA en la página' + (veh.placa ? ' para la placa ' + veh.placa : '') + '.') + '">Escribir por WhatsApp ahora</a>'); }
+  function pintarAM(ofs, v) {
+    if (v && v.marca) { $('r-veh').hidden = false; $('r-veh').innerHTML = '<b>' + esc([v.marca, v.linea, v.modelo].filter(Boolean).join(' ')) + '</b>' + (veh.placa ? ' · Placa ' + esc(veh.placa) : '') + (v.valor ? '<br>Valor asegurado: <b>' + peso(v.valor) + '</b>' : ''); }
+    ofs = ofs.slice().sort(function (a, b) { return a.precio - b.precio; }); st.am = ofs;
+    if (!AM.contado) { AM.contado = true; evento('cotizacion', { planes: ofs.length }); }
+    $('r-planes').innerHTML = ofs.map(function (o, i) {
+      var nombre = String(o.plan).replace(/^sura\s*-\s*/i, 'Plan Autos '), global = /global/i.test(o.plan);
+      var cob = (o.coberturas || []).filter(function (c) { return c.tag !== 'VALASE'; }).map(function (c) { return '<dt>' + esc(c.cobertura) + '</dt><dd>' + esc(c.valor) + '</dd>'; }).join('');
+      return '<article class="pr' + (global ? ' dest' : '') + '"><div class="t"><h3>' + esc(nombre) + '</h3>' + (global ? '<span class="tag">Más completo</span>' : '') + '</div>' +
+        '<div class="precio">' + peso(o.precio) + ' <small>al año, IVA incluido</small></div>' + (o.cuotas ? '<div class="cuota">' + esc(o.cuotas) + '</div>' : '') +
+        (cob ? '<details><summary>Ver coberturas</summary><dl>' + cob + '</dl></details>' : '') +
+        '<button type="button" class="btn btn-azul ancho" data-am="' + i + '">Quiero este plan</button></article>';
+    }).join('');
+  }
+  $('r-planes').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-am]'); if (!b) return;
+    var o = st.am[+b.dataset.am]; b.disabled = true; b.textContent = 'Enviando…';
+    evento('plan', { plan: o.plan, valor: o.precio });
+    post('autos-elegir', { id: AM.id, t: AM.t, oferta: { id: o.id, aseguradora: o.aseguradora, plan: o.plan } }).then(function (r) {
+      evento(r.ok ? 'expedir' : 'expedir_error', { plan: o.plan, valor: o.precio });
+      var docs = 'https://veraseguros.com/seguros/auto/?ver=' + AM.id + '.' + AM.t + (o.id ? '&exp=' + encodeURIComponent(o.id) : '') + '&utm_source=landing-sura&utm_medium=enlace&utm_campaign=autos_sura#cotizador';
+      $('p-fin').innerHTML = '<div class="fin"><span class="ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><h3>¡Listo! Recibimos tu elección</h3><p>' + esc(String(o.plan).replace(/^sura\s*-\s*/i, 'Plan Autos ')) + ' · ' + peso(o.precio) + ' al año.</p>' +
+        '<ol><li>Completa tus datos y sube la cédula y la tarjeta de propiedad (te enviamos el enlace a ' + esc(per.email) + ').</li><li>Un asesor de Vera te envía el enlace de pago por WhatsApp.</li><li>SURA expide tu póliza y te llega al correo.</li></ol>' +
+        '<a class="btn btn-azul ancho" style="margin-top:16px" href="' + docs + '">Completar mis datos ahora</a></div>';
+      paso('p-fin');
+    });
+  });
   function msg(html) { $('r-msg').innerHTML = html; $('r-msg').hidden = false; }
 
   // Paso 3: planes

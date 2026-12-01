@@ -191,7 +191,8 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   // Renovación (solo CRM): la oferta de la carátula entra al comparativo y se quitan compañías.
   const ren = emp && b.renovacion ? renovacionDe(b.renovacion) : null;
   if (emp && b.renovacion && !ren) return { status: 400, body: { ok: false, error: "renovacion" } };
-  const excluir = emp && Array.isArray(b.excluir) ? b.excluir.map(canon).filter((x: string) => CIAS.includes(x)) : [];
+  const excluir = (emp || b.sura?.id) && Array.isArray(b.excluir) ? // landing SURA: solo SURA en ofertas, correos y WhatsApp
+    b.excluir.map(canon).filter((x: string) => CIAS.includes(x)) : [];
   if (email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) return { status: 200, body: { ok: false, error: "correo" } }; // Agentemotor lo rechaza
   if ((!placa && !(fasecolda && modelo)) || doc.length < 5 || !ciudad || !nac || !nombre || (!apellido && !b.empresa) || tel.length < 10 || !b.acepta)
     return { status: 400, body: { ok: false, error: "datos" } };
@@ -205,7 +206,13 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     if (data && data.token === b.completar.t && data.estado === "rechazada" && data.datos?.tel === tel && Date.now() - Date.parse(data.creado) < 72 * 3_600_000) previo = data; // 72 h: también desde el enlace del correo
   }
   const codigo = txt(b.codigo, 8).replace(/\D/g, "");
-  if (!previo && !emp && (!codigo || (await verify("VerificationCheck", { To: "+57" + tel, Code: codigo }))?.status !== "approved"))
+  // Respaldo de la landing SURA: el celular ya se verificó con SMS en autos-sura hace menos de 30 min (no se pide otro código).
+  let viaSura = false;
+  if (b.sura?.id && b.sura?.t) {
+    const { data: sc } = await db.from("sura_cotizacion").select("token,datos,creado").eq("id", txt(b.sura.id, 40)).maybeSingle();
+    viaSura = !!sc && sc.token === b.sura.t && sc.datos?.tel === tel && Date.now() - Date.parse(sc.creado) < 30 * 60_000;
+  }
+  if (!previo && !emp && !viaSura && (!codigo || (await verify("VerificationCheck", { To: "+57" + tel, Code: codigo }))?.status !== "approved"))
     return { status: 200, body: { ok: false, error: "codigo" } };
 
   // El valor Fasecolda lo consulta el servidor (consulta sin costo), no se confía en el del navegador.

@@ -22,6 +22,9 @@ const esc = (v: unknown) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&
 const ciudad8 = (c: string) => c.padStart(5, "0") + "000";
 const depto = (c: string) => "CO" + c.padStart(5, "0").slice(0, 2);
 const lista = () => !!env("SURA_APIKEY") && !!env("SURA_OFICINA");
+// Laboratorio = precios de prueba. Al público nunca se le muestran: la página cotiza SURA por Agentemotor (precios reales).
+// Para producción basta con poner SURA_COTIZA_URL y SURA_EXPIDE_URL de producción en los secretos.
+const PRODUCCION = !/labsura/i.test(COTIZA) && !/labsura/i.test(EXPIDE);
 
 async function sura(url: string, init: RequestInit = {}) {
   const r = await fetch(url, { ...init, signal: AbortSignal.timeout(60_000),
@@ -101,6 +104,10 @@ async function cotizar(b: any, ip: string, emp: any) {
   const { data: c, error } = await db.from("sura_cotizacion").insert({ token: t, ip_hash, datos }).select("id").single();
   if (error) { console.error(error); return { status: 500, body: { ok: false } }; }
 
+  if (!emp && (!PRODUCCION || !lista())) { // público sin API de producción: la página cotiza por Agentemotor (ese flujo avisa al equipo)
+    await db.from("sura_cotizacion").update({ estado: "agentemotor" }).eq("id", c.id);
+    return { status: 200, body: { ok: false, id: c.id, t, error: "agentemotor" } };
+  }
   if (!lista()) { // API aún sin credenciales: lead para el equipo
     await db.from("sura_cotizacion").update({ estado: "pendiente_api" }).eq("id", c.id);
     await correo(`Autos SURA (pauta) SIN API: ${nombres} ${apellidos} · ${placa || "0 km"}`, htmlInterno(datos, [], "La API de SURA aún no está activa: cotízalo manualmente."));
@@ -140,7 +147,7 @@ async function cotizar(b: any, ip: string, emp: any) {
   if (buenos.length) await correo(`${nombres}, tus precios del seguro de autos SURA`, htmlCliente(datos, buenos, vehiculo), email);
   if (!buenos.length) return { status: 200, body: { ok: false, id: c.id, t, error: estado === "error" ? "servicio" : "rechazo",
     motivo: String(r.body?.mensaje ?? planes.find((p: any) => p.motivo)?.motivo ?? "").split("|")[0].replace(/^\d+-ERR-/, "").slice(0, 200) } };
-  return { status: 200, body: { ok: true, id: c.id, t, planes, vehiculo } };
+  return { status: 200, body: { ok: true, id: c.id, t, planes, vehiculo, laboratorio: !PRODUCCION } };
 }
 
 async function fila(b: any) {
