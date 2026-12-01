@@ -15,7 +15,7 @@ export const SEO = {
       "seguro de salud colombia"
     ],
     "title": "Seguro de salud en Colombia: precios 2026 de 7 aseguradoras",
-    "description": "¿Cuánto cuesta un seguro de salud? Desde $97.000 al mes + IVA. Compara por edad SURA, Bolívar, Allianz, AXA Colpatria, Coomeva, MAPFRE y Mundial. Asesoría gratis.",
+    "description": "¿Cuánto cuesta un seguro de salud? Desde $97.000 al mes + IVA. Compara SURA, Bolívar, Allianz, AXA Colpatria, Coomeva, MAPFRE y Mundial. Asesoría gratis.",
     "h1": "Seguro de salud en Colombia: compara precios y coberturas",
     "intro": "Para una persona de 35 años, un seguro de salud cuesta desde unos $97.000 al mes + IVA (plan liviano) hasta unos $746.000 (premium). Complementa tu EPS, no la reemplaza: te da acceso directo a especialistas, clínicas privadas y, en los planes premium, cobertura internacional. Compara SURA, Bolívar, Allianz, AXA Colpatria, Coomeva, MAPFRE y Mundial, con asesoría gratis."
   },

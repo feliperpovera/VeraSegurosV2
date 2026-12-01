@@ -150,7 +150,7 @@ ${cta('Hola Vera Seguros, busco medicina prepagada o seguro de salud para un adu
   add({
     slug: 'agencias-de-seguros-colombia',
     title: 'Agencias de seguros en Colombia: cómo elegir y verificar (2026)',
-    description: 'Guía para elegir entre las agencias de seguros en Colombia: cómo verificar que estén autorizadas, qué preguntar, y la diferencia con un corredor o la aseguradora.',
+    description: 'Guía para elegir entre las agencias de seguros en Colombia: cómo verificar que estén autorizadas, qué preguntar, y en qué se diferencia de un corredor.',
     h1: 'Agencias de seguros en Colombia: guía para elegir bien',
     lead: 'Cómo verificar una agencia, qué preguntarle y en qué se diferencia de un corredor o de ir directo a la aseguradora.',
     publicado: '2026-10-13',
@@ -460,8 +460,8 @@ ${ctaAuto('Hola Vera Seguros, quiero cotizar el seguro de mi carro eléctrico o 
   // Datos de tools/blog-fuentes.json: cada frase trae la cita literal y la URL oficial
   // (aseguradora o Estado) donde aparece; tools/verificar-fuentes.py descarta las que no.
   // Títulos ajustados a lo que buscan en Google (Search Console, Colombia, oct. 2026).
-  const TITULO_BLOG = { pyme: 'Seguro para pymes y micronegocios en Colombia: qué cubre (2026)' };
-  const DESC_BLOG = { pyme: 'Qué cubre un seguro para pymes y micronegocios en Colombia: robo, incendio, terremoto y responsabilidad civil, según cada aseguradora. Asesoría gratis.' };
+  const TITULO_BLOG = { pyme: 'Seguro para pymes y micronegocios en Colombia: qué cubre (2026)', 'directivos-y-administradores': 'Seguro D&O para directivos: qué cubre (2026)' };
+  const DESC_BLOG = { 'directivos-y-administradores': 'Seguro D&O para directivos y administradores: qué es, qué cubre y qué ofrece cada aseguradora en Colombia, con fuentes oficiales.', pyme: 'Qué cubre un seguro para pymes y micronegocios en Colombia: robo, incendio, terremoto y responsabilidad civil, según cada aseguradora. Asesoría gratis.' };
   for (const p of PRODUCTOS) {
     const d = FUENTES[p.slug];
     if (!d) continue;
@@ -475,8 +475,8 @@ ${ctaAuto('Hola Vera Seguros, quiero cotizar el seguro de mi carro eléctrico o 
     add({
       slug: p.slug,
       // Título informativo: no compite con /seguros/<slug>/, que es la página para cotizar.
-      title: TITULO_BLOG[p.slug] || `${nombre}: qué cubre (guía 2026 con fuentes oficiales)`,
-      description: DESC_BLOG[p.slug] || `${nombre}: qué es, qué cubre y qué ofrece cada aseguradora en Colombia, con fuentes oficiales. Asesoría gratis de Vera Seguros en toda Colombia.`,
+      title: TITULO_BLOG[p.slug] || `${nombre}: qué cubre (2026)`,
+      description: DESC_BLOG[p.slug] || `${nombre}: qué es, qué cubre y qué ofrece cada aseguradora en Colombia, con fuentes oficiales. Asesoría gratis de Vera Seguros.`,
       h1: `${nombre}: qué cubre, según las aseguradoras`,
       lead: `Lo esencial, con fuentes oficiales de cada aseguradora. Te asesoramos en toda Colombia.`,
       publicado: p.slug === 'pyme' ? '2026-10-26' : '2026-10-22', cat: p.cat,
