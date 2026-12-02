@@ -264,6 +264,7 @@
       return '<button type="button" data-pago="' + esc(g.forma) + '" class="' + (i ? '' : 'on') + '" aria-pressed="' + !i + '">' + (g.cuotas > 1 ? g.cuotas + ' cuotas de ' + peso(g.cuota) : 'Anual ' + peso(g.primaTotal)) + '</button>';
     }).join('');
     st.pago = st.plan.pagos[0].forma;
+    $('x-fin-wa').href = WA + encodeURIComponent('Hola, quiero financiar mi póliza de autos SURA: ' + st.plan.nombre + ' de ' + peso(st.plan.pagos[0].primaTotal) + (veh.placa ? ', placa ' + veh.placa : '') + '. Cotización ' + st.plan.idCotizacion + '.');
     if (veh.ceroKm || veh.colectiva) { // sin placa, o colectiva (el tomador es el de la póliza master): lo termina un asesor
       $('x-datos').hidden = true; $('x-prenda').hidden = false; st.prenda = 'si';
       $('x-prenda').textContent = veh.colectiva ? 'En pólizas colectivas el tomador es la empresa o el convenio: un asesor de Vera termina la inclusión contigo.' : 'Tu carro aún no tiene placa: un asesor de Vera termina la expedición contigo cuando la tengas.';
