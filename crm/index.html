@@ -566,7 +566,7 @@ function pintarProduccion(m) {
   const porMes = (a) => MESES.map((_, i) => { const xs = base.filter((x) => x.a === a && x.m === i + 1);
     if (oficial && ultimoInforme(a)) return i + 1 > ultimoInforme(a) ? null : primaInforme(a, i + 1, i + 1, f.aseguradora) + primaArl(a, i + 1, i + 1, f.aseguradora);
     return a === Number(hoy().slice(0, 4)) && i + 1 > Number(hoy().slice(5, 7)) ? null : medir(xs); });
-  const arlSerie = (a) => MESES.map((_, i) => (!ultimoInforme(a) || i + 1 > ultimoInforme(a) ? null : primaArl(a, i + 1, i + 1, f.aseguradora)));
+  const arlSerie = (a) => MESES.map((_, i) => (!ultimoInforme(a) || i + 1 > ultimoInforme(a) || !prodArl.some((x) => x.anio === a && x.mes === i + 1) ? null : primaArl(a, i + 1, i + 1, f.aseguradora)));
   const conArl = oficial ? series.filter((a) => prodArl.some((x) => x.anio === a)) : [];
   grafica(m.querySelector('#gProd'), [...series.map(porMes), ...conArl.map(arlSerie)], [...series, ...conArl.map((a) => ({ etiqueta: `ARL ${a}`, color: colorAnio(a), punteada: true }))], dinero ? cop : fmt);
   const cambia = (c) => { Object.assign(f, c); if (f.desde > f.hasta) f.hasta = f.desde; pintarProduccion(m); };
