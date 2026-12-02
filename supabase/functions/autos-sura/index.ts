@@ -70,7 +70,8 @@ function plan(x: any) {
     vigencia: { desde: txt(x.feInicioVigencia, 10), hasta: txt(x.feFinVigencia, 10) },
     valorAsegurado: Number(x.vehiculo?.valorTotalAsegurado ?? x.vehiculo?.valorAsegurado) || 0,
     pagos: x.tarifa.map((t: any) => ({ forma: txt(t.formaDePago?.descripcion, 40).replace(/^\w\s+/, ""), cuotas: Number(t.formaDePago?.numeroCuotas) || 1,
-      primaAnual: Number(t.primaAnual) || 0, iva: Number(t.totalImpuesto) || 0, primaTotal: Number(t.primaTotal) || 0, cuota: Number(t.primaFraccionada) || 0 })),
+      primaAnual: Number(t.primaAnual) || 0, iva: Number(t.totalImpuesto) || 0, primaTotal: Number(t.primaTotal) || 0, cuota: Number(t.primaFraccionada) || 0 }))
+      .filter((g: any, _i: number, a: any[]) => g.cuotas <= 1 || !a.some((h: any) => h.cuotas <= 1)), // póliza digital: solo contado
     coberturas: (t0.coberturasTarifadas ?? []).map((g: any) => ({ grupo: GRUPOS[g.cdGrupoCoberturasResultadoTarifa] ?? String(g.cdGrupoCoberturasResultadoTarifa ?? "").replace(/^PA|Grp$/g, ""),
       items: (g.coberturasResultadoTarifa ?? []).flatMap((c: any) => (c.gruposOpcionesResultadoTarifa ?? []).map((o: any) => ({
         nombre: txt(o.dsGrupoOpcionesResultadoTarifa ?? o.cdGrupoOpcionesResultadoTarifa, 80), valor: txt(o.dsOpcionTarifada ?? o.cdOpcionTarifada, 80) }))) })) };
