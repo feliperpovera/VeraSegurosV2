@@ -107,7 +107,7 @@ ${cta('Hola Vera Seguros, quiero saber cuál es la mejor medicina prepagada para
     lead: 'Hasta qué edad recibe cada plan y cuánto cuesta. Sin letra pequeña.',
     publicado: '2026-10-13',
     contenido: `<h2>La respuesta corta</h2>
-<p>La medicina prepagada de Coomeva recibe nuevos afiliados <strong>solo hasta los 59 años</strong>. Después de los 60 la salida son las <strong>pólizas de salud</strong>: Allianz recibe hasta los 69 años y 364 días, SURA Salud Clásico a menores de 70 y Seguros Bolívar Salud a su Medida no tiene límite de edad de ingreso.</p>
+<p>La medicina prepagada de Coomeva recibe nuevos afiliados <strong>solo hasta los 59 años</strong>. Después de los 60 la salida son las <strong><a href="/seguros/salud/">pólizas de salud</a></strong>: Allianz recibe hasta los 69 años y 364 días, SURA Salud Clásico a menores de 70 y Seguros Bolívar Salud a su Medida no tiene límite de edad de ingreso.</p>
 <div class="tabla-wrap"><table class="dato">
 <caption class="vh">Edad máxima de ingreso a planes de salud para adultos mayores</caption>
 <thead><tr><th scope="col">Plan</th><th scope="col">Edad máxima de ingreso</th></tr></thead>
@@ -134,6 +134,12 @@ ${cta('Hola Vera Seguros, quiero saber cuál es la mejor medicina prepagada para
 <li>Ten a mano los diagnósticos actuales: pueden quedar como preexistencias.</li>
 <li>Pregunta si la permanencia es vitalicia (en la mayoría de estos planes lo es).</li>
 <li>Compara el precio a 5 años, no solo el primer mes.</li>
+</ul>
+<h2>Compara antes de decidir</h2>
+<ul>
+<li>Precios por edad de las 7 aseguradoras en <a href="/seguros/salud/">seguro de salud en Colombia</a>.</li>
+<li>Si aún no cumple 60, mira <a href="/blog/mejor-medicina-prepagada-colombia/">cuál es la mejor medicina prepagada</a> según su caso.</li>
+<li>Calcula el precio con la edad exacta en el <a href="/cotizador-de-salud/">cotizador de seguros de salud</a>.</li>
 </ul>
 ${cta('Hola Vera Seguros, busco medicina prepagada o seguro de salud para un adulto mayor.', 'Cotiza para tus papás')}`,
     faq: [
