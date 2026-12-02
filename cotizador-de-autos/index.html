@@ -320,7 +320,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 
 <section id="res" class="oculto" aria-live="polite">
   <p class="estado" id="estado">Consultando aseguradoras…</p>
-  <p class="estado-sub" id="estado-sub">Comparamos varias aseguradoras. Tarda 1 a 3 minutos.</p>
+  <p class="estado-sub" id="estado-sub">Comparamos varias aseguradoras. Algunas tardan hasta 10 minutos: te mostramos cada precio apenas llega.</p>
   <div class="barra" id="barra-c"><i id="barra"></i></div>
   <div id="veh" class="veh oculto"></div>
   <div id="revision" class="menor oculto"></div>
@@ -807,7 +807,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     $('menor-aviso').classList.remove('oculto');
   }
 
-  var MAX = REN ? 720 : 180; // segundos esperando aseguradoras (en renovación el asesor espera todas)
+  var MAX = REN ? 720 : 600; // segundos esperando aseguradoras: hasta 10 min (algunas tardan); termina antes si ya respondieron todas
   function refrescar(){ api({ accion:'ofertas', id:curId, t:curT }).then(function(r){ if (r.ok) { limpiaOf(r); pintar('mi vehículo'); } alto(); }); }
   function limpiaOf(r){ var vistas = {}; ofertas = (r.ofertas || []).filter(function(o){ var k = o.aseguradora + '|' + o.plan + '|' + o.precio; if (vistas[k] || /kil[oó]metr|por\s*km/i.test(o.plan)) return false; return vistas[k] = true; }); }
   // Pesados y servicio público: uso del vehículo y tipo de placa (Agentemotor: use_type y plate_type).
@@ -840,10 +840,12 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       if (tec && MAX < 600) MAX = 600;
       $('pdf').classList.toggle('oculto', !ofertas.length); $('tabla').classList.toggle('oculto', !ofertas.length);
       $('barra').style.width = Math.min(100, r.segundos / MAX * 100) + '%';
-      var fin = r.segundos >= MAX; $('estado-sub').classList.toggle('oculto', fin); $('barra-c').classList.toggle('oculto', fin);
+      var resp = {}; ofertas.concat(sin).forEach(function(x){ resp[String(x.aseguradora).toLowerCase()] = 1; });
+      var todas = Object.keys(resp).length >= 10, fin = r.segundos >= MAX || (todas && r.segundos >= 30); $('estado-sub').classList.toggle('oculto', fin); $('barra-c').classList.toggle('oculto', fin);
       $('estado').textContent = fin ? (ofertas.length ? ofertas.length + ' ofertas para tu vehículo' : 'Las aseguradoras no respondieron. Te contactamos por WhatsApp.')
         : (ofertas.length ? ofertas.length + ' ofertas · seguimos consultando…' : 'Consultando aseguradoras…');
-      clearTimeout(tSondeo); if (!fin) tSondeo = setTimeout(function(){ sondear(id, t, placa); }, 4000); else if (WS) { try { WS.close(); } catch (e) {} WS = null; }
+      // Pasado el tiempo, sigue revisando cada 30 s hasta 30 min por si llega una oferta tarde (se pinta sola).
+      clearTimeout(tSondeo); if (!fin) tSondeo = setTimeout(function(){ sondear(id, t, placa); }, 4000); else if (!todas && r.segundos < 1800) tSondeo = setTimeout(function(){ sondear(id, t, placa); }, 30000); else if (WS) { try { WS.close(); } catch (e) {} WS = null; }
     }).catch(function(){ clearTimeout(tSondeo); tSondeo = setTimeout(function(){ sondear(id, t, placa); }, 6000); });
   }
   // Agentemotor avisa por WebSocket cada oferta que llega: se piden las ofertas al instante en vez de esperar el siguiente ciclo.
