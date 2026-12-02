@@ -38,6 +38,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 #placa{text-transform:uppercase;font-size:26px;letter-spacing:4px;text-align:center;font-weight:700;background:#fffbe6;border:2px solid #1d2433;border-radius:10px;max-width:260px;margin:0 auto;display:block}
 .fila{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 @media (max-width:520px){.fila{grid-template-columns:1fr}}
+.uso{margin:4px 0 12px}.uso summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--navy);padding:6px 0}.uso label{display:block;margin-top:6px}.uso select{width:100%;margin-bottom:8px}.p2 #uso-d:not(.ver){display:none}
 .seg{display:flex;gap:4px;background:var(--parchment);border-radius:980px;padding:4px;margin-bottom:8px}
 .seg button{flex:1;border:0;background:transparent;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink-2);padding:10px;border-radius:980px;cursor:pointer;transition:background .2s ease,color .2s ease}
 .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
@@ -250,6 +251,10 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     <label for="placa">Placa</label>
     <input id="placa" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" placeholder="ABC123" inputmode="text">
   </div>
+  <details class="uso" id="uso-d"><summary>¿Camión, pesado o de servicio público?</summary>
+    <label for="uso">Uso del vehículo</label><select id="uso"><option value="particular">Particular</option><option value="carga_transporte_mercancia_propia">Carga: mercancía propia</option><option value="carga_transporte_mercancia_terceros">Carga: mercancía de terceros</option><option value="carga_carroceria_especial">Carga: carrocería especial</option><option value="carga_transporte_combustible">Carga: combustible</option><option value="trailer_remolque">Tráiler o remolque</option><option value="utilitario_alquiler_empresas_pasajeros_mercancia">Utilitario: alquiler a empresas</option><option value="utilitario_transporte_urbana_mercancia_propia">Utilitario urbano: mercancía propia</option><option value="utilitario_transporte_urbana_mercancia_terceros">Utilitario urbano: mercancía de terceros</option><option value="taxi_urbano">Taxi urbano</option><option value="taxi_hotelero">Taxi hotelero</option><option value="transporte_pasajeros_escolar">Pasajeros: escolar</option><option value="transporte_pasajeros_tripulaciones">Pasajeros: tripulaciones</option><option value="transporte_pasajeros_urbano">Pasajeros: urbano</option><option value="transporte_pasajeros_intermunicipal">Pasajeros: intermunicipal</option><option value="transporte_pasajeros_interdepartamental">Pasajeros: interdepartamental</option></select>
+    <div class="seg" role="group" aria-label="Tipo de placa" id="placa-t"><button type="button" data-pt="particular" aria-pressed="true">Placa amarilla</button><button type="button" data-pt="publico" aria-pressed="false">Placa blanca (pública)</button></div>
+  </details>
   <fieldset id="valor-q" class="valor-q">
     <legend>¿Por qué valor quieres asegurarlo?</legend>
     <div class="valor-b">
@@ -578,6 +583,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     var placa = $('placa').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     var d = { accion:'cotizar', nombre:$('nombre').value, apellido:$('apellido').value, cedula:$('cedula').value, nacimiento:$('nacimiento').value,
       genero:$('genero').value, ciudad: ciudadesMap[$('ciudad').value] || '', telefono:$('telefono').value, email:$('email').value, acepta:$('acepta').checked };
+    if ($('uso').value !== 'particular') d.uso = $('uso').value;
+    if (placaTipo === 'publico') d.placa_tipo = 'publico';
     if (modo === 'placa') { if (!/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(placa)) return mal('placa', 'Revisa la placa (ej. ABC123).'); d.placa = placa; }
     else { if (!$('version').value) return mal('version', 'Elige marca, año, referencia y versión.'); d.fasecolda = $('version').value; d.modelo = $('modelo').value; d.ceroKm = true; d.marca = $('marca').value; d.ref = $('ref').value;
       d.factura = plata('factura'); if (d.factura < 1e6 || d.factura > 3e9) return mal('factura', 'Escribe el valor de la factura: es el valor con el que se expide un 0 km.'); }
@@ -610,7 +617,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       if (MUESTRA) { apiRen({ accion:'corregir', muestra: MUESTRA, datos: { aseguradora: d.renovacion.aseguradora, plan: d.renovacion.plan, numero: d.renovacion.numero, vence: d.renovacion.vence, prima: d.renovacion.prima, periodo: d.renovacion.periodo, valor: d.renovacion.valor, placa: $('placa').value, documento: juridica ? $('nit').value : d.cedula, tomador: juridica ? $('razon').value : d.nombre + ' ' + d.apellido, rc: d.renovacion.cob.RESEXT, ptd: d.renovacion.cob.DEBPTD, pth: d.renovacion.cob.DEBPTH, ppd: d.renovacion.cob.DEBPPD, reemplazo: d.renovacion.cob.VEHRPT, grua: d.renovacion.cob.SERGRU } }).catch(function(){}); MUESTRA = ''; }
     }
     if (!d.acepta) return mal('acepta', 'Debes autorizar el tratamiento de datos.');
-    if (!completar && !CRM) {
+    if (reUso && !completar) d.completar = reUso; // reintento con el uso del vehículo: sin otro SMS
+    if (!completar && !reUso && !CRM) {
       if ($('paso-sms').classList.contains('oculto')) return enviarSms(d.telefono);
       d.codigo = $('codigo').value.replace(/\D/g, '');
       if (d.codigo.length < 4) return mal('codigo', 'Escribe el código del SMS.');
@@ -621,6 +629,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     api(d).then(function(r){
       if (!r.ok) {
         $('enviar').disabled = false; $('enviar').textContent = 'Confirmar código';
+        if (r.error === 'publico' && r.id && !reUso) { reUso = { id: r.id, t: r.t }; $('paso-sms').classList.add('oculto'); $('enviar').textContent = 'Ver precios'; publicoUso(); $('uso-d').scrollIntoView({ behavior:'smooth', block:'center' });
+          err.textContent = 'Este vehículo es de servicio público o de carga: elige su uso y da "Ver precios".'; return; }
         if (r.error === 'placa' && r.id && !completar) {
           // Placa sin datos en Agentemotor: pedimos marca, año y versión y reintentamos sin otro SMS.
           completar = { id: r.id, t: r.t };
@@ -629,7 +639,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
           err.textContent = 'No encontramos los datos de tu placa. Elige marca, año y versión de tu vehículo y da "Ver precios".';
           return;
         }
-        err.textContent = r.error === 'factura' ? 'Revisa el valor de la factura.' : r.error === 'empresa' ? 'Revisa los datos de la empresa y del representante legal.' : r.error === 'renovacion' ? 'Revisa los datos de la renovación.' : r.error === 'fasecolda' ? 'No pudimos consultar el valor Fasecolda de esa versión. Intenta de nuevo o cotiza al 100%.' : r.error === 'correo' ? 'Revisa el correo (ej. nombre@gmail.com, sin ñ ni tildes).' : r.error === 'publico' ? 'Por ahora cotizamos en línea solo vehículos particulares. Escríbenos por WhatsApp y te ayudamos.' : r.error === 'codigo' ? 'El código no es correcto o venció.' : r.error === 'limite' ? 'Ya cotizaste hoy. Escríbenos por WhatsApp y te ayudamos.' : r.error === 'placa' ? 'No encontramos datos con esa placa. Prueba "Carro nuevo" o escríbenos.' : 'No pudimos cotizar ahora. Escríbenos por WhatsApp.';
+        err.textContent = r.error === 'factura' ? 'Revisa el valor de la factura.' : r.error === 'empresa' ? 'Revisa los datos de la empresa y del representante legal.' : r.error === 'renovacion' ? 'Revisa los datos de la renovación.' : r.error === 'fasecolda' ? 'No pudimos consultar el valor Fasecolda de esa versión. Intenta de nuevo o cotiza al 100%.' : r.error === 'correo' ? 'Revisa el correo (ej. nombre@gmail.com, sin ñ ni tildes).' : r.error === 'publico' ? (publicoUso(), 'Este vehículo es de servicio público: elige su uso y vuelve a cotizar.') : r.error === 'codigo' ? 'El código no es correcto o venció.' : r.error === 'limite' ? 'Ya cotizaste hoy. Escríbenos por WhatsApp y te ayudamos.' : r.error === 'placa' ? 'No encontramos datos con esa placa. Prueba "Carro nuevo" o escríbenos.' : 'No pudimos cotizar ahora. Escríbenos por WhatsApp.';
         return;
       }
       if (parent !== window) parent.postMessage({ veraCotizador:'lead', aseguradora:'', plan:'auto', nivel:'auto' }, location.origin);
@@ -800,6 +810,11 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   var MAX = REN ? 720 : 180; // segundos esperando aseguradoras (en renovación el asesor espera todas)
   function refrescar(){ api({ accion:'ofertas', id:curId, t:curT }).then(function(r){ if (r.ok) { limpiaOf(r); pintar('mi vehículo'); } alto(); }); }
   function limpiaOf(r){ var vistas = {}; ofertas = (r.ofertas || []).filter(function(o){ var k = o.aseguradora + '|' + o.plan + '|' + o.precio; if (vistas[k] || /kil[oó]metr|por\s*km/i.test(o.plan)) return false; return vistas[k] = true; }); }
+  // Pesados y servicio público: uso del vehículo y tipo de placa (Agentemotor: use_type y plate_type).
+  var placaTipo = 'particular', reUso = null;
+  [].forEach.call(document.querySelectorAll('#placa-t button'), function(b){ b.addEventListener('click', function(){ placaTipo = b.dataset.pt;
+    [].forEach.call(document.querySelectorAll('#placa-t button'), function(x){ x.setAttribute('aria-pressed', String(x === b)); }); }); });
+  function publicoUso(){ var d = $('uso-d'); d.open = true; d.classList.add('ver'); document.querySelector('#placa-t [data-pt=publico]').click(); if ($('uso').value === 'particular') $('uso').focus(); }
   function sondear(id, t, placa){
     curId = id; curT = t;
     api({ accion:'ofertas', id:id, t:t }).then(function(r){

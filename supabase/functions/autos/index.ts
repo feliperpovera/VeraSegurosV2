@@ -153,6 +153,8 @@ function cuerpo(id: string, t: string, d: any) {
     : { plate: d.placa };
   if (d.valor) vehicle.vehicle_risk = { in_agency: false, commercial_price: d.valor }; // valor que eligió el cliente
   if (d.factura) vehicle.vehicle_risk = { in_agency: true, commercial_price: d.factura }; // 0 km: se cotiza y se expide por el valor de la factura
+  if (d.uso) vehicle.use_type = d.uso; // pesados, carga y pasajeros
+  if (d.placa_tipo === "publico") vehicle.plate_type = "publico";
   const utm = d.utm ?? {}, e = d.empresa;
   // Agentemotor nunca recibe el correo del cliente: le mandaba solo una «bienvenida» con planes por kilómetro. Al cliente le escriben únicamente autos y autos-renovacion.
   const contacto = [{ contact_tag: "principal", contact_info: { email: "comunicaciones@veraseguros.com", phone: d.tel, ubication: { ...(e?.direccion ? { address_line1: e.direccion } : {}), place: { city_code: d.ciudad, country_code: "170" } } } }];
@@ -198,6 +200,9 @@ const ofertaRenovacion = (x: any) => ({ id: null, aseguradora: x.aseguradora, pl
 // A quién se saluda: en persona jurídica, al representante legal.
 const saludo = (d: any) => String(d.empresa?.rep?.nombre || d.nombre || "");
 
+const USOS = ["particular", "carga_transporte_mercancia_propia", "carga_transporte_mercancia_terceros", "carga_carroceria_especial", "carga_transporte_combustible", "trailer_remolque",
+  "utilitario_alquiler_empresas_pasajeros_mercancia", "utilitario_transporte_urbana_mercancia_propia", "utilitario_transporte_urbana_mercancia_terceros", "taxi_hotelero", "taxi_urbano",
+  "transporte_pasajeros_escolar", "transporte_pasajeros_tripulaciones", "transporte_pasajeros_urbano", "transporte_pasajeros_intermunicipal", "transporte_pasajeros_interdepartamental"];
 async function cotizar(b: any, ip: string, emp: string | null) {
   const placa = txt(b.placa, 7).toUpperCase().replace(/[^A-Z0-9]/g, "");
   const fasecolda = txt(b.fasecolda, 10).replace(/\D/g, ""), modelo = Number(b.modelo) || 0;
@@ -206,6 +211,8 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   const genero = b.genero === "F" ? "F" : "M";
   const nombre = txt(b.empresa ? b.empresa.razon : b.nombre, b.empresa ? 100 : 60), apellido = b.empresa ? "" : txt(b.apellido, 60), email = txt(b.email, 120), tel = txt(b.telefono, 15).replace(/\D/g, "");
   const ceroKm = !!b.ceroKm;
+  // Pesados y servicio público (guía Agentemotor): uso del vehículo y tipo de placa. Sin dato: particular.
+  const uso = USOS.includes(b.uso) && b.uso !== "particular" ? b.uso : "", placaPub = b.placa_tipo === "publico";
   // Persona jurídica: nombre = razón social y doc = NIT (sin dígito), para que el CRM la una con la empresa.
   let empresa: any = null;
   if (b.empresa) {
@@ -257,6 +264,7 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   q = valor ? q.eq("datos->>valor", String(valor)) : q.is("datos->>valor", null);
   q = factura ? q.eq("datos->>factura", String(factura)) : q.is("datos->>factura", null);
   q = ren ? q.eq("datos->renovacion->>prima", String(ren.prima)).eq("datos->renovacion->>aseguradora", ren.aseguradora) : q.is("datos->renovacion", null);
+  q = uso ? q.eq("datos->>uso", uso) : q.is("datos->>uso", null);
   q = placa ? q.eq("datos->>placa", placa) : q.eq("datos->>fasecolda", fasecolda).eq("datos->>modelo", String(modelo));
   const { data: vigente } = await q.order("creado", { ascending: false }).limit(1).maybeSingle();
   if (vigente) {
@@ -276,7 +284,7 @@ async function cotizar(b: any, ip: string, emp: string | null) {
 
   const guia0 = factura && b.marca ? Number((await versiones(b.marca, modelo, b.ref, true).catch(() => [])).find((x: any) => String(x.fasecolda) === fasecolda)?.valor) || 0 : 0; // solo para comparar
   const quien = emp ? (await db.from("empleado").select("nombre").eq("email", emp).maybeSingle()).data?.nombre ?? emp : null;
-  const datos = { placa, fasecolda, modelo, ceroKm, doc, ciudad, nac, genero, nombre, apellido, email, tel, utm: emp ? { source: "crm", medium: "asesor" } : b.utm ?? null,
+  const datos = { placa, fasecolda, modelo, ceroKm, doc, ciudad, nac, genero, nombre, apellido, email, tel, ...(uso ? { uso } : {}), ...(placaPub ? { placa_tipo: "publico" } : {}), utm: emp ? { source: "crm", medium: "asesor" } : b.utm ?? null,
     ...(empresa ? { empresa } : {}), ...(factura ? { factura, guia0 } : {}), ...(ren ? { renovacion: ren } : {}), ...(excluir.length ? { excluir } : {}),
     ...(valor ? { guia, valor, pct, consentimiento: { fecha: new Date().toISOString(), version: "2026-11-24" } } : {}), ...(emp ? { empleado: emp, empleado_nombre: quien } : {}) };
   const t = crypto.randomUUID().replace(/-/g, "");
@@ -354,7 +362,7 @@ function htmlInterno(c: any, ofertas: any[], fallas: any[]) {
   const wa = `https://wa.me/57${d.tel}?text=` + encodeURIComponent(`Hola ${saludo(d)}, te escribo de Vera Seguros por la cotización de tu seguro todo riesgo${d.placa ? " para la placa " + d.placa : ""}${d.valor ? `, asegurado por ${peso(d.valor)}, por debajo del valor Fasecolda (${peso(d.guia)})` : ""}.${premium ? ` La mejor opción Premium en precio es ${lineaVera(premium)} al año.` : ""} Aquí está tu comparativo en PDF: ${pdfVera(c)}${premium ? " ¿Te ayudo a expedirla?" : ""}`);
   return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;color:#1d2433">
   <h2 style="color:#203152;margin:0 0 12px">${delCrm(d) ? "Cotización de autos desde el CRM" : "Nueva cotización de autos"}: ${esc(d.nombre)} ${esc(d.apellido)}</h2>${avisoCrm(d)}
-  <table style="font-size:14px;border-collapse:collapse">${fila("Celular", d.tel)}${fila("Correo", d.email)}${d.empresa ? fila("Empresa", `${d.empresa.razon} · NIT ${d.empresa.nit}-${d.empresa.dv}`) + fila("Representante legal", `${d.empresa.rep.nombre} ${d.empresa.rep.apellido} · C.C. ${d.empresa.rep.doc}`) + (d.empresa.direccion ? fila("Dirección", d.empresa.direccion) : "") : fila("Cédula", d.doc)}${fila("Nacimiento", d.nac)}${fila("Género", d.genero)}${fila("Ciudad (código)", d.ciudad)}${fila("Vehículo", [d.placa ? "Placa " + d.placa : "0 km", c.veh?.brand ? `${c.veh.brand} ${c.veh.line ?? ""} · ${c.veh.model ?? ""}` : d.modelo ? "modelo " + d.modelo : ""].filter(Boolean).join(" · "))}${fila("Fasecolda", c.veh?.codification?.code ?? d.fasecolda)}${d.factura ? fila("Valor factura (cotizado)", peso(d.factura)) + fila("Valor Fasecolda 0 km", d.guia0 ? peso(d.guia0) : "") : d.valor ? fila("Valor Fasecolda", peso(d.guia)) + fila("Valor pedido", `${peso(d.valor)} (${d.pct}% por debajo de Fasecolda; el cliente aceptó)`) : fila("Valor asegurado", c.veh?.vehicle_risk?.commercial_price ? peso(c.veh.vehicle_risk.commercial_price) : "")}${fila("Estado", c.estado)}${fila("Ref. Agente Motor", c.opp_id)}${fila("Fecha", new Date(c.creado).toLocaleString("es-CO", { timeZone: "America/Bogota" }))}${fila("Origen", d.utm ? [d.utm.source, d.utm.medium, d.utm.campaign].filter(Boolean).join(" / ") : "")}</table>
+  <table style="font-size:14px;border-collapse:collapse">${fila("Celular", d.tel)}${d.uso || d.placa_tipo ? fila("Uso del vehículo", `${String(d.uso || "particular").replace(/_/g, " ")}${d.placa_tipo === "publico" ? " · placa pública" : ""}`) : ""}${fila("Correo", d.email)}${d.empresa ? fila("Empresa", `${d.empresa.razon} · NIT ${d.empresa.nit}-${d.empresa.dv}`) + fila("Representante legal", `${d.empresa.rep.nombre} ${d.empresa.rep.apellido} · C.C. ${d.empresa.rep.doc}`) + (d.empresa.direccion ? fila("Dirección", d.empresa.direccion) : "") : fila("Cédula", d.doc)}${fila("Nacimiento", d.nac)}${fila("Género", d.genero)}${fila("Ciudad (código)", d.ciudad)}${fila("Vehículo", [d.placa ? "Placa " + d.placa : "0 km", c.veh?.brand ? `${c.veh.brand} ${c.veh.line ?? ""} · ${c.veh.model ?? ""}` : d.modelo ? "modelo " + d.modelo : ""].filter(Boolean).join(" · "))}${fila("Fasecolda", c.veh?.codification?.code ?? d.fasecolda)}${d.factura ? fila("Valor factura (cotizado)", peso(d.factura)) + fila("Valor Fasecolda 0 km", d.guia0 ? peso(d.guia0) : "") : d.valor ? fila("Valor Fasecolda", peso(d.guia)) + fila("Valor pedido", `${peso(d.valor)} (${d.pct}% por debajo de Fasecolda; el cliente aceptó)`) : fila("Valor asegurado", c.veh?.vehicle_risk?.commercial_price ? peso(c.veh.vehicle_risk.commercial_price) : "")}${fila("Estado", c.estado)}${fila("Ref. Agente Motor", c.opp_id)}${fila("Fecha", new Date(c.creado).toLocaleString("es-CO", { timeZone: "America/Bogota" }))}${fila("Origen", d.utm ? [d.utm.source, d.utm.medium, d.utm.campaign].filter(Boolean).join(" / ") : "")}</table>
   <h3 style="color:#203152;margin:20px 0 8px">Ofertas (${ofertas.length})</h3>
   ${ofertas.length ? `<table style="width:100%;font-size:14px;border-collapse:collapse">${ofertas.map((o) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e2e3e8">${esc(o.aseguradora)} · ${esc(o.plan)}${o.nivel ? ` <span style="color:#646a78">(${esc(o.nivel)})</span>` : ""}${d.valor || d.factura ? ` · asegura ${esc(vaDe(o) || "por confirmar")}` : ""}${o.id && (o.pdf_vera || o.pdf) ? ` · <a href="${SUPA}/functions/v1/autos?pdf=${c.id}.${c.token}&o=${o.id}" style="color:#2d4777">PDF</a>` : ""}</td><td style="padding:6px 0;border-bottom:1px solid #e2e3e8;text-align:right;font-weight:700">${peso(o.precio)}</td></tr>`).join("")}</table>` : "<p>Sin ofertas.</p>"}
   ${fallas.length ? `<p style="font-size:13px;color:#646a78">No cotizaron: ${fallas.map((f) => esc(`${f.aseguradora} (${f.estado || f.mensaje})`)).join(", ")}</p>` : ""}
