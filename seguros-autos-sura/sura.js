@@ -116,7 +116,8 @@
   $('p-veh').onsubmit = function (e) {
     e.preventDefault(); $('e-veh').textContent = '';
     var placa = $('placa').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (st.modo === 'placa' && !/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(placa)) return mal('placa', 'e-veh', 'Escribe la placa: 3 letras y 3 números (motos: 3 letras, 2 números y una letra).');
+    if (st.modo === 'placa' && /^[A-Z]{3}\d{2}[A-Z]$/.test(placa)) return mal('placa', 'e-veh', 'Esa placa es de moto: este seguro es solo para carros y no es SOAT.');
+    if (st.modo === 'placa' && !/^[A-Z]{3}\d{3}$/.test(placa)) return mal('placa', 'e-veh', 'Escribe la placa del carro: 3 letras y 3 números, por ejemplo ABC123.');
     if (st.modo !== 'placa' && !$('version').value) return mal('version', 'e-veh', 'Elige marca, año, referencia y versión.');
     var c = st.ciudades[$('ciudad').value.trim()];
     if (!c) return mal('ciudad', 'e-veh', 'Escribe tu ciudad y elígela de la lista.');

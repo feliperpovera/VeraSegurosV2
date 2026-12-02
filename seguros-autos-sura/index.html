@@ -50,6 +50,7 @@ nav.menu a:hover{border-color:var(--aqua)}
 .hero{background:linear-gradient(180deg,var(--azul) 0,var(--azul) 660px,var(--fondo) 660px)}
 .hero .wrap{display:grid;grid-template-columns:1fr minmax(0,560px);gap:48px;align-items:start;padding-top:56px;padding-bottom:56px}
 .hero .texto{color:#fff;padding-top:12px}
+.solo{display:block;margin:0 0 18px;padding:14px 18px;border-radius:12px;background:#fff4c2;color:#3d2e00;font-size:18px;font-weight:800;line-height:1.35}.solo small{display:block;font-size:14px;font-weight:600;margin-top:4px}.solo a{color:#0033a0}.form .solo{margin:12px 16px 0;font-size:15px;padding:10px 14px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9fe7f2}
 .eyebrow::before{content:"";width:24px;height:3px;border-radius:2px;background:var(--aqua)}
 .hero h1{font-size:clamp(32px,4.4vw,50px);line-height:1.08;font-weight:800;letter-spacing:-.025em;margin:14px 0 16px}
@@ -196,6 +197,7 @@ footer p+p{margin-top:8px}footer a{color:#fff}
 <section class="hero" id="cotizar" aria-labelledby="h1">
   <div class="wrap">
     <div class="texto">
+      <p class="solo" role="note">Solo para carros (autos). No es SOAT ni seguro para motos.<small>¿Buscas el SOAT? <a href="/comprar-soat/">Cómpralo aquí</a></small></p>
       <span class="eyebrow">Seguro de autos SURA</span>
       <h1 id="h1">Seguro de autos SURA: cotiza tu todo riesgo en minutos</h1>
       <p class="sub">Escribe tu placa y conoce el precio del seguro todo riesgo SURA para tu carro: Plan Autos Clásico y Plan Autos Global. Un asesor de Vera te acompaña en la compra y en cada siniestro.</p>
@@ -208,6 +210,7 @@ footer p+p{margin-top:8px}footer a{color:#fff}
     </div>
     <div class="form" id="cotizador">
       <div class="cab"><b id="f-titulo">Cotiza tu seguro SURA</b><span>Precio en línea</span></div>
+      <p class="solo" role="note">Seguro todo riesgo solo para carros. No es SOAT ni motos.</p>
       <ol class="prog" aria-hidden="true"><li class="on">Vehículo</li><li>Tus datos</li><li>Precio</li><li>Expedir</li></ol>
       <div class="cuerpo">
 
