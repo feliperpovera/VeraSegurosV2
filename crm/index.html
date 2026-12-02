@@ -529,9 +529,9 @@ function pintarProduccion(m) {
   const primaAnt = oficial && ref ? primaInforme(ref, f.desde, hastaInf, f.aseguradora) + arlAnt : prima(ant);
   const kpi = (t, v, a) => `<div class="kpi"><small>${t}</small><strong>${v}</strong><small>${ref ? `${a} · ${ref}` : ''}</small></div>`;
   const traslados = (xs) => xs.filter((x) => x.tipo === 'traslado').length;
-  const ranking = (dim, nombre = (k) => k) => {
+  const ranking = (dim, nombre = (k) => k, extra = []) => {
     const suma = (xs) => xs.reduce((a, x) => ((a[x[dim] ?? ''] ??= []).push(x), a), {});
-    const g = suma(act), p = suma(ant), filas = Object.entries(g).map(([k, xs]) => [k, medir(xs), medir(p[k] ?? [])]).sort((a, b) => b[1] - a[1]);
+    const g = suma(act), p = suma(ant), filas = Object.entries(g).map(([k, xs]) => [k, medir(xs), medir(p[k] ?? [])]).concat(extra).sort((a, b) => b[1] - a[1]);
     const tope = Math.max(1, ...filas.map((x) => x[1])), total = filas.reduce((a, x) => a + x[1], 0) || 1;
     return `<div class="card"><h2>${ETIQUETA_DIM[dim]}</h2>${filas.slice(0, 8).map(([k, v, b]) => `<button class="barra-fila" data-dim="${dim}" data-val="${esc(k)}" aria-pressed="${f[dim] === k}">
       <span class="barra-nombre">${esc(k ? nombre(k) : 'Sin asignar')}</span><span class="barra-valor">${dinero ? millones(v) : fmt(v)} <span class="muted">${Math.round(v / total * 100)}%</span></span>
@@ -559,7 +559,7 @@ function pintarProduccion(m) {
     <div class="kpis">${kpi(oficial ? `Prima neta con ARL · informes a ${MESES[hastaInf - 1].toLowerCase()}` : 'Prima neta', cop(primaAct), vs(primaAct, primaAnt))}${oficial ? kpi('De ella, ARL', cop(arlAct), vs(arlAct, arlAnt)) : ''}${kpi('Pólizas', num(act.length), vs(act.length, ant.length))}
       ${kpi('Prima promedio', cop(act.length ? prima(act) / act.length : 0), vs(act.length ? prima(act) / act.length : 0, ant.length ? prima(ant) / ant.length : 0))}${kpi('Cambios de compañía', num(traslados(act)), vs(traslados(act), traslados(ant)))}</div>
     <div class="card" style="position:relative"><h2>${titulo}${oficial ? ' con ARL' : ''} mes a mes</h2><div id="gProd" style="position:relative"></div></div>
-    <div class="grid3">${ranking('aseguradora')}${ranking('ramo')}${ranking('asesor_id', nombreDe)}</div>
+    <div class="grid3">${ranking('aseguradora')}${ranking('ramo', (k) => k, oficial && arlAct ? [['ARL', arlAct, arlAnt]] : [])}${ranking('asesor_id', nombreDe)}</div>
     ${f.metrica === 'prima' && f.tipo === 'todo' ? tarjetasPrima(f, base, act) + tarjetaInformes(f, act) : ''}
     <div class="card scroll"><h2>Pólizas con mayor prima del periodo</h2>${recientes.length ? `<table><tr><th>Inicio</th><th>Aseguradora</th><th>Ramo</th><th>N.º</th><th>Asesor</th><th class="n">Prima neta</th></tr>
       ${recientes.map((x) => `<tr><td>${esc(x.creado.slice(0, 10))}</td><td>${esc(x.aseguradora)}</td><td>${esc(x.ramo)}</td><td>${x.persona_id && yo.rol !== 'junta' ? `<a href="#" data-p="${x.persona_id}">${esc(x.numero)}</a>` : esc(x.numero)}</td><td>${esc(nombreDe(x.asesor_id))}</td><td class="n">${x.prima_neta == null ? '<span class="muted">sin prima</span>' : cop(x.prima_neta)}</td></tr>`).join('')}</table>` : '<p class="vacio">Sin pólizas en este periodo.</p>'}</div>`;
