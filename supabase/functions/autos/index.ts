@@ -12,7 +12,7 @@ const PCTS = [5, 10];
 const canon = (v: unknown) => norm(v).replace(/^liberty.*/, "hdi").replace(/.*colpatria.*|^axa.*/, "axa");
 const CIAS = ["sura", "bolivar", "hdi", "allianz", "axa", "mapfre", "sbs", "zurich", "qualitas", "solidaria"];
 const POR_IP_DIA = 3, TOPE_DIA = 40; // cada cotización cuesta ~$4.790: límite anti-abuso
-const VIGENCIA_DIAS = 15; // las ofertas de Agentemotor valen 15 días: en ese plazo no se vuelve a pagar la misma cotización
+const VIGENCIA_DIAS = 29; // tope: cada oferta trae su vencimiento (offer_expiration_date, ~29 días); mientras esté vigente no se vuelve a pagar la misma cotización
 // Rechazos de la aseguradora por el riesgo frente a fallas técnicas (caídas, tiempos): marca el motivo; ya no se reintenta para no pagar otra comparativa.
 const NO_REINTENTAR = /pol[ií]tica|asegurable|no aplica|no v[aá]lid|rechaz|antig[uü]edad|valor|edad|zona|uso|cilindraj/i;
 const db = createClient(SUPA, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -82,7 +82,7 @@ function oferta(d: any) {
   const p = d?.products?.[0] ?? {}, cob = p.coverages ?? [];
   return { id: d?.id_db ?? null, aseguradora: p.manufacturer ?? "", plan: p.name ?? "", logo: p.logo ?? "", precio: d?.total_price ?? p.price ?? null,
     nivel: PLANES[`${norm(p.manufacturer)}|${norm(p.name)}`] ?? nivel(cob),
-    cuotas: d?.financing_installments ?? "", pdf: d?.document_reference?.url ?? "", recomendada: d?.view_status === "Recomendado",
+    cuotas: d?.financing_installments ?? "", pdf: d?.document_reference?.url ?? "", recomendada: d?.view_status === "Recomendado", vence: d?.offer_expiration_date ?? null,
     coberturas: cob.filter((c: any) => (c.coverage ?? c.description_tag) && !c.is_product_tag && !/^PRODUCT_NAME/.test(c.coverage_tag ?? "") && !/^https?:/.test(String(c.description)))
       .map((c: any) => ({ tag: c.coverage_tag, grupo: c.group, cobertura: c.coverage ?? c.description_tag, valor: c.description }))
       // Valor que asegura de verdad cada aseguradora: Agentemotor aplica el límite de cada una.
@@ -258,8 +258,9 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     valor = Math.round(guia * (1 - pct / 100) / 100_000) * 100_000;
   }
 
-  // Misma persona (cédula y celular ya verificado), mismo vehículo, ciudad y valor asegurado: se muestra la cotización vigente sin llamar a Agentemotor.
-  let q = db.from("auto_cotizacion").select("id,token,creado").eq("estado", "aceptada").eq("datos->>doc", doc).eq("datos->>tel", tel).eq("datos->>ciudad", ciudad)
+  // Misma cédula, mismo vehículo, ciudad, valor y uso, con ofertas aún vigentes: no se vuelve a pagar en Agentemotor.
+  // Mismo celular y mismo origen (web o el mismo asesor): se muestra esa cotización. Si cambia el celular o quién cotiza (caso Gabriel, CRM): registro nuevo con las mismas ofertas.
+  let q = db.from("auto_cotizacion").select("id,token,creado,opp_id,respuesta,pdf_url,datos").eq("estado", "aceptada").eq("datos->>doc", doc).eq("datos->>ciudad", ciudad)
     .gte("creado", new Date(Date.now() - VIGENCIA_DIAS * 86_400_000).toISOString());
   q = valor ? q.eq("datos->>valor", String(valor)) : q.is("datos->>valor", null);
   q = factura ? q.eq("datos->>factura", String(factura)) : q.is("datos->>factura", null);
@@ -267,11 +268,18 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   q = uso ? q.eq("datos->>uso", uso) : q.is("datos->>uso", null);
   q = placa ? q.eq("datos->>placa", placa) : q.eq("datos->>fasecolda", fasecolda).eq("datos->>modelo", String(modelo));
   const { data: vigente } = await q.order("creado", { ascending: false }).limit(1).maybeSingle();
+  let copiarDe: any = null;
   if (vigente) {
-    const { count: ofertas } = await db.from("auto_oferta").select("id", { count: "exact", head: true }).eq("cotizacion_id", vigente.id).eq("evento", "oferta");
-    if (ofertas || Date.now() - Date.parse(vigente.creado) < 10 * 60_000) { // sin ofertas aún: pueden seguir llegando los primeros minutos
-      if (previo) await db.from("auto_cotizacion").update({ estado: "completada" }).eq("id", previo.id);
-      return { status: 200, body: { ok: true, id: vigente.id, t: vigente.token, reusada: true } };
+    const { data: ofs } = await db.from("auto_oferta").select("data").eq("cotizacion_id", vigente.id).eq("evento", "oferta");
+    const hoyCo = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+    const vencida = (ofs ?? []).some((o: any) => o.data?.vence && String(o.data.vence).slice(0, 10) < hoyCo);
+    const mismo = vigente.datos?.tel === tel && (vigente.datos?.empleado ?? null) === (emp ?? null);
+    if (!vencida && (ofs?.length || Date.now() - Date.parse(vigente.creado) < 10 * 60_000)) { // sin ofertas aún: pueden seguir llegando los primeros minutos
+      if (mismo) {
+        if (previo) await db.from("auto_cotizacion").update({ estado: "completada" }).eq("id", previo.id);
+        return { status: 200, body: { ok: true, id: vigente.id, t: vigente.token, reusada: true, canal: canal(vigente.id) } };
+      }
+      if (ofs?.length) copiarDe = vigente;
     }
   }
 
@@ -288,6 +296,15 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     ...(empresa ? { empresa } : {}), ...(factura ? { factura, guia0 } : {}), ...(ren ? { renovacion: ren } : {}), ...(excluir.length ? { excluir } : {}),
     ...(valor ? { guia, valor, pct, consentimiento: { fecha: new Date().toISOString(), version: "2026-11-24" } } : {}), ...(emp ? { empleado: emp, empleado_nombre: quien } : {}) };
   const t = crypto.randomUUID().replace(/-/g, "");
+  if (copiarDe) { // misma cotización vigente: registro nuevo con sus ofertas, sin pagar otra en Agentemotor
+    const { data: n, error: e1 } = await db.from("auto_cotizacion").insert({ token: t, ip_hash, datos: { ...datos, copia_de: copiarDe.id }, estado: "aceptada", opp_id: copiarDe.opp_id, respuesta: copiarDe.respuesta, pdf_url: copiarDe.pdf_url }).select("id").single();
+    if (!e1) {
+      const { data: filas } = await db.from("auto_oferta").select("evento,data").eq("cotizacion_id", copiarDe.id);
+      if (filas?.length) await db.from("auto_oferta").insert(filas.map((f: any) => ({ cotizacion_id: n.id, evento: f.evento, data: f.data })));
+      if (previo) await db.from("auto_cotizacion").update({ estado: "completada" }).eq("id", previo.id);
+      return { status: 200, body: { ok: true, id: n.id, t, reusada: true, canal: canal(n.id) } };
+    }
+  }
   const { data: c, error } = await db.from("auto_cotizacion").insert({ token: t, ip_hash, datos }).select("id").single();
   if (error) return { status: 500, body: { ok: false } };
 
