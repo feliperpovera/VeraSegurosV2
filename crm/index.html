@@ -480,6 +480,7 @@ const CIAS = [[/axa/i, 'AXA Colpatria'], [/bol/i, 'Bolívar'], [/sura/i, 'SURA']
 const nombreCia = (a) => CIAS.find(([r]) => r.test(a ?? ''))?.[1] ?? a;
 // Prima oficial: la de los informes de las compañías. Los informes no traen ramo ni asesor; con esos filtros manda el CRM.
 const primaInforme = (a, desde, hasta, cia) => prodInformes.filter((x) => x.anio === a && x.mes >= desde && x.mes <= hasta && x.linea !== 'ARL' && (!cia || x.compania === nombreCia(cia))).reduce((t, x) => t + (+x.prima || 0), 0);
+const primaArl = (a, desde, hasta, cia) => prodArl.filter((x) => x.anio === a && x.mes >= desde && x.mes <= hasta && (!cia || nombreCia(x.aseguradora) === nombreCia(cia))).reduce((t, x) => t + (+x.prima || 0), 0);
 const ultimoInforme = (a) => Math.max(0, ...prodInformes.filter((x) => x.anio === a && x.linea !== 'ARL' && !/^parcial/i.test(x.nota ?? '')).map((x) => x.mes));
 const esOficial = (f) => !f.ramo && !f.asesor_id && f.tipo === 'todo' && !f.q && ultimoInforme(f.anio) > 0;
 function tarjetaInformes(f, act) {
@@ -522,8 +523,10 @@ function pintarProduccion(m) {
   const incompletos = [f.anio, ...f.comparar].filter((a) => a < AÑO_COMPLETO).sort(), comparable = ref && ref >= AÑO_COMPLETO && f.anio >= AÑO_COMPLETO;
   const num = (n) => Math.round(n).toLocaleString('es-CO'), vs = (a, b) => comparable ? pct(a, b) : '<span class="muted">no comparable</span>';
   const oficial = dinero && esOficial(f), hastaInf = Math.min(f.hasta, ultimoInforme(f.anio));
-  const prima = (xs) => METRICAS_PROD.prima[1](xs), primaAct = oficial ? primaInforme(f.anio, f.desde, hastaInf, f.aseguradora) : prima(act);
-  const primaAnt = oficial && ref ? primaInforme(ref, f.desde, hastaInf, f.aseguradora) : prima(ant);
+  // Con informes, la prima se cuenta junto con ARL (facturación ARL); en la gráfica ARL va aparte, punteada.
+  const arlAct = oficial ? primaArl(f.anio, f.desde, hastaInf, f.aseguradora) : 0, arlAnt = oficial && ref ? primaArl(ref, f.desde, hastaInf, f.aseguradora) : 0;
+  const prima = (xs) => METRICAS_PROD.prima[1](xs), primaAct = oficial ? primaInforme(f.anio, f.desde, hastaInf, f.aseguradora) + arlAct : prima(act);
+  const primaAnt = oficial && ref ? primaInforme(ref, f.desde, hastaInf, f.aseguradora) + arlAnt : prima(ant);
   const kpi = (t, v, a) => `<div class="kpi"><small>${t}</small><strong>${v}</strong><small>${ref ? `${a} · ${ref}` : ''}</small></div>`;
   const traslados = (xs) => xs.filter((x) => x.tipo === 'traslado').length;
   const ranking = (dim, nombre = (k) => k) => {
@@ -553,17 +556,19 @@ function pintarProduccion(m) {
     ${incompletos.length ? `<p class="aviso">${incompletos.join(', ')}: datos incompletos (prima en el ${incompletos.map((a) => cobertura(periodo(a)) + '%').join(', ')} de las pólizas cargadas, y faltan vigencias anteriores). No lo leas como crecimiento; para comparar años usa Financiero.</p>` : ''}
     ${f.tipo !== 'todo' && series.includes(2025) ? '<p class="cierre">En 2025, qué fue negocio nuevo y qué fue renovación se dedujo de las carpetas de OneDrive: tómalo como aproximado. El total del año sí es completo.</p>' : ''}
     <p class="cierre">Información actualizada a cierre de ${MESES[(ultimoInforme(f.anio) || Number(hoy().slice(5, 7))) - 1 ].toLowerCase()} ${f.anio}${ultimoInforme(f.anio) ? ' según los informes de las compañías' : ''}. Lo posterior es parcial.</p>
-    <div class="kpis">${kpi(oficial ? `Prima neta · informes a ${MESES[hastaInf - 1].toLowerCase()}` : 'Prima neta', cop(primaAct), vs(primaAct, primaAnt))}${kpi('Pólizas', num(act.length), vs(act.length, ant.length))}
+    <div class="kpis">${kpi(oficial ? `Prima neta con ARL · informes a ${MESES[hastaInf - 1].toLowerCase()}` : 'Prima neta', cop(primaAct), vs(primaAct, primaAnt))}${oficial ? kpi('De ella, ARL', cop(arlAct), vs(arlAct, arlAnt)) : ''}${kpi('Pólizas', num(act.length), vs(act.length, ant.length))}
       ${kpi('Prima promedio', cop(act.length ? prima(act) / act.length : 0), vs(act.length ? prima(act) / act.length : 0, ant.length ? prima(ant) / ant.length : 0))}${kpi('Cambios de compañía', num(traslados(act)), vs(traslados(act), traslados(ant)))}</div>
-    <div class="card" style="position:relative"><h2>${titulo} mes a mes</h2><div id="gProd" style="position:relative"></div></div>
+    <div class="card" style="position:relative"><h2>${titulo}${oficial ? ' con ARL' : ''} mes a mes</h2><div id="gProd" style="position:relative"></div></div>
     <div class="grid3">${ranking('aseguradora')}${ranking('ramo')}${ranking('asesor_id', nombreDe)}</div>
     ${f.metrica === 'prima' && f.tipo === 'todo' ? tarjetasPrima(f, base, act) + tarjetaInformes(f, act) : ''}
     <div class="card scroll"><h2>Pólizas con mayor prima del periodo</h2>${recientes.length ? `<table><tr><th>Inicio</th><th>Aseguradora</th><th>Ramo</th><th>N.º</th><th>Asesor</th><th class="n">Prima neta</th></tr>
       ${recientes.map((x) => `<tr><td>${esc(x.creado.slice(0, 10))}</td><td>${esc(x.aseguradora)}</td><td>${esc(x.ramo)}</td><td>${x.persona_id && yo.rol !== 'junta' ? `<a href="#" data-p="${x.persona_id}">${esc(x.numero)}</a>` : esc(x.numero)}</td><td>${esc(nombreDe(x.asesor_id))}</td><td class="n">${x.prima_neta == null ? '<span class="muted">sin prima</span>' : cop(x.prima_neta)}</td></tr>`).join('')}</table>` : '<p class="vacio">Sin pólizas en este periodo.</p>'}</div>`;
   const porMes = (a) => MESES.map((_, i) => { const xs = base.filter((x) => x.a === a && x.m === i + 1);
-    if (oficial && ultimoInforme(a)) return i + 1 > ultimoInforme(a) ? null : primaInforme(a, i + 1, i + 1, f.aseguradora);
+    if (oficial && ultimoInforme(a)) return i + 1 > ultimoInforme(a) ? null : primaInforme(a, i + 1, i + 1, f.aseguradora) + primaArl(a, i + 1, i + 1, f.aseguradora);
     return a === Number(hoy().slice(0, 4)) && i + 1 > Number(hoy().slice(5, 7)) ? null : medir(xs); });
-  grafica(m.querySelector('#gProd'), series.map(porMes), series, dinero ? cop : fmt);
+  const arlSerie = (a) => MESES.map((_, i) => (!ultimoInforme(a) || i + 1 > ultimoInforme(a) ? null : primaArl(a, i + 1, i + 1, f.aseguradora)));
+  const conArl = oficial ? series.filter((a) => prodArl.some((x) => x.anio === a)) : [];
+  grafica(m.querySelector('#gProd'), [...series.map(porMes), ...conArl.map(arlSerie)], [...series, ...conArl.map((a) => ({ etiqueta: `ARL ${a}`, color: colorAnio(a), punteada: true }))], dinero ? cop : fmt);
   const cambia = (c) => { Object.assign(f, c); if (f.desde > f.hasta) f.hasta = f.desde; pintarProduccion(m); };
   m.querySelector('#pAnio').onchange = (e) => { const a = Number(e.target.value); cambia({ anio: a, comparar: f.comparar.filter((x) => x !== a) }); };
   m.querySelector('#pDesde').onchange = (e) => cambia({ desde: Number(e.target.value) });
@@ -751,13 +756,14 @@ function grafica(caja, series, anios, formato = cop) {
   const x = (i) => L + (i * (W - L - R)) / 11, y = (v) => T + (H - T - B) * (1 - v / tope);
   const linea = (s) => s.map((v, i) => (v == null ? null : `${x(i)},${y(v)}`)).filter(Boolean).join(' ');
   const eje = formato === cop ? millones : (n) => Math.round(n).toLocaleString('es-CO');
-  caja.innerHTML = `<div class="fila" style="gap:16px;margin-bottom:6px">${anios.map((a) => `<span class="muted"><span style="display:inline-block;width:14px;height:3px;border-radius:2px;background:${colorAnio(a)};vertical-align:middle;margin-right:6px"></span>${a}</span>`).join('')}</div>
-  <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Comparación por año: ${anios.join(', ')}">
+  const col = (a) => (typeof a === 'object' ? a.color : colorAnio(a)), et = (a) => (typeof a === 'object' ? a.etiqueta : a), dash = (a) => (typeof a === 'object' && a.punteada ? ' stroke-dasharray="6 4"' : '');
+  caja.innerHTML = `<div class="fila" style="gap:16px;margin-bottom:6px">${anios.map((a) => `<span class="muted"><span style="display:inline-block;width:14px;height:0;border-top:3px ${dash(a) ? 'dashed' : 'solid'} ${col(a)};vertical-align:middle;margin-right:6px"></span>${et(a)}</span>`).join('')}</div>
+  <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Comparación por año: ${anios.map(et).join(', ')}">
     ${[0, 1, 2, 3, 4].map((k) => `<line x1="${L}" x2="${W - R}" y1="${y((tope * k) / 4)}" y2="${y((tope * k) / 4)}" stroke="#e2e3e8" stroke-width="1"/>
       <text x="${L - 8}" y="${y((tope * k) / 4) + 4}" text-anchor="end" font-size="11" fill="#646a78">${eje((tope * k) / 4)}</text>`).join('')}
     ${MESES.map((mn, i) => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#646a78">${mn}</text>`).join('')}
     <line class="cruz" y1="${T}" y2="${H - B}" stroke="#646a78" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
-    ${series.map((s, k) => `<polyline points="${linea(s)}" fill="none" stroke="${colorAnio(anios[k])}" stroke-width="${k === series.length - 1 ? 2.5 : 2}" stroke-linejoin="round" stroke-linecap="round"/>`).join('')}
+    ${series.map((s, k) => `<polyline points="${linea(s)}" fill="none" stroke="${col(anios[k])}" stroke-width="${dash(anios[k]) ? 1.5 : k === series.length - 1 ? 2.5 : 2}"${dash(anios[k])} stroke-linejoin="round" stroke-linecap="round"/>`).join('')}
     <g class="puntos"></g>
     ${MESES.map((_, i) => `<rect data-i="${i}" x="${x(i) - (W - L - R) / 22}" y="${T}" width="${(W - L - R) / 11}" height="${H - T - B}" fill="transparent"/>`).join('')}
   </svg><div class="tip card" style="position:absolute;pointer-events:none;padding:10px 12px;margin:0;font-size:13px;display:none;min-width:160px"></div>`;
@@ -766,8 +772,8 @@ function grafica(caja, series, anios, formato = cop) {
     r.onmouseenter = () => {
       const i = Number(r.dataset.i);
       cruz.setAttribute('x1', x(i)); cruz.setAttribute('x2', x(i)); cruz.setAttribute('visibility', 'visible');
-      pts.innerHTML = series.map((s, k) => (s[i] == null ? '' : `<circle cx="${x(i)}" cy="${y(s[i])}" r="4.5" fill="${colorAnio(anios[k])}" stroke="#fff" stroke-width="2"/>`)).join('');
-      tip.innerHTML = `<b>${MESES[i]}</b>` + series.map((s, k) => `<div style="display:flex;justify-content:space-between;gap:12px"><span><span style="display:inline-block;width:10px;height:3px;background:${colorAnio(anios[k])};vertical-align:middle;margin-right:6px"></span>${anios[k]}</span><b>${s[i] == null ? '—' : formato(s[i])}</b></div>`).join('');
+      pts.innerHTML = series.map((s, k) => (s[i] == null ? '' : `<circle cx="${x(i)}" cy="${y(s[i])}" r="4.5" fill="${col(anios[k])}" stroke="#fff" stroke-width="2"/>`)).join('');
+      tip.innerHTML = `<b>${MESES[i]}</b>` + series.map((s, k) => `<div style="display:flex;justify-content:space-between;gap:12px"><span><span style="display:inline-block;width:10px;height:0;border-top:3px ${dash(anios[k]) ? 'dashed' : 'solid'} ${col(anios[k])};vertical-align:middle;margin-right:6px"></span>${et(anios[k])}</span><b>${s[i] == null ? '—' : formato(s[i])}</b></div>`).join('');
       tip.style.display = 'block';
       const ancho = caja.clientWidth, px = (x(i) / W) * ancho;
       tip.style.left = Math.min(Math.max(px + 12, 0), ancho - tip.offsetWidth) + 'px'; tip.style.top = '30px';
