@@ -1711,7 +1711,7 @@ function tarjetaDocumentos(docs) {
   return `<div class="card"><h2>Documentos · ${docs.length.toLocaleString('es-CO')}${docs.length === 1000 ? '+' : ''}</h2>${Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([k, xs]) => `<details><summary><b>${esc(k)}</b> <span class="muted">${xs.length}</span></summary>
     <div class="scroll"><table><tr><th>Archivo</th><th>Tipo</th><th>Asegurado</th><th>Fecha</th></tr>${xs.map((d) => `<tr title="${esc(d.ruta)}"><td>${esc(d.nombre)}</td><td>${esc(d.tipo ?? '')}</td><td>${esc(d.asegurado ?? '')}</td><td>${d.anio ?? ''}${d.mes ? `-${String(d.mes).padStart(2, '0')}` : ''}</td></tr>`).join('')}</table></div></details>`).join('')}</div>`;
 }
-function tarjetaSeguro(x) {
+function tarjetaSeguro(x, acciones = false) {
   const ini = x.vigencia_desde, fin = x.vigencia_hasta, dias = fin ? diasHasta(fin) : null;
   const total = ini && fin ? diasHasta(fin) - diasHasta(ini) : 0;
   const pct = total > 0 ? Math.min(100, Math.max(0, Math.round(-diasHasta(ini) / total * 100))) : 0;
@@ -1721,12 +1721,14 @@ function tarjetaSeguro(x) {
     <div class="fila" style="justify-content:space-between"><span class="muted">Póliza N.º ${esc(x.numero)}</span>${x.pdf_path ? `<a href="#" data-pdf="${esc(x.pdf_path)}">${I.archivo} Ver póliza</a>` : x.ruta_onedrive ? `<span class="muted" title="OneDrive › _Comercial/Clientes/${esc(x.ruta_onedrive)}">${I.carpeta} PDF en OneDrive · ${esc(x.ruta_onedrive.split('/').slice(0, -1).join(' › '))}</span>` : '<span class="muted">Sin PDF</span>'}</div>
     <div class="barra"><i style="width:${pct}%"></i></div>
     <div class="fila" style="justify-content:space-between"><span class="muted">${fechaLarga(ini)} → ${fechaLarga(fin)}</span><span class="${clase === 'vence' ? 'vencida' : 'muted'}">${estado}</span></div>
-    <div class="fila" style="justify-content:space-between;margin-top:6px"><span>${x.prima_neta ? cop(x.prima_neta) + ' <span class="muted">prima neta</span>' : ''}</span><span class="muted">${dias != null && dias >= 0 ? ESTADO_REN[x.renovacion] ?? '' : ''}</span></div></div>`;
+    <div class="fila" style="justify-content:space-between;margin-top:6px"><span>${x.prima_neta ? cop(x.prima_neta) + ' <span class="muted">prima neta</span>' : ''}</span><span class="muted">${dias != null && dias >= 0 ? ESTADO_REN[x.renovacion] ?? '' : ''}</span></div>
+    ${x.faltante ? '<p class="muted" style="margin:4px 0 0">Agregada después: faltaba en el CRM</p>' : ''}${x.nota_crm ? `<p class="muted" style="margin:4px 0 0">${esc(x.nota_crm)}</p>` : ''}
+    ${acciones && yo.rol !== 'junta' ? `<div class="fila" style="margin-top:8px;gap:6px"><button class="s" data-pol-editar="${x.id}">Editar</button><button class="s" data-pol-mod="${x.id}">Modificación</button><button class="s" data-pol-quitar="${x.id}">Quitar</button><button class="enlace" data-pol-hist="${x.id}">Cambios</button></div>` : ''}</div>`;
 }
 async function ficha(m, id) {
   const [{ data: p }, { data: pol }, { data: ops }, { data: ev }, { data: docs }, { data: resumen }] = await Promise.all([
     sb.from('persona').select('*').eq('id', id).single(),
-    sb.from('produccion').select('*').eq('persona_id', id).neq('tipo', 'modificacion').eq('duplicado', false).order('vigencia_hasta'),
+    sb.from('produccion').select('*').eq('persona_id', id).neq('tipo', 'modificacion').order('vigencia_hasta'),
     sb.from('oportunidad').select('*').eq('persona_id', id).order('creado', { ascending: false }),
     sb.from('evento').select('*').eq('persona_id', id).order('creado', { ascending: false }).limit(100),
     sb.from('documento_cliente').select('ruta,nombre,producto,asegurado,tipo,anio,mes').eq('persona_id', id).order('anio', { ascending: false, nullsFirst: false }).limit(1000),
@@ -1735,7 +1737,8 @@ async function ficha(m, id) {
   if (!p) { m.innerHTML = '<div class="card"><p class="vacio">Ese cliente no existe o no tienes acceso.</p><button class="b">Ir a clientes</button></div>'; m.querySelector('button').onclick = () => ir('clientes'); return; }
   const enOtras = await aseguradoEn(p), casos = await tarjetaCasos(pol ?? [], id);
   const activa = (x) => x.estado === 'vigente' && (!x.vigencia_hasta || x.vigencia_hasta >= hoy());
-  const vig = (pol ?? []).filter(activa), ant = (pol ?? []).filter((x) => !activa(x)).reverse();
+  const quitadas = (pol ?? []).filter((x) => x.duplicado);
+  const vig = (pol ?? []).filter((x) => !x.duplicado && activa(x)), ant = (pol ?? []).filter((x) => !x.duplicado && !activa(x)).reverse();
   const desde = (pol ?? []).map((x) => x.vigencia_desde).filter(Boolean).sort()[0];
   const ramos = ['Autos', 'Salud', 'Vida', 'Hogar', 'SOAT'];
   const tiene = new Set([...vig.map((x) => x.ramo), ...(ops ?? []).filter((o) => o.etapa !== 'perdido').map((o) => o.producto)]);
@@ -1759,11 +1762,12 @@ async function ficha(m, id) {
       <div class="kpi"><small>Próximo vencimiento</small><strong>${vig[0]?.vigencia_hasta ? fechaLarga(vig[0].vigencia_hasta) : '—'}</strong>${vig[0]?.vigencia_hasta ? `<small>${esc(vig[0].ramo)} · en ${diasHasta(vig[0].vigencia_hasta)} días</small>` : ''}</div></div>
     ${enOtras}${casos.html}
     ${tarjetaDocumentos(docs ?? [])}
-    <div class="card"><h2>Seguros con Vera</h2>${vig.length ? `<div class="seguros">${vig.map(tarjetaSeguro).join('')}</div>` : '<p class="vacio">No tiene seguros vigentes.</p>'}
-      ${ant.length ? `<details><summary>Pólizas anteriores (${ant.length})</summary><div class="seguros" style="margin-top:12px">${ant.map(tarjetaSeguro).join('')}</div></details>` : ''}</div>
+    <div class="card"><div class="cab" style="margin:0"><h2>Seguros con Vera</h2>${yo.rol !== 'junta' ? `<button class="b" id="polNueva">${I.mas} Agregar seguro</button>` : ''}</div>${vig.length ? `<div class="seguros">${vig.map((x) => tarjetaSeguro(x, true)).join('')}</div>` : '<p class="vacio">No tiene seguros vigentes.</p>'}
+      ${ant.length ? `<details><summary>Pólizas anteriores (${ant.length})</summary><div class="seguros" style="margin-top:12px">${ant.map((x) => tarjetaSeguro(x, true)).join('')}</div></details>` : ''}
+      ${quitadas.length && yo.rol === 'gerente' ? `<details><summary>Quitadas del CRM: repetidas o anuladas (${quitadas.length})</summary><div class="seguros" style="margin-top:12px">${quitadas.map((x) => tarjetaSeguro(x, true)).join('')}</div></details>` : ''}</div>
     <div class="grid2"><div class="card"><h2>Oportunidades</h2>
         ${faltan.length ? `<p class="muted">No tiene ${faltan.join(', ')}.</p><select id="nuevaOp" style="padding:4px 8px"><option value="">+ Abrir oportunidad…</option>${faltan.map((r) => `<option>${r}</option>`).join('')}</select>` : ''}
-        ${ops?.length ? `<ul class="lt">${ops.map((o) => `<li>${esc(o.producto)} · <select data-op="${o.id}" style="padding:4px 8px">${ETAPAS.map((e) => `<option value="${e}"${e === o.etapa ? ' selected' : ''}>${ETAPA_TXT[e]}</option>`).join('')}</select> <span class="muted">${esc(o.origen)} · ${fecha(o.creado)}</span></li>`).join('')}</ul>` : ''}</div>
+        ${ops?.length ? `<ul class="lt">${ops.map((o) => `<li><select data-op-prod="${o.id}" style="padding:4px 8px" aria-label="Producto">${[...new Set([o.producto, ...RAMOS_POL])].map((r) => `<option${r === o.producto ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select> · <select data-op="${o.id}" style="padding:4px 8px" aria-label="Etapa">${ETAPAS.map((e) => `<option value="${e}"${e === o.etapa ? ' selected' : ''}>${ETAPA_TXT[e]}</option>`).join('')}</select> <span class="muted">${esc(o.origen)} · ${fecha(o.creado)}</span> <button class="enlace" data-op-quitar="${o.id}" title="${yo.rol === 'gerente' ? 'Eliminar' : 'Marcar como perdida'}">Quitar</button></li>`).join('')}</ul>` : ''}</div>
       <div class="card"><h2>Historial</h2><form class="fila" id="nota"><input name="t" required placeholder="Nota o resultado de llamada" style="flex:1"><button class="b">Guardar</button></form>
         <ul class="lt">${(ev ?? []).map((e) => `<li><span class="muted">${fecha(e.creado)} · ${esc(e.canal)}${e.empleado_id ? ' · ' + esc(nombreDe(e.empleado_id)) : ''}</span><br>${esc(e.texto)}${e.enlace ? (/^https:\/\//i.test(e.enlace) ? ` · <a href="${esc(e.enlace)}" target="_blank" rel="noopener">abrir</a>` : ` · ${esc(e.enlace)}`) : ''}</li>`).join('') || '<li class="vacio">Sin historial.</li>'}</ul></div></div>`;
   m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ir('clientes'); };
@@ -1791,6 +1795,148 @@ async function ficha(m, id) {
     ficha(m, id);
   });
   m.querySelectorAll('[data-canal]').forEach((b) => b.onclick = () => panelEnvio(m, p, b.dataset.canal));
+  const porId = Object.fromEntries((pol ?? []).map((x) => [x.id, x]));
+  m.querySelector('#polNueva')?.addEventListener('click', () => formPoliza(m, p, pol ?? []));
+  m.querySelectorAll('[data-pol-editar]').forEach((b) => b.onclick = () => formPoliza(m, p, pol ?? [], porId[b.dataset.polEditar]));
+  m.querySelectorAll('[data-pol-mod]').forEach((b) => b.onclick = () => formPoliza(m, p, pol ?? [], null, porId[b.dataset.polMod]));
+  m.querySelectorAll('[data-pol-quitar]').forEach((b) => b.onclick = () => quitarPoliza(m, p, porId[b.dataset.polQuitar]));
+  m.querySelectorAll('[data-pol-hist]').forEach((b) => b.onclick = () => cambiosPoliza(m, p, porId[b.dataset.polHist]));
+  m.querySelectorAll('[data-op-prod]').forEach((s) => s.onchange = async () => {
+    if (await guardo(sb.from('oportunidad').update({ producto: s.value, actualizado: new Date().toISOString() }).eq('id', s.dataset.opProd), 'No se pudo cambiar el producto.'))
+      await sb.from('evento').insert({ persona_id: id, oportunidad_id: s.dataset.opProd, canal: 'crm', texto: `Oportunidad: producto → ${s.value}`, empleado_id: yo.id });
+    ficha(m, id);
+  });
+  m.querySelectorAll('[data-op-quitar]').forEach((b) => b.onclick = async () => {
+    const op = ops.find((o) => o.id === b.dataset.opQuitar);
+    if (yo.rol === 'gerente') {
+      if (!(await guardo(sb.from('oportunidad').delete().eq('id', op.id), 'No se pudo eliminar la oportunidad.'))) return;
+      await sb.from('evento').insert({ persona_id: id, canal: 'crm', texto: `Oportunidad eliminada: ${op.producto}`, empleado_id: yo.id });
+    } else if (!(await guardo(sb.from('oportunidad').update({ etapa: 'perdido', actualizado: new Date().toISOString() }).eq('id', op.id)))) return;
+    aviso('Oportunidad quitada.'); ficha(m, id);
+  });
+}
+
+// ───────── Pólizas: crear, editar, modificar y quitar desde la ficha del cliente ─────────
+// Todo queda en poliza (Producción, Renovaciones, Cartera y Cancelaciones leen de ahí) y cada cambio en poliza_cambio.
+// Producción cuenta cada póliza en el mes de su vigencia_desde, así una que "faltaba" entra en su mes real, no en el de hoy.
+const ASEGURADORAS = ['SURA', 'HDI', 'Mundial', 'AXA Colpatria', 'Zurich', 'SBS', 'Allianz', 'Bolívar', 'Qualitas', 'Mapfre', 'Seguros del Estado', 'Solidaria', 'Colmena', 'AssistCard', 'Previsora'];
+const RAMOS_POL = ['Autos', 'Salud', 'Vida', 'Hogar', 'SOAT', 'Empresarial', 'Responsabilidad civil', 'Cumplimiento', 'Arrendamiento', 'Accidentes personales', 'Transporte', 'Viajes', 'ARL', 'Otro'];
+const QUE_ES = { nueva: 'Producción nueva (venta nueva)', renovacion: 'Renovación de una póliza que ya teníamos', faltante: 'Ya existía y faltaba en el CRM' };
+const masUnAnio = (f) => { if (!f) return ''; const d = new Date(f + 'T00:00:00Z'); d.setUTCFullYear(d.getUTCFullYear() + 1); return d.toISOString().slice(0, 10); };
+function formPoliza(m, p, pols, x = null, base = null) {
+  const mod = !!base, v = (k, d = '') => esc((x ?? (mod ? {} : {}))[k] ?? d);
+  const anteriores = pols.filter((o) => o.id !== x?.id && o.tipo !== 'modificacion');
+  const que = x ? (x.faltante ? 'faltante' : x.tipo === 'renovacion' ? 'renovacion' : 'nueva') : 'nueva';
+  const titulo = mod ? `Modificación de ${esc(base.ramo)} N.º ${esc(base.numero)}` : x ? `Editar ${esc(x.ramo)} N.º ${esc(x.numero)}` : 'Agregar seguro';
+  m.innerHTML = `<p><a href="#" id="volver">← ${esc(p.nombre)}</a></p><form class="card" id="f"><h2>${titulo}</h2>
+    ${mod ? `<p class="muted">Una modificación (inclusión, exclusión, cambio de valor asegurado) queda como anexo de la póliza. Si cambia la prima, escribe la diferencia (negativa si baja). No suma como venta nueva.</p>` : `
+    <fieldset class="campo" style="border:0;padding:0;margin:0 0 10px"><legend><b>¿Qué es?</b></legend>${Object.entries(QUE_ES).map(([k, t]) => `<label style="display:block;margin:4px 0"><input type="radio" name="que" value="${k}"${k === que ? ' checked' : ''}> ${t}</label>`).join('')}</fieldset>
+    <div id="cajaRen" hidden><label class="campo">¿Cuál póliza renueva? <select name="renueva"><option value="">— Ninguna de la lista —</option>${anteriores.map((o) => `<option value="${o.id}"${x?.id && o.renovada_por === x.id ? ' selected' : ''}>${esc(o.aseguradora)} · ${esc(o.ramo)} · N.º ${esc(o.numero)} · hasta ${o.vigencia_hasta ?? '—'}</option>`).join('')}</select></label></div>
+    <div id="cajaFal" hidden><label class="campo">Cuando se vendió, ¿fue venta nueva o renovación? <select name="tipo_faltante"><option value="nueva"${x?.tipo === 'nueva' ? ' selected' : ''}>Venta nueva</option><option value="renovacion"${x?.tipo === 'renovacion' ? ' selected' : ''}>Renovación</option></select></label>
+      <p class="muted">Entra a Producción en el mes de su inicio de vigencia, no en el de hoy.</p></div>`}
+    <div class="grid2" style="gap:10px">
+      <label class="campo">Aseguradora<input name="aseguradora" list="lAseg" required value="${mod ? esc(base.aseguradora) : v('aseguradora')}"${mod ? ' readonly' : ''}></label>
+      <label class="campo">Ramo<input name="ramo" list="lRamo" required value="${mod ? esc(base.ramo) : v('ramo')}"${mod ? ' readonly' : ''}></label>
+      <label class="campo">Número de póliza<input name="numero" required value="${mod ? esc(base.numero) : v('numero')}"${mod ? ' readonly' : ''}></label>
+      <label class="campo">${mod ? 'Número de anexo o endoso' : 'Anexo (si aplica)'}<input name="anexo" ${mod ? 'required' : ''} value="${mod ? '' : v('anexo')}"></label>
+      <label class="campo">Vigencia desde<input name="vigencia_desde" type="date" required value="${v('vigencia_desde')}"></label>
+      <label class="campo">Vigencia hasta<input name="vigencia_hasta" type="date" ${mod ? '' : 'required'} value="${mod ? esc(base.vigencia_hasta ?? '') : v('vigencia_hasta')}"></label>
+      <label class="campo">${mod ? 'Diferencia de prima neta' : 'Prima neta'}<input name="prima_neta" type="number" step="1" ${mod ? '' : 'min="0"'} value="${v('prima_neta')}"></label>
+      <label class="campo">Prima total (con IVA)<input name="prima_total" type="number" step="1" value="${v('prima_total')}"></label>
+      ${mod ? '' : `<label class="campo">Placa o riesgo asegurado<input name="placa" value="${v('placa')}" placeholder="Placa, dirección, plan…"></label>
+      <label class="campo">Asesor (comercial)<select name="asesor_id"><option value="">Sin asesor</option>${equipo.filter((e) => e.activo).map((e) => `<option value="${e.id}"${e.id === (x?.asesor_id ?? p.asesor_id ?? yo.id) ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></label>`}
+    </div>
+    <label class="campo" style="margin-top:10px">Nota${mod ? ' (qué se modificó)' : ''}<textarea name="nota_crm" ${mod ? 'required' : ''}>${mod ? '' : v('nota_crm')}</textarea></label>
+    <datalist id="lAseg">${ASEGURADORAS.map((a) => `<option>${a}</option>`).join('')}</datalist><datalist id="lRamo">${RAMOS_POL.map((r) => `<option>${r}</option>`).join('')}</datalist>
+    <div class="fila" style="margin-top:14px"><button class="b">Guardar</button><span id="msg" class="muted"></span></div></form>`;
+  const f = m.querySelector('#f'), msg = m.querySelector('#msg');
+  m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ficha(m, p.id); };
+  const verQue = () => { const q = f.que?.value; m.querySelector('#cajaRen') && (m.querySelector('#cajaRen').hidden = q !== 'renovacion'); m.querySelector('#cajaFal') && (m.querySelector('#cajaFal').hidden = q !== 'faltante'); };
+  f.querySelectorAll('[name=que]').forEach((r) => r.onchange = verQue); verQue();
+  f.vigencia_desde.onchange = () => { if (!f.vigencia_hasta.value && !mod) f.vigencia_hasta.value = masUnAnio(f.vigencia_desde.value); };
+  f.renueva?.addEventListener('change', () => { const o = anteriores.find((a) => a.id === f.renueva.value); if (!o) return;
+    for (const k of ['aseguradora', 'ramo', 'numero']) if (!f[k].value) f[k].value = o[k] ?? '';
+    if (!f.vigencia_desde.value && o.vigencia_hasta) { f.vigencia_desde.value = o.vigencia_hasta; f.vigencia_hasta.value = masUnAnio(o.vigencia_hasta); } });
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries([...new FormData(f)].map(([k, val]) => [k, String(val).trim() || null]));
+    if (d.vigencia_hasta && d.vigencia_desde && d.vigencia_hasta < d.vigencia_desde) return msg.textContent = 'La vigencia hasta no puede ser antes de la vigencia desde.';
+    const q = mod ? 'modificacion' : d.que;
+    const tipo = mod ? 'modificacion' : q === 'faltante' ? d.tipo_faltante : q;
+    const fila = { persona_id: p.id, aseguradora: d.aseguradora, ramo: d.ramo, numero: d.numero, anexo: d.anexo ?? (x ? x.anexo : '0'), tipo,
+      vigencia_desde: d.vigencia_desde, vigencia_hasta: d.vigencia_hasta, prima_neta: d.prima_neta == null ? null : Number(d.prima_neta), prima_total: d.prima_total == null ? null : Number(d.prima_total) };
+    if (!mod) fila.asesor_id = d.asesor_id;
+    msg.textContent = 'Guardando…';
+    let r;
+    if (x) {
+      const { data: actual } = await sb.from('poliza').select('datos').eq('id', x.id).single();
+      fila.datos = { ...(actual?.datos ?? {}), placa: d.placa ?? undefined, nota_crm: d.nota_crm ?? undefined, faltante: q === 'faltante' ? true : undefined };
+      if (q !== 'faltante') delete fila.datos.faltante;
+      r = await sb.from('poliza').update(fila).eq('id', x.id).select('id').single();
+    } else {
+      fila.datos = { placa: d.placa ?? undefined, nota_crm: d.nota_crm ?? undefined, faltante: q === 'faltante' || undefined, fuente: 'crm', creado_por: yo.id };
+      Object.assign(fila, { estado: 'vigente', revision: 'ok', origen: 'crm', renovacion: 'pendiente' });
+      r = await sb.from('poliza').insert(fila).select('id').single();
+      if (r.error?.code === '23505' && !mod) { fila.anexo = (d.vigencia_desde ?? hoy()).slice(0, 4); r = await sb.from('poliza').insert(fila).select('id').single(); }
+    }
+    if (r.error) return msg.textContent = r.error.code === '23505' ? 'Ya existe una póliza con esa aseguradora, número y anexo. Cambia el anexo.' : 'No se pudo guardar: ' + r.error.message;
+    const nueva = r.data.id;
+    if (d.renueva) await sb.from('poliza').update({ renovacion: 'renovada', renovada_por: nueva }).eq('id', d.renueva);
+    const texto = mod ? `Modificación ${d.anexo} en ${d.ramo} N.º ${d.numero}: ${d.nota_crm}` : x ? `Póliza editada: ${d.ramo} N.º ${d.numero}` : `${q === 'faltante' ? 'Póliza que faltaba agregada' : q === 'renovacion' ? 'Renovación registrada' : 'Venta nueva registrada'}: ${d.aseguradora} ${d.ramo} N.º ${d.numero}`;
+    await sb.from('evento').insert({ persona_id: p.id, canal: 'crm', texto, empleado_id: yo.id });
+    prodDatos = null; // Producción se recalcula con el cambio
+    aviso(mod ? 'Modificación guardada.' : x ? 'Póliza actualizada.' : 'Seguro agregado.'); ficha(m, p.id);
+  };
+}
+const QUITAR = { cancelada: 'Se canceló', no_renueva: 'No renovó (terminó su vigencia)', trasladada: 'La pasamos a otra compañía', cambio_asesor: 'Se fue con otro asesor o intermediario', duplicada: 'Está repetida en el CRM', anulada: 'Registro errado: no existe o no es póliza' };
+const MOTIVOS_CANC = { solicitud_cliente: 'Solicitud del cliente', mora: 'Mora', venta_bien: 'Vendió el bien', precio: 'Precio', servicio: 'Servicio', cambio_asesor: 'Cambio de asesor', fin_credito: 'Fin del crédito', otro_seguro: 'Tomó otro seguro', fallecimiento: 'Fallecimiento', se_fue_del_pais: 'Se fue del país', empleo: 'Empleo', otro: 'Otro' };
+function quitarPoliza(m, p, x) {
+  m.innerHTML = `<p><a href="#" id="volver">← ${esc(p.nombre)}</a></p><form class="card" id="f"><h2>Quitar ${esc(x.ramo)} N.º ${esc(x.numero)}</h2>
+    <p class="muted">Nada se borra: la póliza queda marcada, sale de donde corresponde (vigentes, Producción, renovaciones) y se puede deshacer desde "Cambios".</p>
+    <fieldset class="campo" style="border:0;padding:0"><legend><b>¿Por qué?</b></legend>${Object.entries(QUITAR).map(([k, t]) => `<label style="display:block;margin:4px 0"><input type="radio" name="por" value="${k}" required> ${t}</label>`).join('')}</fieldset>
+    <div id="cajaCanc" hidden class="grid2" style="gap:10px"><label class="campo">Fecha de cancelación<input type="date" name="fecha" value="${hoy()}"></label>
+      <label class="campo">Motivo<select name="motivo">${Object.entries(MOTIVOS_CANC).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label></div>
+    <label class="campo" style="margin-top:10px">Nota<textarea name="nota" placeholder="Opcional: detalle para el equipo"></textarea></label>
+    <p class="muted" id="efecto"></p><div class="fila"><button class="b">Quitar</button><span id="msg" class="muted"></span></div></form>`;
+  const f = m.querySelector('#f');
+  const EFECTO = { cancelada: 'Pasa a Canceladas y deja de contar como vigente. La producción de su mes no cambia.', no_renueva: 'Se marca "No renueva" en Renovaciones. La producción de su mes no cambia.',
+    trasladada: 'Se marca "Cambió de compañía". Registra la póliza nueva con "Agregar seguro" → Renovación.', cambio_asesor: 'Sale de Producción y de los vigentes de Vera.', duplicada: 'Sale de todos los tableros como repetida.', anulada: 'Sale de todos los tableros; queda solo en el historial de cambios.' };
+  f.querySelectorAll('[name=por]').forEach((r) => r.onchange = () => { m.querySelector('#cajaCanc').hidden = f.por.value !== 'cancelada'; m.querySelector('#efecto').textContent = EFECTO[f.por.value]; });
+  m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ficha(m, p.id); };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const por = f.por.value, nota = f.nota.value.trim(), ahora = new Date().toISOString();
+    const { data: actual } = await sb.from('poliza').select('datos,estado,renovacion').eq('id', x.id).single();
+    const datos = { ...(actual?.datos ?? {}), quitada: { por, nota: nota || null, quien: yo.id, cuando: ahora, estado_antes: actual?.estado, renovacion_antes: actual?.renovacion } };
+    const cambio = { datos };
+    if (por === 'cancelada') Object.assign(cambio, { estado: 'cancelada', cancelada_el: f.fecha.value || hoy(), motivo_cancelacion: f.motivo.value, renovacion: 'no_renueva' });
+    if (por === 'no_renueva') cambio.renovacion = 'no_renueva';
+    if (por === 'trasladada') cambio.renovacion = 'trasladada';
+    if (por === 'cambio_asesor') { datos.cambio_asesor = hoy(); cambio.renovacion = 'no_renueva'; }
+    if (por === 'duplicada') datos.duplicado_de = 'marcada en el CRM';
+    if (por === 'anulada') datos.anulada = hoy();
+    if (!(await guardo(sb.from('poliza').update(cambio).eq('id', x.id), 'No se pudo quitar la póliza.'))) return;
+    await sb.from('evento').insert({ persona_id: p.id, canal: 'crm', texto: `Póliza ${x.ramo} N.º ${x.numero}: ${QUITAR[por]}${nota ? ' · ' + nota : ''}`, empleado_id: yo.id });
+    prodDatos = null; aviso('Póliza actualizada.'); ficha(m, p.id);
+  };
+}
+const CAMPO_TXT = { aseguradora: 'Aseguradora', ramo: 'Ramo', numero: 'Número', anexo: 'Anexo', tipo: 'Tipo', vigencia_desde: 'Desde', vigencia_hasta: 'Hasta', prima_neta: 'Prima neta', prima_total: 'Prima total', estado: 'Estado', renovacion: 'Renovación', renovada_por: 'Renovada por', asesor_id: 'Asesor', persona_id: 'Cliente', cancelada_el: 'Cancelada el', motivo_cancelacion: 'Motivo' };
+async function cambiosPoliza(m, p, x) {
+  const { data } = await sb.from('poliza_cambio').select('*').eq('poliza_id', x.id).order('creado', { ascending: false }).limit(100);
+  const val = (k, v) => v == null ? '—' : k === 'asesor_id' ? nombreDe(v) : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  const filas = (data ?? []).flatMap((c) => c.accion === 'crear' ? [[c, 'Creada en el CRM', '', '']] : Object.entries(c.cambios).map(([k, [a, b]]) => [c, CAMPO_TXT[k] ?? k, k === 'datos' ? 'detalle' : val(k, a), k === 'datos' ? 'actualizado' : val(k, b)]));
+  m.innerHTML = `<p><a href="#" id="volver">← ${esc(p.nombre)}</a></p><div class="card"><h2>Cambios de ${esc(x.ramo)} N.º ${esc(x.numero)}</h2>
+    ${filas.length ? `<div class="scroll"><table><tr><th>Cuándo</th><th>Quién</th><th>Campo</th><th>Antes</th><th>Después</th></tr>${filas.map(([c, k, a, b]) => `<tr><td>${fecha(c.creado)}</td><td>${esc(nombreDe(c.empleado_id))}</td><td>${esc(k)}</td><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table></div>` : '<p class="vacio">Sin cambios hechos desde el CRM.</p>'}
+    ${yo.rol === 'gerente' && (x.estado !== 'vigente' || x.duplicado || x.fuera_produccion || ['no_renueva', 'trasladada'].includes(x.renovacion)) ? `<button class="s" id="deshacer" style="margin-top:12px">Volver a dejarla vigente</button>` : ''}</div>`;
+  m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ficha(m, p.id); };
+  m.querySelector('#deshacer')?.addEventListener('click', async () => {
+    const { data: actual } = await sb.from('poliza').select('datos').eq('id', x.id).single();
+    const d = { ...(actual?.datos ?? {}) }, q = d.quitada ?? {};
+    for (const k of ['quitada', 'anulada', 'duplicado_de', 'cambio_asesor']) delete d[k];
+    if (!(await guardo(sb.from('poliza').update({ datos: d, estado: q.estado_antes ?? 'vigente', renovacion: q.renovacion_antes ?? 'pendiente', cancelada_el: null, motivo_cancelacion: null }).eq('id', x.id)))) return;
+    await sb.from('evento').insert({ persona_id: p.id, canal: 'crm', texto: `Póliza ${x.ramo} N.º ${x.numero}: se volvió a dejar vigente`, empleado_id: yo.id });
+    prodDatos = null; aviso('Póliza restaurada.'); ficha(m, p.id);
+  });
 }
 
 // ───────── Cotizar autos ─────────
