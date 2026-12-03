@@ -100,7 +100,7 @@ button.chip{border:0;cursor:pointer;font-family:var(--font);min-height:32px}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--hairline);vertical-align:top}
-th{font-size:13px;color:var(--ink-2);font-weight:600;background:var(--parchment);white-space:nowrap}th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}tr:first-child th{border-bottom:0}
+th{font-size:13px;color:var(--ink-2);font-weight:600;background:var(--parchment);white-space:nowrap;cursor:pointer;user-select:none}th:hover{color:var(--ink)}th[data-flecha]:not([data-flecha=""])::after{content:attr(data-flecha);font-size:11px}th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}tr:first-child th{border-bottom:0}
 tr:last-child td{border-bottom:0}tbody tr:hover td{background:#fafafb}
 td.f{white-space:nowrap}input[type=search]{min-width:230px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -294,6 +294,30 @@ async function inicio() {
 }
 const cerrarMenus = (salvo) => app.querySelectorAll('header .sub').forEach((s) => { if (s !== salvo) { s.hidden = true; s.parentElement.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', 'false'); } });
 document.addEventListener('click', () => cerrarMenus());
+// Ordenar cualquier tabla: clic en el título de una columna → de menor a mayor; otro clic → de mayor a menor.
+// Reconoce pesos ($1.234.567), porcentajes, números y fechas ("3 dic 2026", "2026-12-03"); lo vacío va al final.
+const MESES_ORD = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, sept: 9, oct: 10, nov: 11, dic: 12 };
+function valorOrden(td) {
+  const t = (td?.dataset.v ?? td?.textContent ?? '').trim().split('\n')[0].trim();
+  if (!t || t === '—' || t === '-') return null;
+  if (/^[-−+]?\s*\$?\s*[-−]?[\d.]+(,\d+)?\s*%?$/.test(t)) return Number(t.replace(/[$%\s]/g, '').replace(/−/g, '-').replace(/\./g, '').replace(',', '.'));
+  let f = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (f) return Date.UTC(+f[1], +f[2] - 1, +f[3]);
+  f = t.toLowerCase().match(/^(\d{1,2})\s+(?:de\s+)?([a-zé]{3,4})\.?(?:\s+(?:de\s+)?(\d{4}))?/);
+  if (f && MESES_ORD[f[2]]) return Date.UTC(f[3] ? +f[3] : new Date().getFullYear(), MESES_ORD[f[2]] - 1, +f[1]);
+  return t.toLocaleLowerCase('es');
+}
+document.addEventListener('click', (e) => {
+  const th = e.target.closest('th'); if (!th || e.target.closest('input,select,button,a,label')) return;
+  const fila = th.parentElement, tabla = th.closest('table'); if (!tabla || fila !== tabla.rows[0]) return;
+  const col = [...fila.children].indexOf(th), asc = th.getAttribute('aria-sort') !== 'ascending';
+  fila.querySelectorAll('th').forEach((x) => { x.removeAttribute('aria-sort'); x.dataset.flecha = ''; });
+  th.setAttribute('aria-sort', asc ? 'ascending' : 'descending'); th.dataset.flecha = asc ? ' ▲' : ' ▼';
+  const cuerpo = fila.parentElement, filas = [...tabla.rows].slice(1).filter((r) => r.parentElement === cuerpo && !r.querySelector('th'));
+  filas.sort((a, b) => { const x = valorOrden(a.children[col]), y = valorOrden(b.children[col]);
+    if (x === y) return 0; if (x == null) return 1; if (y == null) return -1;
+    const r = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'es', { numeric: true });
+    return asc ? r : -r; }).forEach((r) => cuerpo.appendChild(r));
+});
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenus(); });
 
 // Menú agrupado: un grupo con una sola opción visible queda como botón directo.
@@ -1547,6 +1571,7 @@ async function clientes(m, f) {
   quien('asesor_id', f.asesor); quien('operativo_id', f.operativo);
   if (f.segmento) c = c.eq('segmento', f.segmento);
   if (f.ramo) c = c.ilike('ramos', `%${f.ramo}%`);
+  if (f.estado === 'archivados') c = c.not('archivado', 'is', null); else c = c.is('archivado', null);
   if (f.estado === 'vigentes') c = c.eq('es_cliente', true); else if (f.estado === 'activos') c = c.gt('polizas_vigentes', 0);
   else if (f.estado === 'vencen') c = c.gte('proximo_vencimiento', hoy()).lte('proximo_vencimiento', masDias(60));
   c = { nombre: () => c.order('nombre'), prima: () => c.order('prima_vigente', { ascending: false }), vence: () => c.order('proximo_vencimiento', { nullsFirst: false }) }[f.orden]?.() ?? c.order('creado', { ascending: false });
@@ -1565,7 +1590,7 @@ async function clientes(m, f) {
       <div class="fila" style="margin-top:10px">
         ${sel('asesor', f.asesor, '<option value="">Asesor: todos</option>', opcionesEquipo)}
         ${sel('operativo', f.operativo, '<option value="">Operativo: todos</option>', opcionesOperativo)}
-        <select id="ramo"><option value="">Ramo: todos</option>${RAMOS.map((r) => `<option${f.ramo === r ? ' selected' : ''}>${r}</option>`).join('')}</select><select id="estado"><option value="vigentes">Todos los clientes</option><option value="activos"${f.estado === 'activos' ? ' selected' : ''}>Con seguros vigentes</option><option value="vencen"${f.estado === 'vencen' ? ' selected' : ''}>Vencen en 60 días</option></select>
+        <select id="ramo"><option value="">Ramo: todos</option>${RAMOS.map((r) => `<option${f.ramo === r ? ' selected' : ''}>${r}</option>`).join('')}</select><select id="estado"><option value="vigentes">Todos los clientes</option><option value="activos"${f.estado === 'activos' ? ' selected' : ''}>Con seguros vigentes</option><option value="vencen"${f.estado === 'vencen' ? ' selected' : ''}>Vencen en 60 días</option><option value="archivados"${f.estado === 'archivados' ? ' selected' : ''}>Archivados</option></select>
         <select id="orden"><option value="reciente">Más recientes</option><option value="nombre"${f.orden === 'nombre' ? ' selected' : ''}>Por nombre</option><option value="prima"${f.orden === 'prima' ? ' selected' : ''}>Mayor prima</option><option value="vence"${f.orden === 'vence' ? ' selected' : ''}>Próximo vencimiento</option></select>
       </div><p class="muted" style="margin:10px 0 0">${total.toLocaleString('es-CO')} clientes</p></div>
     <div class="card scroll">${data?.length ? `<table><tr><th>Cliente</th><th>Celular y correo</th><th>Seguros con Vera · vencen</th><th class="n">Prima</th><th>Asesor</th></tr>
@@ -1580,7 +1605,7 @@ async function clientes(m, f) {
     estado: m.querySelector('#estado').value, orden: m.querySelector('#orden').value, ramo: m.querySelector('#ramo').value, segmento: f.segmento ?? '', pagina });
   m.querySelector('#buscar').onsubmit = (e) => { e.preventDefault(); clientes(m, leer()); };
   sugerencias(m.querySelector('#q'), m.querySelector('#lista'), async (t) => {
-    const c = sb.from('cliente_resumen').select('id,nombre,cedula').eq('es_cliente', true).ilike('nombre', `%${t}%`).order('nombre').limit(8);
+    const c = sb.from('cliente_resumen').select('id,nombre,cedula').eq('es_cliente', true).is('archivado', null).ilike('nombre', `%${t}%`).order('nombre').limit(8);
     return ((await c).data ?? []).map((x) => ({ texto: x.nombre, detalle: x.cedula ?? '', abrir: () => ir('cliente/' + x.id) }));
   });
   m.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => clientes(m, { ...leer(), q: '', modo: b.dataset.modo }));
@@ -1749,7 +1774,8 @@ async function ficha(m, id) {
     <div class="card"><div class="perfil"><div class="avatar" aria-hidden="true">${esc(iniciales)}</div>
         <div style="flex:1;min-width:200px"><h1 style="margin:0">${esc(p.nombre)}</h1>${resumen?.segmento ? chipSegmento(resumen.segmento) : ""} ${chipSiniestro(casos.abiertos)}
           <p class="muted" style="margin:2px 0 0">${esc(p.tipo_doc || 'CC')} ${esc(p.cedula || '—')} · Asesor <b>${esc(nombreDe(p.asesor_id))}</b> · Operativo <b>${p.operativo_id ? esc(nombreDe(p.operativo_id)) : 'sin asignar'}</b></p></div>
-        <button class="s" id="editar">Editar datos</button></div>
+        <div class="fila" style="gap:6px"><button class="s" id="editar">Editar datos</button>${yo.rol !== 'junta' && !p.archivado ? '<button class="s" id="archivar">Archivar cliente</button>' : ''}</div></div>
+      ${p.archivado ? `<p class="aviso">Cliente archivado el ${fechaLarga(p.archivado.slice(0, 10))}${p.archivado_motivo ? ` · ${esc(p.archivado_motivo)}` : ''}. No aparece en Clientes ni en plan caída. ${yo.rol !== 'junta' ? '<button class="s" id="desarchivar">Restaurar cliente</button>' : ''}</p>` : ''}
       <div class="datos"><div class="dato"><small>Celular</small><b>${cel ? esc(cel) : '—'}</b>${p.telefono && p.telefono2 ? `<br><span class="muted">${esc(p.telefono2)}</span>` : ''}</div>
         <div class="dato"><small>Correo</small><b>${esc(p.email || '—')}</b>${p.email2 ? `<br><span class="muted">${esc(p.email2)}</span>` : ''}</div>
         <div class="dato"><small>Ciudad</small><b>${esc(p.ciudad || '—')}</b>${p.direccion ? `<br><span class="muted">${esc(p.direccion)}</span>` : ''}</div>
@@ -1773,6 +1799,12 @@ async function ficha(m, id) {
   m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ir('clientes'); };
   enlazarPdf(m); enlazar(m);
   m.querySelector('#editar').onclick = () => formCliente(m, p);
+  m.querySelector('#archivar')?.addEventListener('click', () => archivarCliente(m, p, vig));
+  m.querySelector('#desarchivar')?.addEventListener('click', async () => {
+    if (!(await guardo(sb.from('persona').update({ archivado: null, archivado_motivo: null, archivado_por: null, actualizado: new Date().toISOString() }).eq('id', p.id)))) return;
+    await sb.from('evento').insert({ persona_id: p.id, canal: 'crm', texto: 'Cliente restaurado (ya no está archivado)', empleado_id: yo.id });
+    aviso('Cliente restaurado.'); ficha(m, p.id);
+  });
   m.querySelector('#tareaCli').onclick = async () => {
     const t = await pedirTarea({ titulo: '', vence: hoy(), asignada_a: yo.id }, `Tarea para ${p.nombre}`);
     if (t && await guardo(sb.from('tarea').insert({ ...t, persona_id: id }), 'No se pudo crear la tarea.')) aviso(`Tarea para ${nombreDe(t.asignada_a)}.`, { accion: ['Ver tareas', () => ir('agenda')] });
@@ -1814,6 +1846,39 @@ async function ficha(m, id) {
     } else if (!(await guardo(sb.from('oportunidad').update({ etapa: 'perdido', actualizado: new Date().toISOString() }).eq('id', op.id)))) return;
     aviso('Oportunidad quitada.'); ficha(m, id);
   });
+}
+
+// ───────── Archivar cliente ─────────
+// Archivado: sale de Clientes, búsquedas y plan caída; ficha, pólizas e historial se conservan y se puede restaurar.
+// Con seguros vigentes, o se quitan en el mismo paso (con motivo) o no se archiva: un cliente archivado no debe seguir sumando como vigente.
+const MOTIVO_ARCHIVO = ['Ya no es cliente de Vera', 'Se fue con otro asesor', 'Falleció', 'Se fue del país', 'Cliente repetido', 'Otro'];
+function archivarCliente(m, p, vig) {
+  m.innerHTML = `<p><a href="#" id="volver">← ${esc(p.nombre)}</a></p><form class="card" id="f"><h2>Archivar a ${esc(p.nombre)}</h2>
+    <p class="muted">Deja de aparecer en Clientes, en las búsquedas y en plan caída. Su ficha, pólizas e historial se conservan y se puede restaurar.</p>
+    <label class="campo">Motivo<select name="motivo" required><option value="">Elige…</option>${MOTIVO_ARCHIVO.map((x) => `<option>${x}</option>`).join('')}</select></label>
+    ${vig.length ? `<div class="aviso" style="margin-top:10px">Tiene <b>${vig.length}</b> ${vig.length === 1 ? 'seguro vigente' : 'seguros vigentes'}: ${vig.map((x) => `${esc(x.ramo)} N.º ${esc(x.numero)}`).join(', ')}.
+      <label style="display:block;margin-top:8px"><input type="checkbox" name="quitar"> Quitarlos también como:</label>
+      <select name="por" style="margin-top:6px">${['no_renueva', 'cambio_asesor', 'cancelada', 'trasladada'].map((k) => `<option value="${k}">${QUITAR[k]}</option>`).join('')}</select></div>` : ''}
+    <label class="campo" style="margin-top:10px">Nota<textarea name="nota"></textarea></label>
+    <div class="fila" style="margin-top:12px"><button class="b">Archivar</button><span id="msg" class="muted"></span></div></form>`;
+  const f = m.querySelector('#f'), msg = m.querySelector('#msg');
+  m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ficha(m, p.id); };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (vig.length && !f.quitar.checked) return msg.textContent = 'Primero marca qué pasa con sus seguros vigentes, o quítalos uno por uno.';
+    const ahora = new Date().toISOString(), motivo = f.motivo.value + (f.nota.value.trim() ? ' · ' + f.nota.value.trim() : '');
+    for (const x of vig) {
+      const { data: actual } = await sb.from('poliza').select('datos,estado,renovacion').eq('id', x.id).single();
+      const datos = { ...(actual?.datos ?? {}), quitada: { por: f.por.value, nota: 'Al archivar el cliente: ' + motivo, quien: yo.id, cuando: ahora, estado_antes: actual?.estado, renovacion_antes: actual?.renovacion } };
+      const cambio = { datos, renovacion: f.por.value === 'trasladada' ? 'trasladada' : 'no_renueva' };
+      if (f.por.value === 'cancelada') Object.assign(cambio, { estado: 'cancelada', cancelada_el: hoy(), motivo_cancelacion: MOTIVO_ARCHIVO.indexOf(f.motivo.value) === 2 ? 'fallecimiento' : MOTIVO_ARCHIVO.indexOf(f.motivo.value) === 3 ? 'se_fue_del_pais' : 'solicitud_cliente' });
+      if (f.por.value === 'cambio_asesor') datos.cambio_asesor = hoy();
+      if (!(await guardo(sb.from('poliza').update(cambio).eq('id', x.id), `No se pudo quitar ${x.ramo} N.º ${x.numero}.`))) return;
+    }
+    if (!(await guardo(sb.from('persona').update({ archivado: ahora, archivado_motivo: motivo, archivado_por: yo.id, actualizado: ahora }).eq('id', p.id), 'No se pudo archivar el cliente.'))) return;
+    await sb.from('evento').insert({ persona_id: p.id, canal: 'crm', texto: `Cliente archivado: ${motivo}${vig.length ? ` (${vig.length} seguros quitados: ${QUITAR[f.por.value]})` : ''}`, empleado_id: yo.id });
+    prodDatos = null; aviso('Cliente archivado.'); ficha(m, p.id);
+  };
 }
 
 // ───────── Pólizas: crear, editar, modificar y quitar desde la ficha del cliente ─────────
