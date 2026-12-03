@@ -1972,10 +1972,33 @@ async function correos(m) {
     if (await guardo(sb.from('correo_paso').update({ activo, actualizado: new Date().toISOString() }).eq('id', b.dataset.paso))) { aviso(activo ? 'Correo activado' : 'Correo pausado'); correos(m); }
   });
 }
+// Salud de las pólizas (plan de mejora, etapa 1): indicadores de hoy contra ayer, controles de coherencia y casos de prueba.
+const SALUD = { completas_pct: ['Pólizas completas', '%', 1], validadas_2o3_pct: ['Validadas con 2 o 3 fuentes', '%', 1], coherencia_total: ['Pólizas con problemas de coherencia', '', -1],
+  decisiones_pendientes: ['Decisiones pendientes', '', -1], correo_a_crm_horas_p50: ['Correo → CRM, la mitad', ' h', -1], correo_a_crm_horas_p90: ['Correo → CRM, 9 de cada 10', ' h', -1],
+  cola_correo: ['PDF del correo en cola', '', -1] };
+const CONTROL = { vencida_sin_renovar: 'Vigentes vencidas hace más de 60 días', 'carátula_sin_vera': 'Vigentes cuya carátula no menciona a Vera', numero_con_dos_ramos: 'Mismo número con dos ramos',
+  sin_cliente: 'Vigentes sin cliente', vigente_sin_prima: 'Vigentes sin prima', cliente_sin_documento: 'Cliente sin documento', cliente_sin_nombre: 'Cliente sin nombre' };
+async function saludPolizas(caja) {
+  const [{ data: dias }, { data: casos }, { data: corr }] = await Promise.all([
+    sb.from('salud_diaria').select('dia,indicador,valor').gte('dia', new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)).order('dia', { ascending: false }),
+    sb.from('caso_prueba_resultado').select('descripcion,pasa').order('id'),
+    sb.from('proceso_corrida').select('proceso,inicio,ok,error').order('inicio', { ascending: false }).limit(6)]);
+  const fechas = [...new Set((dias ?? []).map((d) => d.dia))], hoy = {}, ayer = {};
+  (dias ?? []).forEach((d) => { if (d.dia === fechas[0]) hoy[d.indicador] = Number(d.valor); else if (d.dia === fechas[1]) ayer[d.indicador] = Number(d.valor); });
+  const fila = ([k, [nom, u, mejor]]) => { const v = hoy[k], a = ayer[k], d = v != null && a != null ? v - a : null;
+    return `<tr><td>${nom}</td><td class="n">${v == null ? '—' : v.toLocaleString('es-CO') + u}</td><td class="n ${d == null || d === 0 ? '' : (d * mejor > 0 ? 'up' : 'down')}">${d == null || d === 0 ? '' : (d > 0 ? '+' : '') + d.toLocaleString('es-CO')}</td></tr>`; };
+  const ctrl = Object.entries(CONTROL).map(([k, nom]) => `<tr><td>${nom}</td><td class="n">${(hoy['coherencia_' + k] ?? 0).toLocaleString('es-CO')}</td></tr>`).join('');
+  const malos = (casos ?? []).filter((c) => !c.pasa);
+  caja.innerHTML = `<h2>Salud de las pólizas</h2><p class="muted">Se mide cada hora. Si algo empeora o falla, llega un correo de alerta.</p><div class="grid2">
+    <table><tr><th>Indicador</th><th class="n">Hoy</th><th class="n">vs. ayer</th></tr>${Object.entries(SALUD).map(fila).join('')}</table>
+    <table><tr><th>Control de coherencia</th><th class="n">Pólizas</th></tr>${ctrl}</table></div>
+    <p style="margin-top:12px"><b>Casos de prueba:</b> ${(casos ?? []).length - malos.length} de ${(casos ?? []).length} se cumplen.${malos.map((c) => `<br><span class="down">✗ ${esc(c.descripcion)}</span>`).join('')}</p>
+    <p class="muted">Últimas corridas: ${(corr ?? []).map((c) => `${esc(c.proceso)} ${new Date(c.inicio).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })} ${c.ok === false ? '<span class="down">falló</span>' : c.ok ? 'ok' : 'en curso'}`).join(' · ') || 'sin registro aún'}</p>`;
+}
 async function ajustes(m) {
   const [{ data: tar }, { data: pls }, { data: wzUrl }, { data: carKey }] = await Promise.all([sb.from('comision_tarifa').select('*').order('aseguradora'), sb.from('plantilla').select('*').order('canal').order('nombre'), sb.rpc('woztell_webhook'), sb.rpc('clave_caratulas')]);
   equipo = (await sb.from('empleado').select('*').order('nombre')).data ?? [];
-  m.innerHTML = `<div class="grid2"><div class="card scroll"><h2>Empleados</h2><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Código</th><th></th></tr>
+  m.innerHTML = `<div class="card" id="salud"><h2>Salud de las pólizas</h2><div class="cargando"><i></i></div></div><div class="grid2"><div class="card scroll"><h2>Empleados</h2><table><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Código</th><th></th></tr>
       ${equipo.map((e) => `<tr><td>${esc(e.nombre)}</td><td>${esc(e.email)}</td><td>${{ gerente: 'Acceso total', comercial: 'Socio sin usuario', junta: 'Junta (solo ver)' }[e.rol] ?? 'Limitado'}</td>
         <td><input data-cod="${e.id}" value="${esc(e.codigo ?? '')}" placeholder="Código" maxlength="6" style="width:80px;padding:4px 8px;text-transform:uppercase" title="Iniciales en la base de la compañía (FRV, LAC, DAG…)"></td><td><button class="s" data-e="${e.id}" data-a="${e.activo}">${e.activo ? 'Desactivar' : 'Activar'}</button></td></tr>`).join('')}</table>
       <form class="fila" id="fe" style="margin-top:12px"><input name="nombre" required placeholder="Nombre"><input name="email" type="email" required placeholder="correo@veraseguros.com">
@@ -2043,6 +2066,7 @@ async function ajustes(m) {
     fp.variables.value = (x.variables ?? []).join(', ');
     modo(); fp.scrollIntoView({ behavior: 'smooth' });
   });
+  saludPolizas(m.querySelector('#salud')).catch(() => { m.querySelector('#salud').innerHTML = '<h2>Salud de las pólizas</h2><p class="muted">No se pudo cargar.</p>'; });
   m.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => { if (await guardo(sb.from('plantilla').update({ activa: b.dataset.a !== 'true' }).eq('id', b.dataset.act))) ajustes(m); });
   fp.onsubmit = async (e) => {
     e.preventDefault();
