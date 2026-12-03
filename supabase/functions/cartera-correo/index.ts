@@ -34,7 +34,7 @@ function informe(t: string) {
 
 Deno.serve(async (req) => {
   const { data: k } = await db.from("config_interna").select("v").eq("k", "tareas_token").single();
-  if (!k || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
+  if (!k?.v || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
   const body = await req.json().catch(() => ({}));
   const { data: c } = await db.from("config_interna").select("v").eq("k", "pdf_clave").single();
   const claves = [c?.v ?? "", "9010398920", "39892"].filter(Boolean);

@@ -195,7 +195,8 @@ async function expedir(b: any) {
 }
 
 // Paso del asesor: con el comprobante del pago, se envía la expedición a SURA (una sola vez).
-async function pagado(b: any) {
+async function pagado(b: any, emp: unknown) {
+  if (!emp) return { status: 401, body: { ok: false, error: "sesion" } }; // solo empleados activos con sesión del CRM
   const { data: c } = await db.from("sura_cotizacion").select("id,estado,datos,expedicion").eq("id", txt(b.id, 40)).maybeSingle();
   const e = c?.expedicion;
   if (!e?.clave || e.clave !== txt(b.clave, 40)) return { status: 403, body: { ok: false } };
@@ -285,7 +286,7 @@ Deno.serve(async (req) => {
   const b = await req.json().catch(() => ({}));
   try {
     const r = b.accion === "cotizar" ? await cotizar(b, req.headers.get("x-forwarded-for")?.split(",")[0] ?? "", await empleado(req))
-      : b.accion === "expedir" ? await expedir(b) : b.accion === "estado" ? await estado(b) : b.accion === "pagado" ? await pagado(b) : { status: 400, body: { ok: false } };
+      : b.accion === "expedir" ? await expedir(b) : b.accion === "estado" ? await estado(b) : b.accion === "pagado" ? await pagado(b, await empleado(req)) : { status: 400, body: { ok: false } };
     return new Response(JSON.stringify(r.body), { status: r.status, headers: cors });
   } catch (e) {
     console.error(e);

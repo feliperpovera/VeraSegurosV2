@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
     return pagina("Listo, no te enviaremos más correos.");
   }
   const { data: k } = await db.from("config_interna").select("v").eq("k", "tareas_token").single();
-  if (!k || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
+  if (!k?.v || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
   const modo = url.searchParams.get("modo") ?? "";
   const { data: filas, error } = await db.from("correo_caida").select("id,persona_id,email,nombre,seguro,varios,token").is("omitir", null).is("enviado", null).is("baja", null).order("creado").order("id");
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });

@@ -45,12 +45,16 @@ p.nota{font-size:13px;color:var(--ink-2);margin-top:12px}
   var k = location.hash.slice(1).split('.'), id = k[0], clave = k[1];
   var peso = function(n){ return '$' + Math.round(n || 0).toLocaleString('es-CO'); };
   var esc = function(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]; }); };
-  function post(b){ return fetch(API, { method:'POST', headers:{ 'content-type':'application/json' }, body: JSON.stringify(Object.assign({ accion:'pagado', id:id, clave:clave }, b)) }).then(function(r){ return r.json(); }).catch(function(){ return { ok:false }; }); }
+  // Expedir exige sesión del CRM (mismo sitio): se usa la sesión guardada por el CRM en este navegador.
+  var sesion = (function(){ try { return JSON.parse(localStorage.getItem('sb-cwfvqusyvfdohjmgefli-auth-token') || 'null'); } catch (e) { return null; } })();
+  var cab = { 'content-type':'application/json' }; if (sesion && sesion.access_token) cab.authorization = 'Bearer ' + sesion.access_token;
+  var SIN_SESION = 'Para registrar el pago inicia sesión en el CRM (veraseguros.com/crm) en este mismo navegador y vuelve a abrir el enlace del correo.';
+  function post(b){ return fetch(API, { method:'POST', headers:cab, body: JSON.stringify(Object.assign({ accion:'pagado', id:id, clave:clave }, b)) }).then(function(r){ return r.json(); }).catch(function(){ return { ok:false }; }); }
   function msg(t, mal){ $('r').innerHTML = t; $('r').className = 'msg' + (mal ? ' mal' : ''); $('r').hidden = false; }
   if (!id || !clave) { $('cargando').hidden = true; return msg('Enlace incompleto. Ábrelo desde el correo.', true); }
   post({ ver:true }).then(function(r){
     $('cargando').hidden = true;
-    if (!r.ok) return msg('Enlace no válido o vencido.', true);
+    if (!r.ok) return msg(r.error === 'sesion' ? SIN_SESION : 'Enlace no válido o vencido.', true);
     var p = r.pago || {};
     $('info').innerHTML = '<dt>Cliente</dt><dd>' + esc(r.cliente) + '</dd><dt>Placa</dt><dd>' + esc(r.placa) + '</dd><dt>Plan</dt><dd>' + esc(r.plan) + '</dd><dt>Cobrar</dt><dd>' +
       (p.cuotas > 1 ? p.cuotas + ' cuotas de ' + peso(p.cuota) + ' (total ' + peso(p.primaTotal) + ')' : peso(p.primaTotal)) + '</dd><dt>Estado</dt><dd>' + esc(r.estado) + '</dd>';
@@ -67,6 +71,7 @@ p.nota{font-size:13px;color:var(--ink-2);margin-top:12px}
     post({ medio:$('medio').value, referencia:$('ref').value.trim(), asesor:$('asesor').value.trim() }).then(function(r){
       $('b').disabled = false; $('b').textContent = 'Pago confirmado: expedir en SURA';
       if (r.ok) { $('f').hidden = true; return msg('<b>Listo.</b> SURA recibió la solicitud de expedición. Avísale a SURA del recaudo para la legalización.'); }
+      if (r.error === 'sesion') return msg(SIN_SESION, true);
       msg('SURA no aceptó la expedición: ' + esc(r.motivo || 'error') + '. Revisa con SURA y vuelve a intentar.', true);
     });
   };

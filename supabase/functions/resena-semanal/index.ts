@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     return pagina("Listo, no te enviaremos más correos.");
   }
   const { data: k } = await db.from("config_interna").select("v").eq("k", "tareas_token").single();
-  if (!k || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
+  if (!k?.v || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
   const modo = url.searchParams.get("modo") ?? "";
   const { data: cs, error } = await db.rpc("resena_candidatos", { p_dias: 7 });
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });

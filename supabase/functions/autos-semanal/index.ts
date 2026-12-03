@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     return pagina("Listo, no te enviaremos más correos de seguimiento.");
   }
   const { data: k } = await db.from("config_interna").select("v").eq("k", "tareas_token").single();
-  if (!k || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
+  if (!k?.v || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
   const modo = url.searchParams.get("modo") ?? "";
   const { data: paso } = await db.from("correo_paso").select("activo").eq("id", "autos_16d").maybeSingle();
   if (modo === "enviar" && paso?.activo === false) return Response.json({ apagado: true });

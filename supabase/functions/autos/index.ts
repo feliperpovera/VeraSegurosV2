@@ -54,6 +54,13 @@ async function empleado(req: Request) {
   const { data: e } = await db.from("empleado").select("email").eq("email", email).eq("activo", true).maybeSingle();
   return e?.email ?? null;
 }
+// Firma del callback de Agentemotor: HMAC-SHA256(tareas_token, id.token). El navegador solo conoce el token, no la firma.
+async function firma(id: string, t: string) {
+  const { data: k } = await db.from("config_interna").select("v").eq("k", "tareas_token").single();
+  if (!k?.v) return "";
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(k.v), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${t}`))), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, "0")).join("");
 
 // Nivel por coberturas (códigos iguales en todas las aseguradoras de Agentemotor):
@@ -117,9 +124,11 @@ function tablaCsv(c: any, ofertas: any[]) {
   return "\uFEFF" + [[`Condiciones de todas las ofertas · ${d.nombre ?? ""} ${d.apellido ?? ""} · ${d.placa || "0 km"} · Vera Seguros`], ...filas].map((f) => f.map(celda).join(";")).join("\r\n");
 }
 async function callback(req: Request, cb: string) {
-  const [id, t] = cb.split(".");
-  const { data: c } = await db.from("auto_cotizacion").select("id,token").eq("id", id).maybeSingle();
-  if (!c || c.token !== t) return new Response("no", { status: 403 });
+  const [id, f] = cb.split(".");
+  const { data: c } = await db.from("auto_cotizacion").select("id,token,creado").eq("id", id).maybeSingle();
+  // Antes del 2026-12-03 el callback llevaba el token del cliente: se acepta solo para esas cotizaciones en vuelo.
+  const ok = !!c && !!f && (f === await firma(c.id, c.token) || (c.token === f && c.creado < "2026-12-03"));
+  if (!ok) return new Response("no", { status: 403 });
   const b = await req.json().catch(() => null);
   if (b?.event_name === "policy_list") {
     // La guía muestra data como lista, pero puede llegar como texto JSON o envuelta en { policy_list: [...] }.
@@ -146,7 +155,7 @@ async function callback(req: Request, cb: string) {
 
 // Sala del WebSocket de Agentemotor (wss://www.agm-dev.com/websocket/) para avisar al cotizador apenas llega cada oferta.
 const canal = (id: string) => `vera-${id}@${TENANT}`;
-function cuerpo(id: string, t: string, d: any) {
+function cuerpo(id: string, f: string, d: any) {
   const vehicle: any = d.ceroKm || !d.placa
     ? { plate: "", model: d.modelo, codification: { code: d.fasecolda }, vehicle_risk: { in_agency: d.ceroKm } }
     : d.fasecolda && d.modelo ? { plate: d.placa, model: d.modelo, force: "code", codification: { code: d.fasecolda } } // placa sin datos en Agentemotor
@@ -164,7 +173,7 @@ function cuerpo(id: string, t: string, d: any) {
     { party_rol: "Conductor", party_type: "person", person: persona(e.rep) }] : [{ party_rol: "Asegurado", party_type: "person", person: persona(d) }];
   return { name: "event-create-quote",
     tenant_data: { name: TENANT, campaign: { campaign: txt(utm.campaign) || "web", medium: txt(utm.medium) || "cotizador", source: txt(utm.source) || "veraseguros.com" } },
-    callback: { url_callback: `${SUPA}/functions/v1/autos?cb=${id}.${t}`, callback_param: id, channel_name: canal(id) }, // canal: avisa al navegador en vivo
+    callback: { url_callback: `${SUPA}/functions/v1/autos?cb=${id}.${f}`, callback_param: id, channel_name: canal(id) }, // canal: avisa al navegador en vivo
     data: { business_line: "vehiculos", insurable_objects: [{ type: "vehicle", vehicle }],
       parties,
       ubication: { place: { city_code: d.ciudad, country_code: "170" } } } };
@@ -309,7 +318,7 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   if (error) return { status: 500, body: { ok: false } };
 
   if (ren) await db.from("auto_oferta").insert({ cotizacion_id: c.id, evento: "oferta", data: ofertaRenovacion(ren) });
-  const r = await agm("/app/co/customers/quotation", { method: "POST", body: JSON.stringify(cuerpo(c.id, t, datos)) });
+  const r = await agm("/app/co/customers/quotation", { method: "POST", body: JSON.stringify(cuerpo(c.id, await firma(c.id, t), datos)) });
   const ok = r.status === 200;
   await db.from("auto_cotizacion").update({ estado: ok ? "aceptada" : "rechazada", opp_id: r.body?.opp_id ? String(r.body.opp_id) : null, respuesta: r.body,
     pdf_url: r.body?.url_pdf_comparativo ?? null }).eq("id", c.id);
@@ -657,13 +666,13 @@ Deno.serve(async (req) => {
   if (cb && req.method === "POST") return callback(req, cb);
   if (url.searchParams.has("tareas") && req.method === "POST") {
     const { data: k } = await db.from("config_interna").select("v").eq("k", "tareas_token").single();
-    if (!k || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
+    if (!k?.v || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
     return new Response(JSON.stringify(await tareas()), { headers: { "content-type": "application/json" } });
   }
   // El bot de Woztell avisa al equipo cuando alguien termina el cotizador de WhatsApp (llave en config_interna bot_key).
   if (url.searchParams.get("alerta") === "wa" && req.method === "POST") {
     const { data: k } = await db.from("config_interna").select("v").eq("k", "bot_key").single();
-    if (!k || req.headers.get("x-bot") !== k.v) return new Response("no", { status: 403 });
+    if (!k?.v || req.headers.get("x-bot") !== k.v) return new Response("no", { status: 403 });
     const d = await req.json().catch(() => ({}));
     if (d.area === "ED") return new Response(JSON.stringify({ ok: await correo(EQUIPO, `Salud ED (WhatsApp): ${txt(d.evento, 40)} · ${txt(d.nombre, 60) || "sin nombre"}`, htmlLeadEd(d)) }), { headers: { "content-type": "application/json" } });
     console.log(`alerta wa parcial=${!!d.parcial} cel=${!!d.cel} wa=${!!d.wa} campos=${Object.keys(d).join(",")}`);
@@ -680,7 +689,7 @@ Deno.serve(async (req) => {
     if (!c || c.token !== t) return new Response("Enlace no válido", { status: 403 });
     if (url.searchParams.has("pdf")) {
       const { data: o } = await db.from("auto_oferta").select("data").eq("cotizacion_id", c.id).eq("evento", "oferta").eq("data->>id", txt(url.searchParams.get("o"), 20)).limit(1).maybeSingle();
-      let destino = o?.data?.pdf ?? "";
+      let destino = /^https:\/\/agm-storage-pro\.s3\.[\w-]+\.amazonaws\.com\//.test(o?.data?.pdf ?? "") ? o.data.pdf : ""; // solo S3 de Agentemotor
       if (o?.data?.pdf_vera) destino = (await db.storage.from("cotizaciones-pdf").createSignedUrl(o.data.pdf_vera, 600)).data?.signedUrl ?? destino;
       return destino ? Response.redirect(destino, 302) : new Response("Esta aseguradora no envió PDF", { status: 404 });
     }
@@ -721,9 +730,15 @@ Deno.serve(async (req) => {
       case "marcas": return res((await agm("/seguros/co/vehicles/consultar/lista-marcas")).body ?? []);
       case "referencias": return res((await agm(`/seguros/co/vehicles/consultar/lista-ref-abr?marca=${encodeURIComponent(txt(b.marca))}&modelo=${Number(b.modelo) || 0}`)).body ?? []);
       case "vehiculos": return res((await versiones(b.marca, b.modelo, b.ref, !!b.ceroKm)).slice(0, 40));
-      case "sms": { // ponytail: Twilio limita reenvíos por número (5 cada 10 min); límite por IP si hay abuso
+      case "sms": { // Twilio limita por número; aquí 5 por IP cada hora y 300 al día en total (tabla auto_sms)
         const tel = txt(b.telefono, 10).replace(/\D/g, "");
         if (!/^3\d{9}$/.test(tel)) return res({ ok: false, error: "telefono" }, 400);
+        const ip_hash = await sha((req.headers.get("x-forwarded-for")?.split(",")[0] ?? "") + new Date().toISOString().slice(0, 10));
+        const [{ count: mias }, { count: total }] = await Promise.all([
+          db.from("auto_sms").select("id", { count: "exact", head: true }).eq("ip_hash", ip_hash).gte("creado", new Date(Date.now() - 3_600_000).toISOString()),
+          db.from("auto_sms").select("id", { count: "exact", head: true }).gte("creado", new Date(Date.now() - 86_400_000).toISOString())]);
+        if ((mias ?? 0) >= 5 || (total ?? 0) >= 300) return res({ ok: false, error: "limite" }, 429);
+        await db.from("auto_sms").insert({ ip_hash });
         return res({ ok: !!(await verify("Verifications", { To: "+57" + tel, Channel: "sms", Locale: "es" })) });
       }
       case "auth": { await token(); return res({ ok: tok !== "" }); } // diagnóstico sin costo

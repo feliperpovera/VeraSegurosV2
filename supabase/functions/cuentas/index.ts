@@ -44,8 +44,8 @@ Deno.serve(async (req) => {
 
   const id = await idPorCorreo(email);
   const { data, error } = id
-    ? await db.auth.admin.updateUserById(id, { password: clave, email_confirm: true, user_metadata: { clave_creada: true } })
-    : await db.auth.admin.createUser({ email, password: clave, email_confirm: true, user_metadata: { clave_creada: true } });
+    ? await db.auth.admin.updateUserById(id, { password: clave, email_confirm: true, user_metadata: { clave_creada: true, clave_propia: false } })
+    : await db.auth.admin.createUser({ email, password: clave, email_confirm: true, user_metadata: { clave_creada: true, clave_propia: false } });
   if (error || !data.user) { console.error(`cuentas ${email}: ${error?.message}`); return res({ ok: false, error: "No se pudo guardar" }); }
   if (lectorId) await db.from("lector").update({ user_id: data.user.id }).eq("id", lectorId);
   return res({ ok: true });

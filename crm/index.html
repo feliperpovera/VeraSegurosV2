@@ -192,8 +192,6 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   #hoyKpis{display:none}.kpiline{display:block}.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:13px 14px}.kpi strong{font-size:21px;overflow-wrap:anywhere}
   .lt .acc{padding:12px 16px;flex-wrap:wrap}.acc>.fila{width:100%;padding-left:48px;flex-wrap:wrap}.acc>.fila:empty{display:none}.acc>.fila>select{flex:1;min-width:0}.grid2,.grid3,.cols.tres,.zonas{grid-template-columns:minmax(0,1fr)}input[type=search]{width:100%}.barras{gap:3px}.mesbar span{display:none}#filtro{width:100%}.nueva-tarea>*{flex:1 1 130px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</content>
-</invoke>
 </style>
 </head>
 <body>
@@ -271,6 +269,8 @@ async function inicio() {
     return;
   }
   yo = data;
+  // Primera entrada (o tras un cambio de gerencia): cada quien crea su propia contraseña. La junta es compartida y no la cambia.
+  if (yo.rol !== 'junta' && session.user.user_metadata?.clave_propia !== true) return pantallaClave(false);
   equipo = (await sb.from('empleado').select('*').order('nombre')).data ?? [];
   // Acceso total (gerente) ve todo; limitado (asesor) solo su trabajo diario.
   document.body.classList.toggle('solo-lectura', yo.rol === 'junta');
@@ -377,7 +377,7 @@ function pantallaClave(desdeCrm = false) {
     const c1 = document.getElementById('c1').value, msg = (t) => document.getElementById('msg').textContent = t;
     if (c1 !== document.getElementById('c2').value) return msg('Las contraseñas no coinciden.');
     if (c1.length < 10 || !/[A-Za-z]/.test(c1) || !/\d/.test(c1)) return msg('Usa mínimo 10 caracteres, con letras y números.');
-    const { error } = await sb.auth.updateUser({ password: c1, data: { clave_creada: true } });
+    const { error } = await sb.auth.updateUser({ password: c1, data: { clave_creada: true, clave_propia: true } });
     if (error) return msg(/different|same/i.test(error.message) ? 'Usa una contraseña distinta a la anterior.' : 'No se pudo guardar. Intenta de nuevo.');
     inicio();
   };
@@ -620,7 +620,7 @@ async function cancelaciones(m, f) {
     <td>${x.persona_id ? `<a href="#" data-p="${x.persona_id}"><b>${esc(nombreCl(x))}</b></a>` : `<b>${esc(nombreCl(x))}</b>`}</td>
     <td>${esc(x.ramo ?? '—')} ${esc(x.aseguradora ?? '')}${x.numero ? `<br><span class="muted">N.º ${esc(x.numero)}</span>` : x.producto ? `<br><span class="muted">${esc(x.producto)}</span>` : ''}</td>
     <td class="n">${x.prima_neta ? cop(x.prima_neta) : '—'}</td><td>${esc(x.tipo_perdida)}<br><span class="muted" title="${esc(x.evidencia ?? '')}">${FUENTE_CANC[x.fuente] ?? ''}</span></td>
-    <td><select data-mot="${x.id}" data-fuente="${x.fuente}" style="padding:4px 8px"><option value="">Sin motivo</option>${Object.entries(MOTIVO_CANC).map(([k, t]) => `<option value="${k}"${x.motivo_cancelacion === k ? ' selected' : ''}>${t}</option>`).join('')}</select></td><td>${esc(nombreDe(x.asesor_id))}</td></tr>`;
+    <td><select data-mot="${x.id}" data-fuente="${esc(x.fuente)}" style="padding:4px 8px"><option value="">Sin motivo</option>${Object.entries(MOTIVO_CANC).map(([k, t]) => `<option value="${k}"${x.motivo_cancelacion === k ? ' selected' : ''}>${t}</option>`).join('')}</select></td><td>${esc(nombreDe(x.asesor_id))}</td></tr>`;
   const cab = '<tr><th>Fecha</th><th>Cliente</th><th>Póliza</th><th class="n">Prima</th><th>Tipo · fuente</th><th>Motivo</th><th>Asesor</th></tr>';
   const ramosPlan = [...new Set(plan.map((x) => x.ramo).filter(Boolean))].sort();
   const planVer = plan.filter((x) => (!f.pRamo || x.ramo === f.pRamo) && (!f.pAsesor || x.asesor_id === f.pAsesor)).sort((a, b) => b.puntaje - a.puntaje);
@@ -628,7 +628,7 @@ async function cancelaciones(m, f) {
   const filaPlan = (x) => { const wa = celularWa(x.telefono);
     return `<tr><td class="n"><span class="chip ${x.puntaje >= 60 ? 'alerta' : x.puntaje >= 40 ? 'curso' : ''}">${x.puntaje}</span></td>
       <td><a href="#" data-p="${x.persona_id}"><b>${esc(x.cliente)}</b></a>${x.segmento ? `<br>${chipSegmento(x.segmento)}` : ''}</td>
-      <td>${esc(x.ramo)} ${esc(x.aseguradora ?? '')}<br><span class="muted">${x.fecha ? `${x.tipo_perdida} · ${fechaLarga(x.fecha)}` : x.tipo_perdida}</span></td>
+      <td>${esc(x.ramo)} ${esc(x.aseguradora ?? '')}<br><span class="muted">${x.fecha ? `${esc(x.tipo_perdida)} · ${fechaLarga(x.fecha)}` : esc(x.tipo_perdida)}</span></td>
       <td class="n">${x.valor ? cop(x.valor) : '—'}${x.valor && x.valor_estimado ? '<br><span class="muted">estimado</span>' : ''}</td>
       <td>${esc(x.accion)}</td>
       <td>${wa ? `<a class="s" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a> ` : ''}${x.en_gestion ? `<span class="chip ok">En gestión</span>` : yo.rol !== 'junta' ? `<button class="s" data-gest="${x.id}">Gestionar</button>` : ''}</td></tr>`; };
@@ -1765,7 +1765,7 @@ async function ficha(m, id) {
         ${faltan.length ? `<p class="muted">No tiene ${faltan.join(', ')}.</p><select id="nuevaOp" style="padding:4px 8px"><option value="">+ Abrir oportunidad…</option>${faltan.map((r) => `<option>${r}</option>`).join('')}</select>` : ''}
         ${ops?.length ? `<ul class="lt">${ops.map((o) => `<li>${esc(o.producto)} · <select data-op="${o.id}" style="padding:4px 8px">${ETAPAS.map((e) => `<option value="${e}"${e === o.etapa ? ' selected' : ''}>${ETAPA_TXT[e]}</option>`).join('')}</select> <span class="muted">${esc(o.origen)} · ${fecha(o.creado)}</span></li>`).join('')}</ul>` : ''}</div>
       <div class="card"><h2>Historial</h2><form class="fila" id="nota"><input name="t" required placeholder="Nota o resultado de llamada" style="flex:1"><button class="b">Guardar</button></form>
-        <ul class="lt">${(ev ?? []).map((e) => `<li><span class="muted">${fecha(e.creado)} · ${esc(e.canal)}${e.empleado_id ? ' · ' + esc(nombreDe(e.empleado_id)) : ''}</span><br>${esc(e.texto)}${e.enlace ? ` · <a href="${esc(e.enlace)}" target="_blank" rel="noopener">abrir</a>` : ''}</li>`).join('') || '<li class="vacio">Sin historial.</li>'}</ul></div></div>`;
+        <ul class="lt">${(ev ?? []).map((e) => `<li><span class="muted">${fecha(e.creado)} · ${esc(e.canal)}${e.empleado_id ? ' · ' + esc(nombreDe(e.empleado_id)) : ''}</span><br>${esc(e.texto)}${e.enlace ? (/^https:\/\//i.test(e.enlace) ? ` · <a href="${esc(e.enlace)}" target="_blank" rel="noopener">abrir</a>` : ` · ${esc(e.enlace)}`) : ''}</li>`).join('') || '<li class="vacio">Sin historial.</li>'}</ul></div></div>`;
   m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ir('clientes'); };
   enlazarPdf(m); enlazar(m);
   m.querySelector('#editar').onclick = () => formCliente(m, p);
@@ -1992,7 +1992,7 @@ async function ajustes(m) {
         <button class="b">Guardar contraseña</button><span id="msgJunta" class="muted"></span></form></div>
     <div class="card"><h2>Carátulas desde Outlook</h2><p class="muted">Conecta el buzón de Outlook para que Claude lea solas las carátulas (y luego los estados de cartera) que llegan por correo.</p>
       <ol class="muted" style="padding-left:18px"><li>Entra a <a href="https://portal.azure.com/#cloudshell/" target="_blank" rel="noopener">Azure Cloud Shell</a> con la cuenta de Vera (elige Bash).</li>
-        <li>Pega este comando y presiona Enter: <code>bash &lt;(curl -s https://raw.githubusercontent.com/feliperpovera/VeraSegurosV2/main/supabase/azure-caratulas.sh)</code></li>
+        <li>Pega este comando y presiona Enter: <code>bash &lt;(curl -s https://raw.githubusercontent.com/feliperpovera/VeraSegurosV2/319b06e8a91d9f96fa3b08472dff812ea80a37af/supabase/azure-caratulas.sh)</code></li>
         <li>Cuando pida la clave, pega esta (es privada):</li></ol>
       <div class="fila"><input id="carKey" type="password" readonly value="${esc(carKey ?? '')}" style="flex:1;min-width:260px"><button class="s" id="carCopiar" type="button">Copiar clave</button></div>
       <p class="muted">Usa la conexión de Outlook de info@ que ya existe en Azure. Al terminar, envía un PDF de prueba a info@: en unos 3 minutos aparece en Producción o en Por revisar.</p></div>
