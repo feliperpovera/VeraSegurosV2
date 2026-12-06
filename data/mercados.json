@@ -157,44 +157,148 @@
   }
  ],
  "monedas": {
-  "fecha": "2026-12-04",
+  "fecha": "2026-12-05",
   "cop": {
-   "usd": 3536.6222983,
-   "eur": 3823.2020702412465,
-   "gbp": 4584.515387202894,
-   "cny": 530.9777235980862,
-   "jpy": 21.981202054450158,
-   "mxn": 179.35542040584875,
-   "brl": 624.8078876348593,
-   "ars": 2.1860035108540545,
-   "clp": 3.4342148599760582,
-   "pen": 1017.6150155673168,
-   "ves": 3.815290668817111,
-   "cad": 2477.7701632057388,
-   "aud": 2340.737249816669,
-   "chf": 4145.911506296069,
-   "uyu": 86.66319948503595,
-   "bob": 295.23136461910747,
-   "dop": 57.57368815722944,
-   "crc": 7.986210273818391,
-   "gtq": 462.08246949394305,
-   "pab": 3536.6222983,
-   "krw": 2.6886368803406167,
-   "inr": 38.006259661351585,
-   "rub": 42.702864450144304,
-   "try": 69.37999234424096,
-   "aed": 963.0013065486726,
-   "sek": 341.23968801773026,
-   "nok": 358.36236765761254,
-   "dkk": 511.6013478925253,
-   "hkd": 451.4327330128514,
-   "sgd": 2731.430635275199,
-   "nzd": 1904.6686131511083,
-   "zar": 203.38290124355555,
-   "ils": 1086.6100008009266
+   "usd": 3507.61020582,
+   "eur": 3797.7966172142133,
+   "gbp": 4557.514823632446,
+   "cny": 526.2949397955587,
+   "jpy": 21.823012982881597,
+   "mxn": 177.4272703851776,
+   "brl": 615.1457783081605,
+   "ars": 2.1642249516290626,
+   "clp": 3.3956417008153856,
+   "pen": 1009.0961008333438,
+   "ves": 3.7543513931989914,
+   "cad": 2464.4368733654733,
+   "aud": 2309.1906467148856,
+   "chf": 4116.406614941501,
+   "uyu": 85.35938269594007,
+   "bob": 291.70472028774725,
+   "dop": 57.38965162777005,
+   "crc": 7.921868705728556,
+   "gtq": 458.5690364027295,
+   "pab": 3507.61020582,
+   "krw": 2.6632889257516363,
+   "inr": 37.700482139514925,
+   "rub": 42.059681213926524,
+   "try": 68.80539750895436,
+   "aed": 955.1014855874745,
+   "sek": 338.1439194117581,
+   "nok": 353.36119786067235,
+   "dkk": 508.1577172120876,
+   "hkd": 447.74495260272346,
+   "sgd": 2707.3872019795826,
+   "nzd": 1886.820048305164,
+   "zar": 201.3672400743271,
+   "ils": 1066.2269831115955
   }
  },
  "noticias": [
+  {
+   "titulo": "Fin del subsidio al diésel: Gobierno afirma que no fue su propuesta, sino que fue incluida por el Congreso en la Ley de Rescate Fiscal",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/fin-del-subsidio-al-diesel-gobierno-afirma-que-no-fue-su-propuesta-sino-que-fue-incluida-por-el-congreso-en-la-ley-de-rescate-fiscal-3607301",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/05/6b1471fe9cef5.r_d.41-250-0.jpeg",
+   "fecha": "2026-12-05T23:03:24.000Z"
+  },
+  {
+   "titulo": "Conciertos en Colombia tendrían nuevo impuesto: así subiría el precio de las boletas",
+   "enlace": "https://www.valoraanalitik.com/conciertos-en-colombia-tendrian-nuevo-impuesto-asi-subiria-el-precio-de-las-boletas/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Conciertos-en-Colombia-tendrian-nuevo-impuesto_-asi-subiria-el-precio-de-las-boletas.jpg",
+   "fecha": "2026-12-05T23:00:00.000Z"
+  },
+  {
+   "titulo": "Trabajar desde Colombia para empresas extranjeras: los perfiles profesionales con mayores oportunidades laborales",
+   "enlace": "https://www.portafolio.co/economia/empleo/trabajar-desde-colombia-para-empresas-extranjeras-los-perfiles-profesionales-con-mayores-oportunidades-laborales-507817",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/05/6b148abb8f79d.jpeg",
+   "fecha": "2026-12-05T22:07:59.000Z"
+  },
+  {
+   "titulo": "Factores geopolíticos que deberán vigilar las empresas colombianas en 2027: oportunidades que tiene el país",
+   "enlace": "https://www.valoraanalitik.com/factores-geopoliticos-que-deberan-vigilar-las-empresas-colombianas-en-2027-oportunidades-que-tiene-el-pais/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Factores-geopoliticos-que-deberan-vigilar-las-empresas-colombianas-en-2027.jpg",
+   "fecha": "2026-12-05T22:00:00.000Z"
+  },
+  {
+   "titulo": "¿Plata para los eventos y no para la niñez? Ponen en la lupa $82.000 millones en contrataciones de Bogotá",
+   "enlace": "https://www.portafolio.co/economia/finanzas/plata-para-los-eventos-y-no-para-la-ninez-mira-pone-en-la-lupa-82-000-millones-en-contrataciones-de-bogota-507808",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/06/20/6a36998336427.r_d.882-331-0.png",
+   "fecha": "2026-12-05T21:33:42.000Z"
+  },
+  {
+   "titulo": "Colombia busca abrir mercados de exportación de leche en Venezuela, Centroamérica y Europa",
+   "enlace": "https://www.eltiempo.com/economia/sectores/colombia-busca-abrir-mercados-de-exportacion-de-leche-en-venezuela-centroamerica-y-europa-3607296",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/05/6b14719bb94ae.jpeg",
+   "fecha": "2026-12-05T21:00:34.000Z"
+  },
+  {
+   "titulo": "Precio del diésel en Colombia: Gobierno De la Espriella responde a reclamos de camioneros",
+   "enlace": "https://www.valoraanalitik.com/precio-del-diesel-en-colombia-gobierno-de-la-espriella-responde-a-reclamos-de-camioneros/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Precio-del-diesel-en-Colombia_-Gobierno-De-la-Espriella-responde-a-reclamos-de-camioneros.jpg",
+   "fecha": "2026-12-05T20:59:38.000Z"
+  },
+  {
+   "titulo": "Ventas de vehículos híbridos y eléctricos en Colombia: concesionarios proponen alternativa para evitar IVA del 19 %",
+   "enlace": "https://www.valoraanalitik.com/ventas-de-vehiculos-hibridos-y-electricos-en-colombia-concesionarios-proponen-alternativa-para-evitar-iva-del-19/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/10/Devolucion-del-IVA-de-carros-hibridos-y-electricos_-este-es-el-plazo-maximo-para-pedir-el-dinero-a-l.jpg",
+   "fecha": "2026-12-05T20:30:00.000Z"
+  },
+  {
+   "titulo": "XM advierte que Colombia podría no tener suficiente energía para atender la demanda durante el verano 2026-2027",
+   "enlace": "https://www.eltiempo.com/economia/sectores/xm-advierte-que-colombia-podria-no-tener-suficiente-energia-para-atender-la-demanda-durante-el-verano-2026-3607293",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2024/06/12/666a0facda974.r_d.1720-838-0.jpeg",
+   "fecha": "2026-12-05T20:14:53.000Z"
+  },
+  {
+   "titulo": "Crecimiento económico de Colombia se moderaría y el BanRep mantendría las tasas inalteradas lo que queda del año",
+   "enlace": "https://www.valoraanalitik.com/crecimiento-economico-de-colombia-se-moderaria-y-el-banrep-mantendria-las-tasas-inalteradas-lo-que-queda-del-ano/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2022/06/citi.jpg",
+   "fecha": "2026-12-05T20:00:00.000Z"
+  },
+  {
+   "titulo": "Reducción del Estado, contemplada en la Ley de Rescate, podrían tener un menor impacto sobre las cuentas fiscales",
+   "enlace": "https://www.portafolio.co/economia/crecimiento/reduccion-del-estado-contemplado-en-la-ley-de-rescate-podrian-tener-un-menor-impacto-sobre-las-cuentas-fiscales-507806",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/06/12/684af1e699d8c.jpeg",
+   "fecha": "2026-12-05T19:57:34.000Z"
+  },
+  {
+   "titulo": "El millonario desafío de formar a una tenista profesional en Colombia: Emanuela Lares y el costo de llegar a la élite",
+   "enlace": "https://www.valoraanalitik.com/el-millonario-desafio-de-formar-a-una-tenista-profesional-en-colombia-emanuela-lares-y-el-costo-de-llegar-a-la-elite/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/El-millonario-desafio-de-formar-a-una-tenista-profesional.jpg",
+   "fecha": "2026-12-05T19:30:00.000Z"
+  },
+  {
+   "titulo": "Ocesa, Tuboleta, Ticketmaster, Páramo y otras 14 empresas alertan por el impacto del nuevo IVA a los espectáculos",
+   "enlace": "https://www.portafolio.co/economia/gobierno/ocesa-tuboleta-ticketmaster-paramo-y-otras-14-empresas-alertan-por-el-impacto-del-nuevo-iva-a-los-espectaculos-507805",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/08/29/68b26b9aad6a0.png",
+   "fecha": "2026-12-05T19:26:35.000Z"
+  },
   {
    "titulo": "Gobierno destina $15.000 millones para reparar daños por atentados en Villavicencio y anuncia viviendas en Cúcuta",
    "enlace": "https://www.portafolio.co/economia/gobierno/gobierno-destina-15-000-millones-para-reparar-danos-por-atentados-en-villavicencio-y-anuncia-viviendas-en-cucuta-507803",
@@ -260,14 +364,6 @@
    "fecha": "2026-12-05T16:00:00.000Z"
   },
   {
-   "titulo": "Colombia dejaría de recaudar más de $1,2 billones al eliminar el impuesto al patrimonio, según advertencia de Oxfam",
-   "enlace": "https://www.portafolio.co/economia/gobierno/oxfam-advierte-que-colombia-dejaria-de-recaudar-mas-de-1-2-billones-si-se-elimina-impuesto-al-patrimonio-507788",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/09/25/6ab6de1323ac7.png",
-   "fecha": "2026-12-05T15:55:49.000Z"
-  },
-  {
    "titulo": "Diésel subiría $465 mensuales desde marzo de 2027: así llegaría a $16.000 por galón",
    "enlace": "https://www.portafolio.co/economia/gobierno/diesel-subiria-465-mensuales-desde-marzo-de-2027-asi-llegaria-a-16-000-por-galon-507795",
    "medio": "Portafolio",
@@ -308,28 +404,12 @@
    "fecha": "2026-12-05T14:00:00.000Z"
   },
   {
-   "titulo": "Dólar volvió a subir esta semana por la Ley de Rescate: el mercado exige claridad sobre el ajuste de $24 billones",
-   "enlace": "https://www.portafolio.co/economia/finanzas/dolar-volvio-a-subir-esta-semana-por-la-ley-de-rescate-el-mercado-exige-claridad-sobre-el-ajuste-de-24-billones-507785",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/06/16/6a317bee9552d.r_d.530-285-0.png",
-   "fecha": "2026-12-05T13:20:23.000Z"
-  },
-  {
    "titulo": "El dólar repuntó 19,1% entre agosto y noviembre en medio de tensiones globales",
    "enlace": "https://www.larepublica.co/finanzas/el-dolar-repunto-19-1-entre-agosto-y-noviembre-en-medio-de-tensiones-globales-4541119",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/05081151/web_fina_dolar_04122026.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-05T13:12:38.000Z"
-  },
-  {
-   "titulo": "Salario mínimo en Colombia no debería subir más del 7 %, advierte Asofondos",
-   "enlace": "https://www.valoraanalitik.com/salario-minimo-en-colombia-no-deberia-subir-mas-del-7-advierte-asofondos/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/11/ajuste-salario-minimo-colombia-acorde-inflacion.jpg",
-   "fecha": "2026-12-05T13:00:00.000Z"
   },
   {
    "titulo": "Colombia inició ‘modo ahorro’ de energía por tensión: bajarán el voltaje para gestionar la demanda",
@@ -364,14 +444,6 @@
    "fecha": "2026-12-05T10:34:17.000Z"
   },
   {
-   "titulo": "Conozca los resultados del último sorteo de la Lotería de Santander del viernes 4 de diciembre de 2026",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/conozca-los-resultados-del-ultimo-sorteo-de-la-loteria-de-santander-del-viernes-4-de-diciembre-de-3607213",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/01/16/696b047e74738.r_d.539-283-0.png",
-   "fecha": "2026-12-05T10:30:49.000Z"
-  },
-  {
    "titulo": "Reforma de reglamentos: respeto por los derechos adquiridos y uso exclusivo de bienes comunes",
    "enlace": "https://www.eltiempo.com/economia/finanzas-personales/reforma-de-reglamentos-respeto-por-los-derechos-adquiridos-y-uso-exclusivo-de-bienes-comunes-3607224",
    "medio": "El Tiempo",
@@ -404,84 +476,12 @@
    "fecha": "2026-12-05T03:34:17.000Z"
   },
   {
-   "titulo": "Ley de Rescate mantiene exenciones de magistrados y profesores públicos, mientras más trabajadores empezarían a declarar y pagar renta",
-   "enlace": "https://www.eltiempo.com/economia/ley-de-rescate-mantiene-exenciones-de-magistrados-y-profesores-publicos-mientras-mas-trabajadores-empezarian-a-declarar-y-pagar-renta-3607114",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/11/07/6aefd666cffe6.r_d.808-443-0.jpeg",
-   "fecha": "2026-12-05T03:33:11.000Z"
-  },
-  {
-   "titulo": "Vea y descargue aquí la edición digital de Portafolio fin de semana",
-   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/vea-y-descargue-aqui-la-edicion-digital-de-portafolio-fin-de-semana-507783",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/04/6b137c113a589.r_d.424-90-0.jpeg",
-   "fecha": "2026-12-05T02:55:18.000Z"
-  },
-  {
-   "titulo": "IA creará empleos, pero dejará atrás a 1 de cada 7 trabajadores",
-   "enlace": "https://www.portafolio.co/economia/empleo/ia-creara-empleos-pero-dejara-atras-a-1-de-cada-7-trabajadores-507780",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/09/04/6a9b4b40e8b72.r_d.953-435-0.jpeg",
-   "fecha": "2026-12-05T02:12:07.000Z"
-  },
-  {
-   "titulo": "Gobierno de Colombia publica proyecto de decreto para ajustar límites a grandes exposiciones de establecimientos de crédito",
-   "enlace": "https://www.valoraanalitik.com/gobierno-de-colombia-publica-proyecto-de-decreto-para-ajustar-limites-a-grandes-exposiciones-de-establecimientos-de-credito/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/07/Las-cajas-de-compensacion-tienen-una-opcion-de-credito-que-muchos-afiliados-aun-desconocen.jpg",
-   "fecha": "2026-12-05T01:22:00.000Z"
-  },
-  {
-   "titulo": "Terpel adquirirá activos de 21 estaciones de servicio de Almacenes Éxito en Colombia",
-   "enlace": "https://www.valoraanalitik.com/terpel-adquirira-activos-de-21-estaciones-de-servicio-de-almacenes-exito-en-colombia/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/06/Terpel.-Imagen_-Terpel.jpg",
-   "fecha": "2026-12-04T23:33:00.000Z"
-  },
-  {
-   "titulo": "Reforma tributaria: así cambiarían los impuestos a empresas, cerveza y diésel; senadora anuncia demanda",
-   "enlace": "https://www.valoraanalitik.com/reforma-tributaria-asi-cambiarian-los-impuestos-a-empresas-cerveza-y-diesel-senadora-anuncia-demanda/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Comisiones-economicas-en-tributaria2-03122026.jpg",
-   "fecha": "2026-12-04T22:30:00.000Z"
-  },
-  {
-   "titulo": "Economía global crecería por encima del 3 %, pero en Colombia llegaría al 2 % antes de descender: OCDE",
-   "enlace": "https://www.valoraanalitik.com/economia-global-creceria-por-encima-del-3-pero-en-colombia-llegaria-al-2-antes-de-descender-ocde/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Oficinas-OCDE_Gemini.jpg",
-   "fecha": "2026-12-04T21:58:00.000Z"
-  },
-  {
-   "titulo": "¿Busca trabajo ya? Estas vacantes para operarios, cajeros y call center tienen contratación inmediata",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/busca-trabajo-ya-estas-vacantes-para-operarios-cajeros-y-call-center-tienen-contratacion-inmediata-3607097",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/04/6b132b0a64480.jpeg",
-   "fecha": "2026-12-04T21:42:51.000Z"
-  },
-  {
    "titulo": "Mastercard lanza solución para usuarios de débito y que reciban pagos en sus celulares",
    "enlace": "https://www.larepublica.co/finanzas/mastercard-lanza-solucion-para-que-usuarios-de-debito-reciban-pagos-desde-sus-celulares-4541015",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/04164147/Finanzas-MasterCard-P_2026-12-05-1080x900-1.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-04T21:42:49.000Z"
-  },
-  {
-   "titulo": "Gobierno De la Espriella prepara decreto para que empresas puedan pagar menos impuesto de renta en estos casos",
-   "enlace": "https://www.valoraanalitik.com/gobierno-de-la-espriella-prepara-decreto-para-que-empresas-puedan-pagar-menos-impuesto-de-renta/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Gobierno-De-la-Espriella-prepara-decreto-para-que-empresas-puedan-pagar-menos-impuesto-de-renta.jpg",
-   "fecha": "2026-12-04T21:40:00.000Z"
   },
   {
    "titulo": "Tasas de interés seguirían en 12,25% hasta septiembre de 2027, estima Bbva",
@@ -628,5 +628,5 @@
    "fecha": "2026-10-20T20:59:37.000Z"
   }
  ],
- "actualizado": "2026-12-05T19:11:17.744Z"
+ "actualizado": "2026-12-06T01:36:00.000Z"
 }
