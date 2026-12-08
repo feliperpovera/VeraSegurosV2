@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GUIAS_EN, preciosHubEn } from './guias-salud-en.mjs';
 
-export function paginasEn({ ROOT, SITE, esc, WA, ICON_WA, VERSION_COTIZADOR, IFRAME_JS, SEO_EN, PRODUCTOS }) {
+export function paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR, IFRAME_JS, SEO_EN, PRODUCTOS }) {
   const SELLO = '<p class="sello-sura"><img src="/assets/lg/sura.png" alt="Seguros SURA" width="111" height="37"><span>Official partners of <strong>Seguros SURA</strong></span></p>';
   const faqSec = (titulo, pares) => `
   <section class="block faq" aria-labelledby="h-faq"><div class="wrap" style="max-width:860px">
@@ -22,7 +22,7 @@ export function paginasEn({ ROOT, SITE, esc, WA, ICON_WA, VERSION_COTIZADOR, IFR
     <p class="legal-mini">Coverage, premiums, deductibles and conditions depend on each insurer’s review and underwriting rules. This information is for guidance only and does not replace the policy terms.</p>
   </div></section>`;
   const productos = PRODUCTOS.filter((p) => SEO_EN[p.slug] && p.slug !== 'salud');
-  const org = { '@type': 'InsuranceAgency', '@id': `${SITE}/#organization`, name: 'Vera Seguros', url: `${SITE}/` };
+  const org = ORG;
 
   // ================= INICIO =================
   const faqInicio = [
@@ -108,7 +108,7 @@ ${cta('Not sure which insurance you need?', 'Hi Vera Seguros! (English, please) 
     title: 'Health Insurance in Colombia for Expats: 2026 Prices by Age',
     description: 'Expat health insurance in Colombia: 2026 monthly prices by age from SURA, Coomeva, Allianz, Bolívar and AXA, plus EPS and visa rules. Advice in English.',
     ld: [{ '@context': 'https://schema.org', '@type': 'Service', name: 'Health insurance in Colombia', serviceType: 'Health insurance', url: `${SITE}/en/health-insurance/`,
-      inLanguage: 'en', areaServed: { '@type': 'Country', name: 'Colombia' }, provider: org },
+      areaServed: { '@type': 'Country', name: 'Colombia' }, provider: org },
       { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/en/` },
         { '@type': 'ListItem', position: 2, name: 'Health insurance', item: `${SITE}/en/health-insurance/` }] },
@@ -187,7 +187,7 @@ ${cta('Want help choosing a health plan?', 'Hi Vera Seguros! (English, please) I
       ruta, alt: p.slug === 'moto' ? null : `/seguros/${p.slug}/`, activo: 'seguros', slug: p.slug,
       title: e.title, description: e.description,
       ld: [{ '@context': 'https://schema.org', '@type': 'Service', '@id': url + '#service', name: `${e.nombre_en} in Colombia`, serviceType: e.nombre_en,
-        description: e.intro, url, inLanguage: 'en', areaServed: { '@type': 'Country', name: 'Colombia' }, provider: org,
+        description: e.intro, url, areaServed: { '@type': 'Country', name: 'Colombia' }, provider: org,
         ...(comp ? { brand: comp.companias.map((c) => ({ '@type': 'Brand', name: c.name })) } : {}) },
         { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/en/` },

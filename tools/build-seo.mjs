@@ -22,6 +22,10 @@ import { guiasSaludEn, GUIAS_EN } from './guias-salud-en.mjs';
 
 const ROOT = path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), '..');
 const SITE = 'https://veraseguros.com';
+// Referencia a la agencia para provider/about: Google exige address en todo InsuranceAgency (LocalBusiness). Igual al nodo #organization de index.html.
+const ORG = { '@type': 'InsuranceAgency', '@id': `${SITE}/#organization`, name: 'Vera Seguros', url: SITE + '/',
+  address: { '@type': 'PostalAddress', streetAddress: 'Cra 25 # 1A Sur 155, Oficina 1540', addressLocality: 'Medellín', addressRegion: 'Antioquia', addressCountry: 'CO' },
+  sameAs: ['https://www.facebook.com/Vera.seguros.Ltda', 'https://www.instagram.com/vera.seguros', 'https://www.linkedin.com/company/veraseguros/', 'https://issuu.com/veraseguros', 'https://maps.google.com/?cid=8693140535604075894', 'https://veraseguroscolombia.blogspot.com/'] };
 const HOY = new Date().toISOString().slice(0, 10);
 // Escribe una página sin mover sus fechas (dateModified, «Última revisión», lastmod) si su contenido no cambió.
 const FECHAS = /20\d\d-\d\d-\d\d|\d{1,2} de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre) de 20\d\d|(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d\d/g;
@@ -647,7 +651,7 @@ function pagina(p) {
   const nombre = NOMBRE[p.slug] || 'Seguro de ' + p.t;
   const url = `${SITE}/seguros/${p.slug}/`;
   const comp = p.comparativo;
-  const hermanos = PRODUCTOS.filter((x) => x.cat === p.cat && x.slug !== p.slug).slice(0, 6);
+  const hermanos = PRODUCTOS.filter((x) => x.cat === p.cat && x.slug !== p.slug && x.slug !== MOTO_EN_AUTO).slice(0, 6);
   const wa = WA(`Hola Vera Seguros, quiero cotizar: ${nombre}.`);
   const esSalud = p.slug === 'salud';
   const seo = SEO[p.slug] || {};
@@ -656,14 +660,14 @@ function pagina(p) {
   const ld = [
     { '@context': 'https://schema.org', '@type': 'Service', '@id': url + '#servicio', name: `${nombre} en Colombia`,
       serviceType: nombre, description: seo.intro || p.intro, url, areaServed: { '@type': 'Country', name: 'Colombia' },
-      provider: { '@type': 'InsuranceAgency', '@id': `${SITE}/#organization`, name: 'Vera Seguros', url: SITE + '/' },
+      provider: ORG,
       ...(comp ? { brand: comp.companias.map((c) => ({ '@type': 'Brand', name: c.name })) } : {}) },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Inicio', item: SITE + '/' },
       { '@type': 'ListItem', position: 2, name: 'Seguros', item: `${SITE}/Seguros.dc.html` },
       { '@type': 'ListItem', position: 3, name: nombre, item: url } ] },
   ];
-  if (AUTOS_ACTIVO && p.slug === 'auto') ld.push({ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Comparador de seguros de autos de Vera Seguros', url: url + '#cotizador', applicationCategory: 'FinanceApplication', operatingSystem: 'Web', inLanguage: 'es-CO', description: 'Compara con la placa el precio y las coberturas del seguro todo riesgo de carro y moto en varias aseguradoras de Colombia.', offers: { '@type': 'Offer', price: '0', priceCurrency: 'COP' }, provider: { '@type': 'InsuranceAgency', '@id': `${SITE}/#organization`, name: 'Vera Seguros' } });
+  if (AUTOS_ACTIVO && p.slug === 'auto') ld.push({ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Comparador de seguros de autos de Vera Seguros', url: url + '#cotizador', applicationCategory: 'FinanceApplication', operatingSystem: 'Web', inLanguage: 'es-CO', description: 'Compara con la placa el precio y las coberturas del seguro todo riesgo de carro y moto en varias aseguradoras de Colombia.', offers: { '@type': 'Offer', price: '0', priceCurrency: 'COP' }, provider: ORG });
   if (faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage',
     mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q,
       acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() } })) });
@@ -837,7 +841,7 @@ escribir(path.join(ROOT, 'comprar-soat', 'index.html'), shell({
 ${faqSec(SOAT_FAQ, 'Preguntas frecuentes sobre el SOAT')}` }));
 
 // ---------- páginas en inglés ----------
-const EN = [...paginasEn({ ROOT, SITE, esc, WA, ICON_WA, VERSION_COTIZADOR, IFRAME_JS, SEO_EN, PRODUCTOS }),
+const EN = [...paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR, IFRAME_JS, SEO_EN, PRODUCTOS }),
   ...guiasSaludEn({ ROOT, SITE, HOY, esc, WA, ICON_WA }),
   ...blogEn({ ROOT, SITE, HOY, esc, WA, ICON_WA })];
 for (const pg of EN) {

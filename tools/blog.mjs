@@ -490,7 +490,7 @@ ${ctaAuto('Hola Vera Seguros, quiero cotizar el seguro de mi carro eléctrico o 
 ${sec('Qué cubre', d.coberturas)}
 ${sec('Requisitos y normas', d.requisitos_o_normas)}
 ${sec('Qué ofrece cada aseguradora', d.por_aseguradora, true)}
-<p>Las condiciones exactas dependen de la póliza y del clausulado de cada compañía. ${empresa ? 'Para tu empresa' : 'Para tu caso'}, compara opciones en <a href="/seguros/${p.slug}/">${esc(nombre)}</a>.</p>
+<p>Las condiciones exactas dependen de la póliza y del clausulado de cada compañía. ${empresa ? 'Para tu empresa' : 'Para tu caso'}, compara opciones en <a href="/seguros/${p.slug === 'moto' ? 'auto' : p.slug}/">${esc(nombre)}</a>.</p>
 <p class="cta-inline"><a class="btn-wa boton-grande btn-wa-guia" data-seguro="${esc(p.t)}" href="${WA(`Hola Vera Seguros, quiero cotizar: ${nombre}.`)}" target="_blank" rel="noopener">${ICON_WA} Cotiza con un asesor</a></p>
 <section aria-labelledby="h-fuentes"><h2 id="h-fuentes">Fuentes</h2><ol class="fuente">${urls.map((u, i) => `<li id="f${i + 1}">${esc(u.fuente)}: <a href="${esc(u.url)}" target="_blank" rel="noopener">${esc(u.url.replace(/^https?:\/\/(www\.)?/, ''))}</a></li>`).join('')}</ol></section>`,
       faq: [],
