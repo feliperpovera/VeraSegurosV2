@@ -515,8 +515,10 @@ const lineaVera = (o: any) => linea(o).replace(/^Liberty/i, "HDI");
 const pdfVera = (c: any) => `https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&pdf=1#cotizador`; // comparativo con diseño Vera, listo para guardar en PDF
 // WhatsApp con plantilla aprobada por Meta, enviada por la Bot API de Woztell (secreto WOZTELL_TOKEN, permiso bot:sendResponses).
 // Botones de ambas plantillas, en este orden: 0 "Hablar con un asesor", 1 "No me interesa" (respuestas rápidas).
+// WOZTELL_TOKEN2 = enviar + mover a carpeta ED (esta función). WOZTELL_TOKEN = solo enviar (lo usa la función enviar del CRM).
+const wozToken = () => Deno.env.get("WOZTELL_TOKEN2") ?? Deno.env.get("WOZTELL_TOKEN") ?? "";
 async function whatsapp(c: any, plantilla: string, vars: string[]) {
-  const llave = Deno.env.get("WOZTELL_TOKEN");
+  const llave = wozToken();
   if (!llave) return false; // sin token: no se marca como enviado
   const ref = `${c.id}.${c.token}`;
   const r = await fetch(`https://bot.api.woztell.com/sendResponses?accessToken=${encodeURIComponent(llave)}`, { method: "POST", headers: { "content-type": "application/json" },
@@ -534,7 +536,7 @@ async function whatsapp(c: any, plantilla: string, vars: string[]) {
 // que no envía nada ni cambia la posición del cliente. Requiere el permiso bot:redirectMemberToNode; si falla, el mensaje ya salió y solo queda el registro.
 async function aCarpetaEd(tel: string) {
   try {
-    const r = await fetch(`https://bot.api.woztell.com/redirectMemberToNode?accessToken=${encodeURIComponent(Deno.env.get("WOZTELL_TOKEN") ?? "")}`, { method: "POST", headers: { "content-type": "application/json" },
+    const r = await fetch(`https://bot.api.woztell.com/redirectMemberToNode?accessToken=${encodeURIComponent(wozToken())}`, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ channelId: Deno.env.get("WOZTELL_CANAL") ?? "68fa428f24db78a9c72f8dcc", recipientId: "57" + tel,
         redirect: { tree: "6acf8d73dd3ccba1439e92d8", nodeCompositeId: "SUwZmk0CEBDeYsva", runPreAction: false, sendResponse: false, runPostAction: true } }) });
     const j = await r.json().catch(() => ({}));
@@ -560,7 +562,7 @@ async function guardarParcial(d: any) {
 }
 // Texto libre por WhatsApp: solo vale dentro de las 24 h desde el último mensaje del cliente (ventana de Meta).
 async function whatsappTexto(tel: string, texto: string) {
-  const llave = Deno.env.get("WOZTELL_TOKEN");
+  const llave = wozToken();
   if (!llave) return false;
   const r = await fetch(`https://bot.api.woztell.com/sendResponses?accessToken=${encodeURIComponent(llave)}`, { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ channelId: Deno.env.get("WOZTELL_CANAL") ?? "68fa428f24db78a9c72f8dcc", recipientId: "57" + tel, response: [{ type: "TEXT", text: texto }] }) });
