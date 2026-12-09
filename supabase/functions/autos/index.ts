@@ -162,8 +162,8 @@ function cuerpo(id: string, f: string, d: any) {
     : { plate: d.placa };
   if (d.valor) vehicle.vehicle_risk = { in_agency: false, commercial_price: d.valor }; // valor que eligió el cliente
   if (d.factura) vehicle.vehicle_risk = { in_agency: true, commercial_price: d.factura }; // 0 km: se cotiza y se expide por el valor de la factura
-  if (d.uso) vehicle.use_type = d.uso; // pesados, carga y pasajeros
-  if (d.placa_tipo === "publico") vehicle.plate_type = "publico";
+  // Pesados y servicio público: según la guía de Agentemotor van dentro de vehicle_risk (fuera de ahí se ignoran y la placa pública se rechaza).
+  if (d.uso || d.placa_tipo === "publico") vehicle.vehicle_risk = { ...(vehicle.vehicle_risk ?? { in_agency: false }), ...(d.uso ? { use_type: d.uso } : {}), ...(d.placa_tipo === "publico" ? { plate_type: "publico" } : {}) };
   const utm = d.utm ?? {}, e = d.empresa;
   // Agentemotor nunca recibe el correo del cliente: le mandaba solo una «bienvenida» con planes por kilómetro. Al cliente le escriben únicamente autos y autos-renovacion.
   const contacto = [{ contact_tag: "principal", contact_info: { email: "comunicaciones@veraseguros.com", phone: d.tel, ubication: { ...(e?.direccion ? { address_line1: e.direccion } : {}), place: { city_code: d.ciudad, country_code: "170" } } } }];
@@ -392,10 +392,12 @@ function htmlInterno(c: any, ofertas: any[], fallas: any[]) {
   <h3 style="color:#203152;margin:20px 0 8px">Ofertas (${ofertas.length})</h3>
   ${ofertas.length ? `<table style="width:100%;font-size:14px;border-collapse:collapse">${ofertas.map((o) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e2e3e8">${esc(o.aseguradora)} · ${esc(o.plan)}${o.nivel ? ` <span style="color:#646a78">(${esc(o.nivel)})</span>` : ""}${d.valor || d.factura ? ` · asegura ${esc(vaDe(o) || "por confirmar")}` : ""}${o.id && (o.pdf_vera || o.pdf) ? ` · <a href="${SUPA}/functions/v1/autos?pdf=${c.id}.${c.token}&o=${o.id}" style="color:#2d4777">PDF</a>` : ""}</td><td style="padding:6px 0;border-bottom:1px solid #e2e3e8;text-align:right;font-weight:700">${peso(o.precio)}</td></tr>`).join("")}</table>` : "<p>Sin ofertas.</p>"}
   ${fallas.length ? `<p style="font-size:13px;color:#646a78">No cotizaron: ${fallas.map((f) => esc(`${f.aseguradora} (${f.estado || f.mensaje})`)).join(", ")}</p>` : ""}
-  <p style="margin:20px 0"><a href="${wa}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a>
-  &nbsp; <a href="https://veraseguros.com/cotizador-de-autos/?wz=${c.id}.${c.token}" style="background:#203152;color:#fff;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Enviar por Woztell</a></p>
-  <p style="margin:0 0 12px"><a href="https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&pdf=todas#cotizador" style="background:#e7ecf8;color:#203152;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Todas las condiciones (PDF)</a> &nbsp; <a href="${SUPA}/functions/v1/autos?tabla=${c.id}.${c.token}" style="color:#2d4777;font-size:13px">en Excel</a></p>
-  <p style="margin:0 0 20px"><a href="${pdfVera(c)}" style="color:#2d4777">Comparativo PDF Vera</a> &nbsp; <a href="https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}#cotizador" style="color:#2d4777">Ver sus ofertas</a>${c.pdf_url ? ` &nbsp; <a href="${esc(c.pdf_url)}" style="color:#2d4777">PDF comparativo</a>` : ""}</p></div>`;
+  ${[[wa, "Escribirle por WhatsApp", "#25D366", "#0b2217"], [`https://veraseguros.com/cotizador-de-autos/?wz=${c.id}.${c.token}`, "Enviar por Woztell", "#203152", "#ffffff"],
+    [`https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&pdf=todas#cotizador`, "Todas las condiciones (PDF)", "#e7ecf8", "#203152"]]
+    .map(([h, t, bg, fg]) => `<a href="${h}" style="display:block;max-width:420px;margin:10px 0;padding:13px 16px;border-radius:12px;background:${bg};color:${fg};text-align:center;text-decoration:none;font-weight:600;font-size:15px">${t}</a>`).join("")}
+  <p style="margin:16px 0 20px;font-size:14px;line-height:2">${[[`${SUPA}/functions/v1/autos?tabla=${c.id}.${c.token}`, "Condiciones en Excel"], [pdfVera(c), "Comparativo PDF Vera"],
+    [`https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}#cotizador`, "Ver sus ofertas"], ...(c.pdf_url ? [[esc(c.pdf_url), "PDF de Agentemotor"]] : [])]
+    .map(([h, t]) => `<a href="${h}" style="color:#2d4777">${t}</a>`).join("<br>")}</p></div>`;
 }
 // Aviso interno de una solicitud hecha en el cotizador de WhatsApp (bot de Woztell): solo datos, sin ofertas.
 // Lo mismo que pide el cotizador web, para que el vendedor reciba el chat listo para cotizar.
