@@ -527,7 +527,22 @@ async function whatsapp(c: any, plantilla: string, vars: string[]) {
         { type: "button", sub_type: "quick_reply", index: "1", parameters: [{ type: "payload", payload: "AUTO_NOINTERES:" + ref }] }] }] }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.ok !== 1) console.error(`woztell ${plantilla} ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
+  if (r.ok && j.ok === 1) await aCarpetaEd(c.datos.tel);
   return r.ok && j.ok === 1;
+}
+// Deja el chat en la carpeta DigitalEstrategia (ed) del Inbox: ejecuta la postacción del nodo Autos_A_Carpeta_ED (bot EstrategiaDigital_v2),
+// que no envía nada ni cambia la posición del cliente. Requiere el permiso bot:redirectMemberToNode; si falla, el mensaje ya salió y solo queda el registro.
+async function aCarpetaEd(tel: string) {
+  try {
+    const r = await fetch(`https://bot.api.woztell.com/redirectMemberToNode?accessToken=${encodeURIComponent(Deno.env.get("WOZTELL_TOKEN") ?? "")}`, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ channelId: Deno.env.get("WOZTELL_CANAL") ?? "68fa428f24db78a9c72f8dcc", recipientId: "57" + tel,
+        redirect: { tree: "6acf8d73dd3ccba1439e92d8", nodeCompositeId: "SUwZmk0CEBDeYsva", runPreAction: false, sendResponse: false, runPostAction: true } }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok === 1) return "ok";
+    const e = `${r.status} ${JSON.stringify(j).slice(0, 200)}`;
+    console.error(`woztell carpeta ed ${e}`);
+    return e;
+  } catch (e) { const m = (e as Error).name; console.error(`woztell carpeta ed ${m}`); return m; }
 }
 // Cotizaciones a medias. Parcial de WhatsApp: el bot avisa cuando el cliente deja de responder; se guarda para recordarle
 // el mismo día con un enlace que llena el cotizador (?p=). Placa no encontrada en la web: correo con enlace (?c=) que pide solo marca y versión.
@@ -551,6 +566,7 @@ async function whatsappTexto(tel: string, texto: string) {
     body: JSON.stringify({ channelId: Deno.env.get("WOZTELL_CANAL") ?? "68fa428f24db78a9c72f8dcc", recipientId: "57" + tel, response: [{ type: "TEXT", text: texto }] }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.ok !== 1) console.error(`woztell texto ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
+  if (r.ok && j.ok === 1) await aCarpetaEd(tel);
   return r.ok && j.ok === 1;
 }
 function htmlRetomar(nombre: string, titulo: string, texto: string, link: string, boton: string) {
@@ -726,6 +742,14 @@ Deno.serve(async (req) => {
     const { data: k } = await db.from("config_interna").select("v").eq("k", "tareas_token").single();
     if (!k?.v || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
     // ?tareas&reenvio24=<ids>: reenvío puntual del WhatsApp de 24 h (p. ej. tras una caída de Woztell). Solo a quien no lo recibió.
+    // Mover a ED chats ya enviados (no manda mensajes): ?tareas&carpeta_ed=<id de cotización>,<id>
+    const aEd = (url.searchParams.get("carpeta_ed") ?? "").split(",").map((x) => txt(x, 40)).filter(Boolean).slice(0, 50);
+    if (aEd.length) {
+      const { data: cs } = await db.from("auto_cotizacion").select("id,datos").in("id", aEd);
+      const r: Record<string, string> = {};
+      for (const c of cs ?? []) r[c.id] = /^3\d{9}$/.test(c.datos?.tel ?? "") ? await aCarpetaEd(c.datos.tel) : "sin celular";
+      return new Response(JSON.stringify(r), { headers: { "content-type": "application/json" } });
+    }
     const ids = (url.searchParams.get("reenvio24") ?? "").split(",").map((x) => txt(x, 40)).filter(Boolean).slice(0, 50);
     if (ids.length) {
       let enviados = 0;
