@@ -11,7 +11,7 @@ const PCTS = [5, 10];
 // Aseguradoras con el mismo nombre para comparar (HDI llega como Liberty, AXA como Colpatria).
 const canon = (v: unknown) => norm(v).replace(/^liberty.*/, "hdi").replace(/.*colpatria.*|^axa.*/, "axa");
 const CIAS = ["sura", "bolivar", "hdi", "allianz", "axa", "mapfre", "sbs", "zurich", "qualitas", "solidaria"];
-const POR_IP_DIA = 3, TOPE_DIA = 40; // cada cotización cuesta ~$4.790: límite anti-abuso
+const POR_IP_DIA = 10, POR_TEL_DIA = 3, TOPE_DIA = 40; // cada cotización cuesta ~$4.790: límite anti-abuso. Por IP alto: en celular muchas personas comparten IP; el tope real es por celular verificado
 const VIGENCIA_DIAS = 29; // tope: cada oferta trae su vencimiento (offer_expiration_date, ~29 días); mientras esté vigente no se vuelve a pagar la misma cotización
 // Rechazos de la aseguradora por el riesgo frente a fallas técnicas (caídas, tiempos): marca el motivo; ya no se reintenta para no pagar otra comparativa.
 const NO_REINTENTAR = /pol[ií]tica|asegurable|no aplica|no v[aá]lid|rechaz|antig[uü]edad|valor|edad|zona|uso|cilindraj/i;
@@ -256,6 +256,18 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     const { data: sc } = await db.from("sura_cotizacion").select("token,datos,creado").eq("id", txt(b.sura.id, 40)).maybeSingle();
     viaSura = !!sc && sc.token === b.sura.t && sc.datos?.tel === tel && Date.now() - Date.parse(sc.creado) < 30 * 60_000;
   }
+  // Límites antes de validar el SMS: si se rechaza, el código no queda gastado. No aplica si esa placa ya tiene cotización vigente con ese celular (se reutiliza gratis).
+  const ip_hash = await sha(ip + new Date().toISOString().slice(0, 10));
+  const hoy = new Date(Date.now() - 86_400_000).toISOString();
+  const [{ count: mias }, { count: delTel }, { count: total }, { count: reusable }] = await Promise.all([
+    db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("ip_hash", ip_hash).eq("estado", "aceptada").gte("creado", hoy),
+    db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("datos->>tel", tel).eq("estado", "aceptada").gte("creado", hoy),
+    db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("estado", "aceptada").gte("creado", hoy),
+    db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("estado", "aceptada").eq("datos->>tel", tel).eq("datos->>placa", placa || "-").gte("creado", new Date(Date.now() - VIGENCIA_DIAS * 86_400_000).toISOString())]);
+  if (!reusable && ((!emp && ((mias ?? 0) >= POR_IP_DIA || (delTel ?? 0) >= POR_TEL_DIA)) || (total ?? 0) >= TOPE_DIA)) {
+    console.error(`limite ip=${mias} tel=${delTel} total=${total}`);
+    return { status: 429, body: { ok: false, error: "limite" } };
+  }
   if (!previo && !emp && !viaSura && (!codigo || (await verify("VerificationCheck", { To: "+57" + tel, Code: codigo }))?.status !== "approved"))
     return { status: 200, body: { ok: false, error: "codigo" } };
 
@@ -292,12 +304,6 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     }
   }
 
-  const ip_hash = await sha(ip + new Date().toISOString().slice(0, 10));
-  const hoy = new Date(Date.now() - 86_400_000).toISOString();
-  const [{ count: mias }, { count: total }] = await Promise.all([
-    db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("ip_hash", ip_hash).eq("estado", "aceptada").gte("creado", hoy),
-    db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("estado", "aceptada").gte("creado", hoy)]);
-  if ((!emp && (mias ?? 0) >= POR_IP_DIA) || (total ?? 0) >= TOPE_DIA) return { status: 429, body: { ok: false, error: "limite" } };
 
   const guia0 = factura && b.marca ? Number((await versiones(b.marca, modelo, b.ref, true).catch(() => [])).find((x: any) => String(x.fasecolda) === fasecolda)?.valor) || 0 : 0; // solo para comparar
   const quien = emp ? (await db.from("empleado").select("nombre").eq("email", emp).maybeSingle()).data?.nombre ?? emp : null;
