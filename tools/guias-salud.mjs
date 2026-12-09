@@ -302,6 +302,8 @@ ${cta('Hola Vera Seguros, estoy embarazada o planeo un embarazo y quiero asesor�
     const [c1, c2] = rango('cla', 35), [p1, p2] = rango('sup', 35);
     const bq = precio('bolivar', 'sup', 55, 'barranquilla').price, md = precio('bolivar', 'sup', 55).price;
     const faq = [
+      ['¿Cuánto cuesta un seguro de salud en Colombia?',
+        `<p>A los 35 años, un seguro de salud completo cuesta aproximadamente entre ${fmt(c1)} y ${fmt(c2)} al mes más IVA, y uno premium entre ${fmt(p1)} y ${fmt(p2)} más IVA. Los planes livianos parten de unos ${fmt(precio('bolivar', 'liv', 35).price)} más IVA; el factor que más mueve el precio es la edad.</p>`],
       ['¿Cuánto cuesta un seguro de salud para una persona de 35 años?',
         `<p>Aproximadamente entre ${fmt(c1)} y ${fmt(c2)} al mes más IVA en un plan completo, y entre ${fmt(p1)} y ${fmt(p2)} más IVA en un plan premium, según la aseguradora.</p>`],
       ['¿Por qué sube tanto el precio con la edad?',
@@ -316,7 +318,7 @@ ${cta('Hola Vera Seguros, estoy embarazada o planeo un embarazo y quiero asesor�
       'Cuánto cuesta un seguro de salud en Colombia en 2026: precios mensuales por edad de SURA, Bolívar, Allianz y AXA en planes premium, completos y livianos.',
       '¿Cuánto cuesta un seguro de salud en Colombia en 2026?',
       'Casi nadie publica precios, así que los reunimos: valores mensuales aproximados por edad para los planes de las cuatro aseguradoras que más cotizamos.',
-      `<h2>La respuesta corta</h2>
+      `<h2>¿Cuánto cuesta un seguro de salud en Colombia?</h2>
 <p>A los 35 años, un seguro de salud completo cuesta aproximadamente entre <strong>${fmt(c1)} y ${fmt(c2)} al mes más IVA</strong>, y uno premium entre <strong>${fmt(p1)} y ${fmt(p2)} más IVA</strong>. Los planes livianos parten de unos <strong>${fmt(precio('bolivar', 'liv', 35).price)} más IVA</strong>. El factor que más mueve el precio es la edad.</p>
 <h2>Precio mensual por edad y plan</h2>
 <p>Valores de referencia (en Seguros Bolívar, zona I). Si un plan no acepta nuevos afiliados a esa edad, lo indicamos.</p>
@@ -435,6 +437,8 @@ ${cta('Hola Vera Seguros, quiero comparar SURA, Allianz, Bolívar y AXA para mi 
       ['Seguros Mundial', 'Pólizas Salud Mundial 360, Esencial y Silver', '360 y Esencial: hasta 59 · Silver: desde 55, sin edad máxima', 'Esencial sin períodos de carencia; Silver es solo ambulatorio'],
     ];
     const faq = [
+      ['¿Cuánto cuesta un plan de medicina prepagada en Colombia?',
+        `<p>En 2026 la medicina prepagada de Coomeva cuesta desde ${fmt(rangoPrepagada(25)[0])} al mes a los 25 años, y a los 35 va de ${fmt(mp1)} a ${fmt(mp2)} según el programa y el sexo, antes de IVA.</p>`],
       ['¿Cuánto cuesta la medicina prepagada en Colombia en 2026?',
         `<p>Depende de la edad, el sexo y el programa. En Coomeva Medicina Prepagada, a los 35 años va de ${fmt(mp1)} (programa ambulatorio) a ${fmt(mp2)} (Oro Plus, mujer) al mes antes de IVA, según su tarifa oficial 2026.</p>`],
       ['¿La medicina prepagada paga IVA?',
@@ -468,7 +472,7 @@ ${cta('Hola Vera Seguros, quiero comparar SURA, Allianz, Bolívar y AXA para mi 
       `¿Cuánto vale la medicina prepagada? Desde ${fmt(desde25)} al mes a los 25 años. Precios 2026 por edad de Coomeva, SURA, Allianz, Bolívar y AXA, lado a lado.`,
       'Medicina prepagada en Colombia: planes, precios 2026 y cuánto cuesta por edad',
       'Precios mensuales por edad y sexo de los programas de Coomeva Medicina Prepagada y de las pólizas de salud de SURA, Allianz, Seguros Bolívar y AXA Colpatria, qué hace subir la cuota, cómo pagar menos y cómo cotizar el tuyo.',
-      `<h2>La respuesta corta: cuánto cuesta</h2>
+      `<h2>¿Cuánto cuesta un plan de medicina prepagada en Colombia?</h2>
 <p>En 2026 la medicina prepagada de Coomeva cuesta desde <strong>${fmt(desde25)} al mes</strong> a los 25 años, y a los 35 va de <strong>${fmt(mp1)} a ${fmt(mp2)}</strong> según el programa y el sexo, antes de IVA. Abajo tienes los precios por edad de cada compañía y de cada programa.</p>
 <p class="puente">¿Todavía no sabes qué compañía elegir? Lee <a href="/blog/mejor-medicina-prepagada-colombia/">¿cuál es la mejor medicina prepagada?</a>: comparamos las 7 compañías y te decimos cuál conviene según tu edad y tu caso.</p>
 <p>En Colombia hay tres formas de tener salud privada además de tu EPS: la <strong>medicina prepagada</strong>, la <strong>póliza de salud</strong> y el <strong>plan complementario</strong>. Las tres exigen estar afiliado a una EPS. La diferencia está en quién te atiende, cómo se pagan los servicios y qué tan amplia es la cobertura. A los 35 años, una póliza de salud completa cuesta aproximadamente entre <strong>${fmt(c1)} y ${fmt(c2)} al mes</strong>.</p>

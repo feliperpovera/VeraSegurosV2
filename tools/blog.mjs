@@ -50,9 +50,9 @@ export function blog({ ROOT, SITE, HOY, esc, WA, ICON_WA, PRODUCTOS, NOMBRE }) {
       h1: '¿Cuál es la mejor medicina prepagada en Colombia?',
       lead: 'No hay una mejor para todos. Hay una mejor para tu edad, tu ciudad y tu bolsillo. Comparamos las 7 compañías y te decimos cuál elegir según tu caso.',
       publicado: '2026-10-13',
-      contenido: `<h2>La respuesta corta</h2>
-<p>La mejor es la que tiene <strong>tus clínicas y médicos en la red</strong>, te acepta <strong>a tu edad</strong> y cuyo precio puedes sostener <strong>toda la vida</strong>. Por eso conviene comparar medicina prepagada y pólizas de salud juntas: Coomeva, SURA, Seguros Bolívar, Allianz, AXA Colpatria, MAPFRE y Seguros Mundial.</p>
-<p>Si tienes menos de 60 años y quieres ir directo al especialista en una red privada, la <strong>medicina prepagada de Coomeva</strong> tiene programas desde ambulatorios hasta Oro Plus. Si pasaste los 59, quieres libre elección de médicos o cobertura en el exterior, mira las <strong>pólizas de salud</strong>.</p>
+      contenido: `<h2>¿Cuál es la mejor medicina prepagada en Colombia?</h2>
+<p>No hay una sola mejor: depende de tu edad. Si tienes menos de 60 años y quieres una red privada, la referencia es la medicina prepagada de <strong>Coomeva</strong>, con Oro Plus como su programa más completo y Plata Joven como el de cobertura amplia a menor precio para menores de 35. Si pasaste los 59 años, quieres libre elección de médicos o cobertura en el exterior, la alternativa son las <strong>pólizas de salud</strong> de Allianz, SURA o Seguros Bolívar, porque Coomeva ya no recibe nuevos afiliados a esa edad.</p>
+<p>En cualquier caso, la mejor es la que tiene <strong>tus clínicas y médicos en la red</strong>, te acepta <strong>a tu edad</strong> y cuyo precio puedes sostener <strong>toda la vida</strong>. Por eso conviene comparar medicina prepagada y pólizas de salud juntas: Coomeva, SURA, Seguros Bolívar, Allianz, AXA Colpatria, MAPFRE y Seguros Mundial.</p>
 <p class="puente">¿Ya sabes qué quieres y solo buscas el precio? Mira los <a href="/seguros/salud/medicina-prepagada/">precios de medicina prepagada por edad</a> de cada compañía y programa, y cotiza el tuyo.</p>
 <h2>Comparativo: las compañías de medicina prepagada en 2026</h2>
 <div class="tabla-wrap"><table class="dato">
@@ -87,7 +87,7 @@ export function blog({ ROOT, SITE, HOY, esc, WA, ICON_WA, PRODUCTOS, NOMBRE }) {
 <p>El precio exacto depende de tu edad, tu sexo, tu ciudad y tu estado de salud, así que la forma más rápida de decidir es comparar con tus datos. En el <a href="/seguros/salud/?tipo=prepagada#cotizador">cotizador de salud</a> ves el precio aproximado para tu edad y las coberturas de cada plan lado a lado; cuando eliges uno, un asesor te lo cotiza por WhatsApp sin costo.</p>
 ${cta('Hola Vera Seguros, quiero saber cuál es la mejor medicina prepagada para mí.', 'Te decimos cuál te conviene')}`,
       faq: [
-        ['¿Cuál es la mejor medicina prepagada en Colombia?', '<p>No hay una mejor para todos. La mejor es la que tiene tus clínicas en la red, te acepta a tu edad y cuyo precio puedes sostener con los años. Compara red, edad de permanencia, cupones y precio a futuro antes de decidir.</p>'],
+        ['¿Cuál es la mejor medicina prepagada en Colombia?', '<p>No hay una sola mejor: depende de tu edad. Si tienes menos de 60 años y quieres una red privada, la referencia es la medicina prepagada de Coomeva, con Oro Plus como su programa más completo y Plata Joven como el de cobertura amplia a menor precio para menores de 35. Si pasaste los 59 años, quieres libre elección de médicos o cobertura en el exterior, la alternativa son las pólizas de salud de Allianz, SURA o Seguros Bolívar. Compara red, edad de permanencia, cupones y precio a futuro antes de decidir.</p>'],
         ['¿Cuál es la mejor prepagada de Colombia?', '<p>Depende de tu edad, tu ciudad y las clínicas que quieres usar. En Coomeva, Oro Plus es el programa más completo y Plata Joven da cobertura amplia a menor precio a menores de 35. Si pasaste los 59 años, las opciones son pólizas de salud.</p>'],
         ['¿Cuál es la mejor EPS prepagada en Colombia?', '<p>La EPS y la medicina prepagada son cosas distintas: la EPS es tu afiliación obligatoria al sistema de salud y la prepagada es un plan voluntario adicional. Para tener medicina prepagada o una póliza de salud necesitas estar afiliado a una EPS; si estás en EPS SURA, también puedes tomar su plan complementario «Salud Para Todos».</p>'],
         ['¿Cuánto vale la medicina prepagada en Colombia?', `<p>En 2026, en Coomeva, entre ${rango(prepagada(35))} al mes a los 35 años, antes de IVA, según el programa y el sexo. Ve los precios por edad de cada compañía en <a href="/seguros/salud/medicina-prepagada/">cuánto cuesta la medicina prepagada</a>.</p>`],
@@ -106,8 +106,8 @@ ${cta('Hola Vera Seguros, quiero saber cuál es la mejor medicina prepagada para
     h1: 'Medicina prepagada para adultos mayores: qué opciones hay después de los 60',
     lead: 'Hasta qué edad recibe cada plan y cuánto cuesta. Sin letra pequeña.',
     publicado: '2026-10-13',
-    contenido: `<h2>La respuesta corta</h2>
-<p>La medicina prepagada de Coomeva recibe nuevos afiliados <strong>solo hasta los 59 años</strong>. Después de los 60 la salida son las <strong><a href="/seguros/salud/">pólizas de salud</a></strong>: Allianz recibe hasta los 69 años y 364 días, SURA Salud Clásico a menores de 70 y Seguros Bolívar Salud a su Medida no tiene límite de edad de ingreso.</p>
+    contenido: `<h2>¿Qué medicina prepagada hay para mayores de 60 años en Colombia?</h2>
+<p>Para mayores de 60 años la opción son las <strong><a href="/seguros/salud/">pólizas de salud</a></strong>, porque la medicina prepagada de Coomeva recibe nuevos afiliados <strong>solo hasta los 59 años</strong>. Allianz recibe hasta los 69 años y 364 días, SURA Salud Clásico a menores de 70 y Seguros Bolívar Salud a su Medida no tiene límite de edad de ingreso.</p>
 <div class="tabla-wrap"><table class="dato">
 <caption class="vh">Edad máxima de ingreso a planes de salud para adultos mayores</caption>
 <thead><tr><th scope="col">Plan</th><th scope="col">Edad máxima de ingreso</th></tr></thead>
@@ -143,6 +143,7 @@ ${cta('Hola Vera Seguros, quiero saber cuál es la mejor medicina prepagada para
 </ul>
 ${cta('Hola Vera Seguros, busco medicina prepagada o seguro de salud para un adulto mayor.', 'Cotiza para tus papás')}`,
     faq: [
+      ['¿Qué medicina prepagada hay para mayores de 60 años en Colombia?', '<p>Para mayores de 60 años la opción son las pólizas de salud, porque la medicina prepagada de Coomeva recibe nuevos afiliados solo hasta los 59 años. Allianz recibe hasta los 69 años y 364 días, SURA Salud Clásico a menores de 70 y Seguros Bolívar Salud a su Medida no tiene límite de edad de ingreso.</p>'],
       ['¿Hasta qué edad recibe la medicina prepagada?', '<p>La medicina prepagada de Coomeva recibe nuevos afiliados hasta los 59 años. Después de esa edad las opciones son pólizas de salud.</p>'],
       ['¿Hay seguro de salud para mayores de 70?', '<p>Sí. Seguros Bolívar Salud a su Medida no tiene límite de edad de ingreso en sus planes S y M.</p>'],
       ['¿Hay medicina prepagada para mayores de 70 años?', `<p>No para nuevos afiliados: Coomeva recibe hasta los 59 años. Después de los 70 las opciones son pólizas de salud sin edad máxima de ingreso, como Seguros Bolívar Salud a su Medida (planes S, M y L) y Mundial Silver, que es solo ambulatorio. El plan M de Bolívar cuesta ${bolivar(70, 'liv')} al mes antes de IVA a cualquier edad.</p>`],
@@ -468,6 +469,11 @@ ${ctaAuto('Hola Vera Seguros, quiero cotizar el seguro de mi carro eléctrico o 
   // Títulos ajustados a lo que buscan en Google (Search Console, Colombia, oct. 2026).
   const TITULO_BLOG = { pyme: 'Seguro para pymes y micronegocios en Colombia: qué cubre (2026)', 'directivos-y-administradores': 'Seguro D&O para directivos: qué cubre (2026)' };
   const DESC_BLOG = { 'directivos-y-administradores': 'Seguro D&O para directivos y administradores: qué es, qué cubre y qué ofrece cada aseguradora en Colombia, con fuentes oficiales.', pyme: 'Qué cubre un seguro para pymes y micronegocios en Colombia: robo, incendio, terremoto y responsabilidad civil, según cada aseguradora. Asesoría gratis.' };
+  // Pregunta exacta de Search Console como primer H2 (dic-2026), respondida solo con datos de blog-fuentes.json (y la FAQ de /seguros/hogar/).
+  const PREGUNTA = {
+    pyme: ['¿Qué cubre un seguro para micronegocios en Colombia?', 'Un seguro para micronegocios cubre los daños materiales a los bienes del negocio, como mercancía y equipos, por incendio, rayo, explosión, vientos fuertes, granizo o terremoto, además del robo, la pérdida de utilidad cuando un daño frena las ventas y los daños a terceros causados por la actividad del negocio. Según la aseguradora suma rotura de maquinaria y eventos eléctricos (Allianz MiPyme, AXA Colpatria Pyme Segura) o asistencia Ciberlínea 24/7 (Seguros Bolívar). MiPyme de Allianz está pensado para emprendedores y microempresarios, personas naturales o jurídicas, y el precio depende de los valores asegurados, que se ajustan a la actividad económica y la ubicación del negocio: en el Plan Pyme Protegido de SURA con Bancolombia, el capital asegurado va de $30 millones a $1.000 millones.'],
+    hogar: ['¿Qué seguro de hogar en Colombia cubre electrodomésticos y daños al contenido?', 'Los cubre el seguro de hogar con amparo de contenidos, es decir, de los objetos que hay dentro de la casa: protege electrodomésticos y muebles frente a incendio, explosión, eventos de la naturaleza, terremoto y hurto. Para daños eléctricos en electrodomésticos, Allianz cubre eventos eléctricos hasta el 40 % del valor asegurado de contenidos; en otras pólizas, los daños a equipos eléctricos y electrónicos vienen como cobertura adicional, así que revisa su valor asegurado y su deducible antes de contratar.'],
+  };
   for (const p of PRODUCTOS) {
     const d = FUENTES[p.slug];
     if (!d) continue;
@@ -486,7 +492,7 @@ ${ctaAuto('Hola Vera Seguros, quiero cotizar el seguro de mi carro eléctrico o 
       h1: `${nombre}: qué cubre, según las aseguradoras`,
       lead: `Lo esencial, con fuentes oficiales de cada aseguradora. Te asesoramos en toda Colombia.`,
       publicado: p.slug === 'pyme' ? '2026-10-26' : '2026-10-22', cat: p.cat,
-      contenido: `${intro ? `<h2>Qué es</h2>\n${intro}` : ''}
+      contenido: `${PREGUNTA[p.slug] ? `<h2>${esc(PREGUNTA[p.slug][0])}</h2>\n<p>${esc(PREGUNTA[p.slug][1])}</p>\n` : ''}${intro ? `<h2>Qué es</h2>\n${intro}` : ''}
 ${sec('Qué cubre', d.coberturas)}
 ${sec('Requisitos y normas', d.requisitos_o_normas)}
 ${sec('Qué ofrece cada aseguradora', d.por_aseguradora, true)}
