@@ -251,9 +251,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     <label for="placa">Placa</label>
     <input id="placa" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" placeholder="ABC123" inputmode="text">
   </div>
-  <details class="uso" id="uso-d"><summary>¿Camión, pesado o de servicio público?</summary>
+  <details class="uso" id="uso-d"><summary>¿Es de carga, taxi o transporte de pasajeros?</summary>
     <label for="uso">Uso del vehículo</label><select id="uso"><option value="particular">Particular</option><option value="carga_transporte_mercancia_propia">Carga: mercancía propia</option><option value="carga_transporte_mercancia_terceros">Carga: mercancía de terceros</option><option value="carga_carroceria_especial">Carga: carrocería especial</option><option value="carga_transporte_combustible">Carga: combustible</option><option value="trailer_remolque">Tráiler o remolque</option><option value="utilitario_alquiler_empresas_pasajeros_mercancia">Utilitario: alquiler a empresas</option><option value="utilitario_transporte_urbana_mercancia_propia">Utilitario urbano: mercancía propia</option><option value="utilitario_transporte_urbana_mercancia_terceros">Utilitario urbano: mercancía de terceros</option><option value="taxi_urbano">Taxi urbano</option><option value="taxi_hotelero">Taxi hotelero</option><option value="transporte_pasajeros_escolar">Pasajeros: escolar</option><option value="transporte_pasajeros_tripulaciones">Pasajeros: tripulaciones</option><option value="transporte_pasajeros_urbano">Pasajeros: urbano</option><option value="transporte_pasajeros_intermunicipal">Pasajeros: intermunicipal</option><option value="transporte_pasajeros_interdepartamental">Pasajeros: interdepartamental</option></select>
-    <div class="seg" role="group" aria-label="Tipo de placa" id="placa-t"><button type="button" data-pt="particular" aria-pressed="true">Placa amarilla</button><button type="button" data-pt="publico" aria-pressed="false">Placa blanca (pública)</button></div>
   </details>
   <fieldset id="valor-q" class="valor-q">
     <legend>¿Por qué valor quieres asegurarlo?</legend>
@@ -812,9 +811,10 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   function limpiaOf(r){ var vistas = {}; ofertas = (r.ofertas || []).filter(function(o){ var k = o.aseguradora + '|' + o.plan + '|' + o.precio; if (vistas[k] || /kil[oó]metr|por\s*km/i.test(o.plan)) return false; return vistas[k] = true; }); }
   // Pesados y servicio público: uso del vehículo y tipo de placa (Agentemotor: use_type y plate_type).
   var placaTipo = 'particular', reUso = null;
-  [].forEach.call(document.querySelectorAll('#placa-t button'), function(b){ b.addEventListener('click', function(){ placaTipo = b.dataset.pt;
-    [].forEach.call(document.querySelectorAll('#placa-t button'), function(x){ x.setAttribute('aria-pressed', String(x === b)); }); }); });
-  function publicoUso(){ var d = $('uso-d'); d.open = true; d.classList.add('ver'); document.querySelector('#placa-t [data-pt=publico]').click(); if ($('uso').value === 'particular') $('uso').focus(); }
+  // El tipo de placa no se elige a mano: lo lee Agentemotor de la placa. Solo si responde «público» se marca público y se pide el uso.
+  // Al cambiar la placa todo vuelve a particular (que no se quede pegado de una cotización anterior).
+  $('placa').addEventListener('input', function(){ placaTipo = 'particular'; reUso = null; $('uso').value = 'particular'; $('uso-d').classList.remove('ver'); });
+  function publicoUso(){ var d = $('uso-d'); d.open = true; d.classList.add('ver'); placaTipo = 'publico'; if ($('uso').value === 'particular') $('uso').focus(); }
   function sondear(id, t, placa){
     curId = id; curT = t;
     api({ accion:'ofertas', id:id, t:t }).then(function(r){
