@@ -11,7 +11,7 @@ const PCTS = [5, 10];
 // Aseguradoras con el mismo nombre para comparar (HDI llega como Liberty, AXA como Colpatria).
 const canon = (v: unknown) => norm(v).replace(/^liberty.*/, "hdi").replace(/.*colpatria.*|^axa.*/, "axa").replace(/.*del estado.*|^estado$/, "estado");
 const CIAS = ["sura", "bolivar", "hdi", "allianz", "axa", "mapfre", "sbs", "zurich", "qualitas", "solidaria", "estado"];
-const POR_IP_DIA = 10, POR_TEL_DIA = 3, TOPE_DIA = 40; // cada cotización cuesta ~$4.790: límite anti-abuso. Por IP alto: en celular muchas personas comparten IP; el tope real es por celular verificado
+const AVISO_COTIZACIONES = 50; // aviso interno (no bloquea) cada 50 cotizaciones pagadas en el día: cada una cuesta ~$4.790
 const VIGENCIA_DIAS = 29; // tope: cada oferta trae su vencimiento (offer_expiration_date, ~29 días); mientras esté vigente no se vuelve a pagar la misma cotización
 // Rechazos de la aseguradora por el riesgo frente a fallas técnicas (caídas, tiempos): marca el motivo; ya no se reintenta para no pagar otra comparativa.
 const NO_REINTENTAR = /pol[ií]tica|asegurable|no aplica|no v[aá]lid|rechaz|antig[uü]edad|valor|edad|zona|uso|cilindraj/i;
@@ -212,6 +212,20 @@ const saludo = (d: any) => String(d.empresa?.rep?.nombre || d.nombre || "");
 const USOS = ["particular", "carga_transporte_mercancia_propia", "carga_transporte_mercancia_terceros", "carga_carroceria_especial", "carga_transporte_combustible", "trailer_remolque",
   "utilitario_alquiler_empresas_pasajeros_mercancia", "utilitario_transporte_urbana_mercancia_propia", "utilitario_transporte_urbana_mercancia_terceros", "taxi_hotelero", "taxi_urbano",
   "transporte_pasajeros_escolar", "transporte_pasajeros_tripulaciones", "transporte_pasajeros_urbano", "transporte_pasajeros_intermunicipal", "transporte_pasajeros_interdepartamental"];
+// Servicio del vehículo por placa, sin costo: lo que Agentemotor leyó en cotizaciones anteriores de esa placa.
+// Pública solo si Agentemotor la leyó como pública (reintento automático o rechazo «público» previo), nunca por una elección manual.
+async function tipoPlaca(placa: string) {
+  const def = { tipo: "particular", conocida: false };
+  if (!/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(placa)) return def;
+  const { data: cs } = await db.from("auto_cotizacion").select("estado,datos,veh:respuesta->data->insurable_objects->0->vehicle,msg:respuesta->>message").eq("datos->>placa", placa).order("creado", { ascending: false }).limit(10);
+  const pub = (cs ?? []).some((c: any) => c.datos?.placa_auto || /p[uú]blico/i.test(c.msg ?? ""));
+  const ok = (cs ?? []).find((c: any) => c.estado === "aceptada" && c.veh?.type && (pub || c.datos?.placa_tipo !== "publico"));
+  if (!ok && !pub) return def;
+  const tipoVeh = String(ok?.veh?.type ?? ""), uso = String(ok?.veh?.vehicle_risk?.use_type ?? "");
+  if (pub) return { tipo: "publico", conocida: true, vehiculo: tipoVeh, uso: USOS.includes(uso) && uso !== "particular" ? uso : "" };
+  if (/FURG|REPAR|CAMION\b|CAMI[OÓ]N|VOLQUETA|ESTACAS|PLANCH|REMOLCADOR/i.test(tipoVeh)) return { tipo: "utilitario", conocida: true, vehiculo: tipoVeh, uso: USOS.includes(uso) && uso !== "particular" ? uso : "utilitario_transporte_urbana_mercancia_propia" };
+  return { tipo: "particular", conocida: true, vehiculo: tipoVeh, uso: "" };
+}
 async function cotizar(b: any, ip: string, emp: string | null) {
   const placa = txt(b.placa, 7).toUpperCase().replace(/[^A-Z0-9]/g, "");
   const fasecolda = txt(b.fasecolda, 10).replace(/\D/g, ""), modelo = Number(b.modelo) || 0;
@@ -256,18 +270,8 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     const { data: sc } = await db.from("sura_cotizacion").select("token,datos,creado").eq("id", txt(b.sura.id, 40)).maybeSingle();
     viaSura = !!sc && sc.token === b.sura.t && sc.datos?.tel === tel && Date.now() - Date.parse(sc.creado) < 30 * 60_000;
   }
-  // Límites antes de validar el SMS: si se rechaza, el código no queda gastado. No aplica si esa placa ya tiene cotización vigente con ese celular (se reutiliza gratis).
+  // Sin límite de cotizaciones (decisión de Felipe, 2026-12-09): toda persona con el celular verificado por SMS puede cotizar.
   const ip_hash = await sha(ip + new Date().toISOString().slice(0, 10));
-  const hoy = new Date(Date.now() - 86_400_000).toISOString();
-  const [{ count: mias }, { count: delTel }, { count: total }, { count: reusable }] = await Promise.all([
-    db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("ip_hash", ip_hash).eq("estado", "aceptada").gte("creado", hoy),
-    db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("datos->>tel", tel).eq("estado", "aceptada").gte("creado", hoy),
-    db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("estado", "aceptada").gte("creado", hoy),
-    db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("estado", "aceptada").eq("datos->>tel", tel).eq("datos->>placa", placa || "-").gte("creado", new Date(Date.now() - VIGENCIA_DIAS * 86_400_000).toISOString())]);
-  if (!reusable && ((!emp && ((mias ?? 0) >= POR_IP_DIA || (delTel ?? 0) >= POR_TEL_DIA)) || (total ?? 0) >= TOPE_DIA)) {
-    console.error(`limite ip=${mias} tel=${delTel} total=${total}`);
-    return { status: 429, body: { ok: false, error: "limite" } };
-  }
   if (!previo && !emp && !viaSura && (!codigo || (await verify("VerificationCheck", { To: "+57" + tel, Code: codigo }))?.status !== "approved"))
     return { status: 200, body: { ok: false, error: "codigo" } };
 
@@ -329,7 +333,7 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   // primero como placa pública (con el uso que haya elegido) y, si aún falla, con uso utilitario urbano (el que aceptan las aseguradoras para camionetas y furgones).
   for (const uso of [datos.uso ?? null, "utilitario_transporte_urbana_mercancia_propia"]) {
     if (r.status === 200 || !/p[uú]blico/i.test(String(r.body?.message ?? "")) || (datos.placa_tipo === "publico" && (datos.uso ?? null) === uso)) continue;
-    Object.assign(datos, { placa_tipo: "publico" }, uso ? { uso } : {});
+    Object.assign(datos, { placa_tipo: "publico", placa_auto: true }, uso ? { uso } : {});
     await db.from("auto_cotizacion").update({ datos }).eq("id", c.id);
     r = await agm("/app/co/customers/quotation", { method: "POST", body: JSON.stringify(cuerpo(c.id, await firma(c.id, t), datos)) });
   }
@@ -337,6 +341,10 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   await db.from("auto_cotizacion").update({ estado: ok ? "aceptada" : "rechazada", opp_id: r.body?.opp_id ? String(r.body.opp_id) : null, respuesta: r.body,
     pdf_url: r.body?.url_pdf_comparativo ?? null }).eq("id", c.id);
   if (previo && ok) await db.from("auto_cotizacion").update({ estado: "completada" }).eq("id", previo.id); // ya no cuenta como intento abierto
+  if (ok) {
+    const { count: hoyN } = await db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("estado", "aceptada").is("datos->>copia_de", null).gte("creado", new Date(Date.now() - 86_400_000).toISOString());
+    if (hoyN && hoyN % AVISO_COTIZACIONES === 0) await correo(EQUIPO, `Aviso: ${hoyN} cotizaciones de autos en las últimas 24 horas`, `<p style="font-family:Arial,sans-serif;font-size:15px">Van <b>${hoyN}</b> cotizaciones pagadas en 24 horas (aprox. ${peso(hoyN * 4790)} en Agentemotor). No hay límite: si es una campaña, todo normal; si no, revisa que no sea abuso.</p>`).catch(() => false);
+  }
   const msg = String(r.body?.message ?? "");
   // Un solo correo al equipo por cotización: si Agentemotor la rechaza, ya; si no, cuando llegan las ofertas finales (tareas, 12 min).
   if (!ok && !ren) await correo(EQUIPO, `${marcaCrm(datos)}${marcaMenor(datos)}Cotización autos RECHAZADA: ${nombre} ${apellido} · ${placa || "0 km"} · ${msg.slice(0, 70)}`,
@@ -791,17 +799,18 @@ Deno.serve(async (req) => {
         const r = await agm(`/seguros/geozone/co/?city_name_like=${encodeURIComponent(q)}`);
         return res((r.body?.response ?? []).slice(0, 12).map((c: any) => ({ code: c.city_code, nombre: `${c.city_name}, ${c.state_name}` })));
       }
+      case "placa": return res(await tipoPlaca(txt(b.placa, 7).toUpperCase().replace(/[^A-Z0-9]/g, "")));
       case "marcas": return res((await agm("/seguros/co/vehicles/consultar/lista-marcas")).body ?? []);
       case "referencias": return res((await agm(`/seguros/co/vehicles/consultar/lista-ref-abr?marca=${encodeURIComponent(txt(b.marca))}&modelo=${Number(b.modelo) || 0}`)).body ?? []);
       case "vehiculos": return res((await versiones(b.marca, b.modelo, b.ref, !!b.ceroKm)).slice(0, 40));
-      case "sms": { // Twilio limita por número; aquí 5 por IP cada hora y 300 al día en total (tabla auto_sms)
+      case "sms": { // Twilio limita por número; aquí 60 por IP cada hora y 3000 al día en total, solo contra fraude de SMS (tabla auto_sms)
         const tel = txt(b.telefono, 10).replace(/\D/g, "");
         if (!/^3\d{9}$/.test(tel)) return res({ ok: false, error: "telefono" }, 400);
         const ip_hash = await sha((req.headers.get("x-forwarded-for")?.split(",")[0] ?? "") + new Date().toISOString().slice(0, 10));
         const [{ count: mias }, { count: total }] = await Promise.all([
           db.from("auto_sms").select("id", { count: "exact", head: true }).eq("ip_hash", ip_hash).gte("creado", new Date(Date.now() - 3_600_000).toISOString()),
           db.from("auto_sms").select("id", { count: "exact", head: true }).gte("creado", new Date(Date.now() - 86_400_000).toISOString())]);
-        if ((mias ?? 0) >= 5 || (total ?? 0) >= 300) return res({ ok: false, error: "limite" }, 429);
+        if ((mias ?? 0) >= 60 || (total ?? 0) >= 3000) return res({ ok: false, error: "limite" }, 429); // solo antifraude de SMS: en celular muchas personas comparten IP
         await db.from("auto_sms").insert({ ip_hash });
         return res({ ok: !!(await verify("Verifications", { To: "+57" + tel, Channel: "sms", Locale: "es" })) });
       }

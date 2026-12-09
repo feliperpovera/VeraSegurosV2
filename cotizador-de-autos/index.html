@@ -38,7 +38,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 #placa{text-transform:uppercase;font-size:26px;letter-spacing:4px;text-align:center;font-weight:700;background:#fffbe6;border:2px solid #1d2433;border-radius:10px;max-width:260px;margin:0 auto;display:block}
 .fila{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 @media (max-width:520px){.fila{grid-template-columns:1fr}}
-.uso{margin:4px 0 12px}.uso summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--navy);padding:6px 0}.uso label{display:block;margin-top:6px}.uso select{width:100%;margin-bottom:8px}.p2 #uso-d:not(.ver){display:none}
+.uso{margin:4px 0 12px}.uso summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--navy);padding:6px 0}.uso label{display:block;margin-top:6px}.uso select{width:100%;margin-bottom:8px}.p2 #serv-b:not(.ver){display:none}
 .seg{display:flex;gap:4px;background:var(--parchment);border-radius:980px;padding:4px;margin-bottom:8px}
 .seg button{flex:1;border:0;background:transparent;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink-2);padding:10px;border-radius:980px;cursor:pointer;transition:background .2s ease,color .2s ease}
 .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
@@ -251,9 +251,12 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     <label for="placa">Placa</label>
     <input id="placa" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" placeholder="ABC123" inputmode="text">
   </div>
-  <details class="uso" id="uso-d"><summary>¿Es de carga, taxi o transporte de pasajeros?</summary>
-    <label for="uso">Uso del vehículo</label><select id="uso"><option value="particular">Particular</option><option value="carga_transporte_mercancia_propia">Carga: mercancía propia</option><option value="carga_transporte_mercancia_terceros">Carga: mercancía de terceros</option><option value="carga_carroceria_especial">Carga: carrocería especial</option><option value="carga_transporte_combustible">Carga: combustible</option><option value="trailer_remolque">Tráiler o remolque</option><option value="utilitario_alquiler_empresas_pasajeros_mercancia">Utilitario: alquiler a empresas</option><option value="utilitario_transporte_urbana_mercancia_propia">Utilitario urbano: mercancía propia</option><option value="utilitario_transporte_urbana_mercancia_terceros">Utilitario urbano: mercancía de terceros</option><option value="taxi_urbano">Taxi urbano</option><option value="taxi_hotelero">Taxi hotelero</option><option value="transporte_pasajeros_escolar">Pasajeros: escolar</option><option value="transporte_pasajeros_tripulaciones">Pasajeros: tripulaciones</option><option value="transporte_pasajeros_urbano">Pasajeros: urbano</option><option value="transporte_pasajeros_intermunicipal">Pasajeros: intermunicipal</option><option value="transporte_pasajeros_interdepartamental">Pasajeros: interdepartamental</option></select>
-  </details>
+  <div class="uso" id="serv-b">
+    <label id="serv-l">Servicio del vehículo</label>
+    <div class="seg" role="group" aria-labelledby="serv-l" id="serv"><button type="button" data-s="particular" aria-pressed="true">Particular</button><button type="button" data-s="publico" aria-pressed="false">Público</button><button type="button" data-s="utilitario" aria-pressed="false">Utilitario</button></div>
+    <p class="hint" id="serv-h" style="text-align:left;margin:2px 0 8px"></p>
+    <div id="uso-b" class="oculto"><label for="uso">Uso</label><select id="uso"><option value="">Automático (lo define la aseguradora)</option><option value="carga_transporte_mercancia_propia">Carga: mercancía propia</option><option value="carga_transporte_mercancia_terceros">Carga: mercancía de terceros</option><option value="carga_carroceria_especial">Carga: carrocería especial</option><option value="carga_transporte_combustible">Carga: combustible</option><option value="trailer_remolque">Tráiler o remolque</option><option value="utilitario_alquiler_empresas_pasajeros_mercancia">Utilitario: alquiler a empresas</option><option value="utilitario_transporte_urbana_mercancia_propia">Utilitario urbano: mercancía propia</option><option value="utilitario_transporte_urbana_mercancia_terceros">Utilitario urbano: mercancía de terceros</option><option value="taxi_urbano">Taxi urbano</option><option value="taxi_hotelero">Taxi hotelero</option><option value="transporte_pasajeros_escolar">Pasajeros: escolar</option><option value="transporte_pasajeros_tripulaciones">Pasajeros: tripulaciones</option><option value="transporte_pasajeros_urbano">Pasajeros: urbano</option><option value="transporte_pasajeros_intermunicipal">Pasajeros: intermunicipal</option><option value="transporte_pasajeros_interdepartamental">Pasajeros: interdepartamental</option></select></div>
+  </div>
   <fieldset id="valor-q" class="valor-q">
     <legend>¿Por qué valor quieres asegurarlo?</legend>
     <div class="valor-b">
@@ -582,8 +585,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     var placa = $('placa').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     var d = { accion:'cotizar', nombre:$('nombre').value, apellido:$('apellido').value, cedula:$('cedula').value, nacimiento:$('nacimiento').value,
       genero:$('genero').value, ciudad: ciudadesMap[$('ciudad').value] || '', telefono:$('telefono').value, email:$('email').value, acepta:$('acepta').checked };
-    if ($('uso').value !== 'particular') d.uso = $('uso').value;
-    if (placaTipo === 'publico') d.placa_tipo = 'publico';
+    if (servicio !== 'particular' && $('uso').value) d.uso = $('uso').value;
+    if (servicio === 'publico') d.placa_tipo = 'publico';
     if (modo === 'placa') { if (!/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(placa)) return mal('placa', 'Revisa la placa (ej. ABC123).'); d.placa = placa; }
     else { if (!$('version').value) return mal('version', 'Elige marca, año, referencia y versión.'); d.fasecolda = $('version').value; d.modelo = $('modelo').value; d.ceroKm = true; d.marca = $('marca').value; d.ref = $('ref').value;
       d.factura = plata('factura'); if (d.factura < 1e6 || d.factura > 3e9) return mal('factura', 'Escribe el valor de la factura: es el valor con el que se expide un 0 km.'); }
@@ -628,7 +631,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     api(d).then(function(r){
       if (!r.ok) {
         $('enviar').disabled = false; $('enviar').textContent = 'Confirmar código';
-        if (r.error === 'publico' && r.id && !reUso) { reUso = { id: r.id, t: r.t }; $('paso-sms').classList.add('oculto'); $('enviar').textContent = 'Ver precios'; publicoUso(); $('uso-d').scrollIntoView({ behavior:'smooth', block:'center' });
+        if (r.error === 'publico' && r.id && !reUso) { reUso = { id: r.id, t: r.t }; $('paso-sms').classList.add('oculto'); $('enviar').textContent = 'Ver precios'; publicoUso(); $('serv-b').scrollIntoView({ behavior:'smooth', block:'center' });
           err.textContent = 'Este vehículo es de servicio público o de carga: elige su uso y da "Ver precios".'; return; }
         if (r.error === 'placa' && r.id && !completar) {
           // Placa sin datos en Agentemotor: pedimos marca, año y versión y reintentamos sin otro SMS.
@@ -810,11 +813,18 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   function refrescar(){ api({ accion:'ofertas', id:curId, t:curT }).then(function(r){ if (r.ok) { limpiaOf(r); pintar('mi vehículo'); } alto(); }); }
   function limpiaOf(r){ var vistas = {}; ofertas = (r.ofertas || []).filter(function(o){ var k = o.aseguradora + '|' + o.plan + '|' + o.precio; if (vistas[k] || /kil[oó]metr|por\s*km/i.test(o.plan)) return false; return vistas[k] = true; }); }
   // Pesados y servicio público: uso del vehículo y tipo de placa (Agentemotor: use_type y plate_type).
-  var placaTipo = 'particular', reUso = null;
-  // El tipo de placa no se elige a mano: lo lee Agentemotor de la placa. Solo si responde «público» se marca público y se pide el uso.
-  // Al cambiar la placa todo vuelve a particular (que no se quede pegado de una cotización anterior).
-  $('placa').addEventListener('input', function(){ placaTipo = 'particular'; reUso = null; $('uso').value = 'particular'; $('uso-d').classList.remove('ver'); });
-  function publicoUso(){ var d = $('uso-d'); d.open = true; d.classList.add('ver'); placaTipo = 'publico'; if ($('uso').value === 'particular') $('uso').focus(); }
+  // Servicio del vehículo: se llena solo con la placa (lo que Agentemotor leyó antes de ella, sin costo). Placa nueva: particular, y si es pública el servidor lo detecta al cotizar.
+  var servicio = 'particular', reUso = null, UTIL = 'utilitario_transporte_urbana_mercancia_propia';
+  function ponServicio(t, uso, nota){ servicio = t; $('serv-h').textContent = nota || '';
+    [].forEach.call(document.querySelectorAll('#serv button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.s === t)); });
+    $('uso-b').classList.toggle('oculto', t === 'particular');
+    var v = uso || (t === 'utilitario' ? UTIL : ''); $('uso').value = [].some.call($('uso').options, function(o){ return o.value === v; }) ? v : ''; }
+  [].forEach.call(document.querySelectorAll('#serv button'), function(b){ b.addEventListener('click', function(){ ponServicio(b.dataset.s); }); });
+  $('placa').addEventListener('input', function(){ reUso = null; $('serv-b').classList.remove('ver'); ponServicio('particular');
+    var p = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(p)) return;
+    api({ accion:'placa', placa:p }).then(function(r){ if ($('placa').value.toUpperCase().replace(/[^A-Z0-9]/g, '') !== p || !r || !r.tipo) return;
+      ponServicio(r.tipo, r.uso, r.conocida ? 'Detectado por tu placa' + (r.vehiculo ? ': ' + String(r.vehiculo).toLowerCase() : '') + '.' : 'Si tu vehículo es público o de carga, elígelo. Si no, déjalo en Particular.'); }).catch(function(){}); });
+  function publicoUso(){ $('serv-b').classList.add('ver'); ponServicio('publico', '', 'Tu vehículo es de servicio público. Elige el uso y vuelve a cotizar.'); }
   function sondear(id, t, placa){
     curId = id; curT = t;
     api({ accion:'ofertas', id:id, t:t }).then(function(r){
