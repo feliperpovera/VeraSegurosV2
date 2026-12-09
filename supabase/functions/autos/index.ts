@@ -324,7 +324,15 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   if (error) return { status: 500, body: { ok: false } };
 
   if (ren) await db.from("auto_oferta").insert({ cotizacion_id: c.id, evento: "oferta", data: ofertaRenovacion(ren) });
-  const r = await agm("/app/co/customers/quotation", { method: "POST", body: JSON.stringify(cuerpo(c.id, await firma(c.id, t), datos)) });
+  let r = await agm("/app/co/customers/quotation", { method: "POST", body: JSON.stringify(cuerpo(c.id, await firma(c.id, t), datos)) });
+  // Placa de servicio público: Agentemotor la lee del RUNT y rechaza si se envía como particular. Se reintenta solo, sin preguntarle al cliente:
+  // primero como placa pública (con el uso que haya elegido) y, si aún falla, con uso utilitario urbano (el que aceptan las aseguradoras para camionetas y furgones).
+  for (const uso of [datos.uso ?? null, "utilitario_transporte_urbana_mercancia_propia"]) {
+    if (r.status === 200 || !/p[uú]blico/i.test(String(r.body?.message ?? "")) || (datos.placa_tipo === "publico" && (datos.uso ?? null) === uso)) continue;
+    Object.assign(datos, { placa_tipo: "publico" }, uso ? { uso } : {});
+    await db.from("auto_cotizacion").update({ datos }).eq("id", c.id);
+    r = await agm("/app/co/customers/quotation", { method: "POST", body: JSON.stringify(cuerpo(c.id, await firma(c.id, t), datos)) });
+  }
   const ok = r.status === 200;
   await db.from("auto_cotizacion").update({ estado: ok ? "aceptada" : "rechazada", opp_id: r.body?.opp_id ? String(r.body.opp_id) : null, respuesta: r.body,
     pdf_url: r.body?.url_pdf_comparativo ?? null }).eq("id", c.id);
