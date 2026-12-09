@@ -9,8 +9,8 @@ const TENANT = Deno.env.get("AGM_TENANT") ?? "";
 // Valor asegurado que el cliente web elige antes de cotizar: 5 o 10% por debajo de Fasecolda (máximo 10%, también en la base: auto_cotizacion_pct_max). El CRM va siempre al 100%.
 const PCTS = [5, 10];
 // Aseguradoras con el mismo nombre para comparar (HDI llega como Liberty, AXA como Colpatria).
-const canon = (v: unknown) => norm(v).replace(/^liberty.*/, "hdi").replace(/.*colpatria.*|^axa.*/, "axa");
-const CIAS = ["sura", "bolivar", "hdi", "allianz", "axa", "mapfre", "sbs", "zurich", "qualitas", "solidaria"];
+const canon = (v: unknown) => norm(v).replace(/^liberty.*/, "hdi").replace(/.*colpatria.*|^axa.*/, "axa").replace(/.*del estado.*|^estado$/, "estado");
+const CIAS = ["sura", "bolivar", "hdi", "allianz", "axa", "mapfre", "sbs", "zurich", "qualitas", "solidaria", "estado"];
 const POR_IP_DIA = 10, POR_TEL_DIA = 3, TOPE_DIA = 40; // cada cotización cuesta ~$4.790: límite anti-abuso. Por IP alto: en celular muchas personas comparten IP; el tope real es por celular verificado
 const VIGENCIA_DIAS = 29; // tope: cada oferta trae su vencimiento (offer_expiration_date, ~29 días); mientras esté vigente no se vuelve a pagar la misma cotización
 // Rechazos de la aseguradora por el riesgo frente a fallas técnicas (caídas, tiempos): marca el motivo; ya no se reintenta para no pagar otra comparativa.
@@ -717,6 +717,20 @@ Deno.serve(async (req) => {
   if (url.searchParams.has("tareas") && req.method === "POST") {
     const { data: k } = await db.from("config_interna").select("v").eq("k", "tareas_token").single();
     if (!k?.v || req.headers.get("x-tarea") !== k.v) return new Response("no", { status: 403 });
+    // ?tareas&reenvio24=<ids>: reenvío puntual del WhatsApp de 24 h (p. ej. tras una caída de Woztell). Solo a quien no lo recibió.
+    const ids = (url.searchParams.get("reenvio24") ?? "").split(",").map((x) => txt(x, 40)).filter(Boolean).slice(0, 50);
+    if (ids.length) {
+      let enviados = 0;
+      const { data: cs } = await db.from("auto_cotizacion").select("id,token,datos").in("id", ids).is("whatsapp_24h", null);
+      for (const c of cs ?? []) {
+        const top = destacadas(await ofertasUnicas(c.id));
+        if (!top.length || !/^3\d{9}$/.test(c.datos?.tel ?? "")) continue;
+        if (await whatsapp(c, "cotizacion_autos_ofertas_24h_v1_1", [saludo(c.datos).split(" ")[0], vehTxt(c.datos), linea(top[0])])) {
+          await db.from("auto_cotizacion").update({ whatsapp_24h: new Date().toISOString() }).eq("id", c.id); enviados++;
+        }
+      }
+      return new Response(JSON.stringify({ enviados, de: ids.length }), { headers: { "content-type": "application/json" } });
+    }
     return new Response(JSON.stringify(await tareas()), { headers: { "content-type": "application/json" } });
   }
   // El bot de Woztell avisa al equipo cuando alguien termina el cotizador de WhatsApp (llave en config_interna bot_key).

@@ -399,7 +399,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   var modo = 'placa', ciudadesMap = {}, ofertas = [], completar = null; // completar: placa no encontrada → se cotiza con marca/año/versión
   // ?crm=1: dentro del CRM (mismo dominio). La sesión del empleado reemplaza la verificación por SMS.
   var CRM = new URLSearchParams(location.search).has('crm'), REN = CRM && new URLSearchParams(location.search).get('tipo') === 'renovacion';
-  var CIAS = [['sura','SURA'],['bolivar','Bolívar'],['hdi','HDI'],['allianz','Allianz'],['axa','AXA Colpatria'],['mapfre','MAPFRE'],['sbs','SBS'],['zurich','Zurich'],['qualitas','Qualitas'],['solidaria','Solidaria']];
+  var CIAS = [['sura','SURA'],['bolivar','Bolívar'],['hdi','HDI'],['allianz','Allianz'],['axa','AXA Colpatria'],['mapfre','MAPFRE'],['sbs','SBS'],['zurich','Zurich'],['qualitas','Qualitas'],['solidaria','Solidaria'],['estado','Seguros del Estado']];
   function sesion(){ try { return JSON.parse(localStorage.getItem('sb-cwfvqusyvfdohjmgefli-auth-token')).access_token || ''; } catch (e) { return ''; } }
   function api(body){ var h = {'content-type':'application/json'}; if (CRM && sesion()) h.authorization = 'Bearer ' + sesion();
     return fetch(API, { method:'POST', headers:h, body: JSON.stringify(body) }).then(function(r){ return r.json(); }); }
@@ -718,10 +718,10 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   function claveCia(n){ n = claveTxt(n); if (/liberty/.test(n)) return 'hdi'; var c = CIAS.filter(function(x){ return n.indexOf(x[0]) > -1; })[0]; return c ? c[0] : ''; }
   if (REN) {
     $('ren').classList.remove('oculto'); $('enviar').textContent = 'Cotizar renovación';
-    $('r-cia').innerHTML = '<option value="">Elige</option>' + CIAS.map(function(c){ return c[1]; }).concat(['Mundial','Previsora','Estado','Equidad','Chubb']).map(function(n){ return '<option>' + n + '</option>'; }).join('');
+    $('r-cia').innerHTML = '<option value="">Elige</option>' + CIAS.map(function(c){ return c[1]; }).concat(['Mundial','Previsora','Equidad','Chubb']).map(function(n){ return '<option>' + n + '</option>'; }).join('');
     chips('r-quitar', []);
     var DED = ['Sin deducible','0,5 SMMLV','0,8 SMMLV','1 SMMLV','1,5 SMMLV','2 SMMLV','10%','10%, mínimo 1 SMMLV','10%, mínimo 2 SMMLV','15%','20%','30%','No cubre'];
-    var PLANES = { sura:['Autos Global','Autos Global Franquicia','Autos Clásico','Plan Eléctricos e Híbridos','Motos','Utilitarios Y Pesados'], bolivar:['Premium','Standard','Clásica','Plan Verde'], hdi:['Premium','Integral','Ligero','Tradicional'], allianz:['Autos Plus','Autos Esencial + Totales','Autos Esencial','Autos Llave en Mano','Todo Riesgo Motos'], axa:['AU Plus Nuevo','AU Plus','AU E-Plus','AU Moto Plus','AU Motos Esencial'], mapfre:['Super Trébol','Para la Mujer','Motos'], sbs:['Full'], zurich:['Premium','Plus','Esencial','Eco Premium','Eco Plus'], qualitas:['Amplia','Plus','Base'], solidaria:['Particular Familiar Elite','Particular Familiar Premium','Particular Familiar Plus'] };
+    var PLANES = { estado:['Seguro Elite Para Carro','Seguro Integral Para Carro','Seguro Clasico Para Carro'], sura:['Autos Global','Autos Global Franquicia','Autos Clásico','Plan Eléctricos e Híbridos','Motos','Utilitarios Y Pesados'], bolivar:['Premium','Standard','Clásica','Plan Verde'], hdi:['Premium','Integral','Ligero','Tradicional'], allianz:['Autos Plus','Autos Esencial + Totales','Autos Esencial','Autos Llave en Mano','Todo Riesgo Motos'], axa:['AU Plus Nuevo','AU Plus','AU E-Plus','AU Moto Plus','AU Motos Esencial'], mapfre:['Super Trébol','Para la Mujer','Motos'], sbs:['Full'], zurich:['Premium','Plus','Esencial','Eco Premium','Eco Plus'], qualitas:['Amplia','Plus','Base'], solidaria:['Particular Familiar Elite','Particular Familiar Premium','Particular Familiar Plus'] };
     var pintaPago = pago('r-'); lista('r-plan', [], 'Otro plan…'); fecha3('r-vence', ANO - 1, ANO + 2);
     lista('r-RESEXT', ['$5.000.000.000','$4.400.000.000','$4.100.000.000','$4.000.000.000','$3.040.000.000','$3.000.000.000','$2.040.000.000','$2.000.000.000','$1.000.000.000','$840.000.000','No cubre'], 'Otro valor…');
     ['r-DEBPTD','r-DEBPTH','r-DEBPPD'].forEach(function(i){ lista(i, DED, 'Otro deducible…'); });

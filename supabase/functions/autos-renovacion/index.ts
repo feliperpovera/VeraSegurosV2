@@ -18,8 +18,8 @@ const txt = (v: unknown, n = 80) => (typeof v === "string" ? v.trim().slice(0, n
 const peso = (n: number) => "$" + Math.round(n).toLocaleString("es-CO");
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]!));
 const norm = (v: unknown) => String(v ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
-const canon = (v: unknown) => norm(v).replace(/^liberty.*/, "hdi").replace(/.*colpatria.*|^axa.*/, "axa");
-const CIAS = ["sura", "bolivar", "hdi", "allianz", "axa", "mapfre", "sbs", "zurich", "qualitas", "solidaria"];
+const canon = (v: unknown) => norm(v).replace(/^liberty.*/, "hdi").replace(/.*colpatria.*|^axa.*/, "axa").replace(/.*del estado.*|^estado$/, "estado");
+const CIAS = ["sura", "bolivar", "hdi", "allianz", "axa", "mapfre", "sbs", "zurich", "qualitas", "solidaria", "estado"];
 const cia = (v: unknown) => ({ liberty: "HDI", colpatria: "AXA Colpatria", bolivar: "Bolívar", sura: "SURA", mapfre: "MAPFRE" }[norm(v)] ?? String(v ?? ""));
 const POR_KM = /kil[oó]metr|por\s*km/i;
 const fechaTxt = (f: string) => { const [a, m, d] = f.split("-").map(Number); return a ? `${d} de ${["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"][m - 1]} de ${a}` : ""; };
