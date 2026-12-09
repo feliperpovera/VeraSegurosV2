@@ -43,6 +43,12 @@ export function blog({ ROOT, SITE, HOY, esc, WA, ICON_WA, PRODUCTOS, NOMBRE }) {
       ['MAPFRE', 'Póliza de salud', 'Hasta 59 años y 364 días', 'Se cotiza con el asesor', 'Excelencia con libre elección de médicos por reembolso y habitación suite'],
       ['Seguros Mundial', 'Póliza de salud', '360 y Esencial: hasta 59 · Silver: desde 55, sin máximo', 'Se cotiza con el asesor', 'Esencial sin períodos de carencia; Silver solo ambulatorio'],
     ];
+    // Preguntas 2-4 de Search Console (dic-2026): H2 visibles y también en el FAQPage.
+    const EXTRA = [
+      ['¿Cuáles son las mejores medicinas prepagadas en Colombia?', '<p>Las opciones que comparamos son 7: la medicina prepagada de Coomeva y las pólizas de salud de SURA, Seguros Bolívar, Allianz, AXA Colpatria, MAPFRE y Seguros Mundial. No hay un orden único, porque cada una destaca en algo distinto: Coomeva por sus programas con clínicas VIP, SURA por su red nacional, Bolívar por su plan M con tarifa única a cualquier edad, Allianz por el reembolso fuera de red de Gold Plus 2, AXA Colpatria por los especialistas sin copago en sus centros médicos, MAPFRE por la libre elección de médicos de Excelencia y Mundial por su plan Esencial sin períodos de carencia.</p>'],
+      ['¿Cuál es la mejor EPS prepagada en Colombia?', '<p>La EPS y la medicina prepagada son cosas distintas: la EPS es tu afiliación obligatoria al sistema de salud y la prepagada es un plan voluntario adicional. Para tener medicina prepagada o una póliza de salud necesitas estar afiliado a una EPS; si estás en EPS SURA, también puedes tomar su plan complementario «Salud Para Todos».</p>'],
+      ['¿Cuál es el mejor plan de medicina prepagada en Colombia?', '<p>En Coomeva, el programa más completo es Oro Plus, con clínicas VIP, ambulancia aérea y asistencia en viajes, y Plata Joven da cobertura amplia, también con clínicas VIP, a menor precio para menores de 35 años. Si tu prioridad es el precio, los programas ambulatorios o Tradicional Especial de Coomeva y Seguros Bolívar Salud a su Medida son los de cuota más baja.</p>'],
+    ];
     add({
       slug: 'mejor-medicina-prepagada-colombia',
       title: '¿Cuál es la mejor medicina prepagada en Colombia en 2026?',
@@ -54,6 +60,7 @@ export function blog({ ROOT, SITE, HOY, esc, WA, ICON_WA, PRODUCTOS, NOMBRE }) {
 <p>No hay una sola mejor: depende de tu edad. Si tienes menos de 60 años y quieres una red privada, la referencia es la medicina prepagada de <strong>Coomeva</strong>, con Oro Plus como su programa más completo y Plata Joven como el de cobertura amplia a menor precio para menores de 35. Si pasaste los 59 años, quieres libre elección de médicos o cobertura en el exterior, la alternativa son las <strong>pólizas de salud</strong> de Allianz, SURA o Seguros Bolívar, porque Coomeva ya no recibe nuevos afiliados a esa edad.</p>
 <p>En cualquier caso, la mejor es la que tiene <strong>tus clínicas y médicos en la red</strong>, te acepta <strong>a tu edad</strong> y cuyo precio puedes sostener <strong>toda la vida</strong>. Por eso conviene comparar medicina prepagada y pólizas de salud juntas: Coomeva, SURA, Seguros Bolívar, Allianz, AXA Colpatria, MAPFRE y Seguros Mundial.</p>
 <p class="puente">¿Ya sabes qué quieres y solo buscas el precio? Mira los <a href="/seguros/salud/medicina-prepagada/">precios de medicina prepagada por edad</a> de cada compañía y programa, y cotiza el tuyo.</p>
+${EXTRA.map(([q, a]) => `<h2>${esc(q)}</h2>\n${a}`).join('\n')}
 <h2>Comparativo: las compañías de medicina prepagada en 2026</h2>
 <div class="tabla-wrap"><table class="dato">
 <caption class="vh">Comparativo de medicina prepagada y pólizas de salud en Colombia, 2026</caption>
@@ -88,8 +95,8 @@ export function blog({ ROOT, SITE, HOY, esc, WA, ICON_WA, PRODUCTOS, NOMBRE }) {
 ${cta('Hola Vera Seguros, quiero saber cuál es la mejor medicina prepagada para mí.', 'Te decimos cuál te conviene')}`,
       faq: [
         ['¿Cuál es la mejor medicina prepagada en Colombia?', '<p>No hay una sola mejor: depende de tu edad. Si tienes menos de 60 años y quieres una red privada, la referencia es la medicina prepagada de Coomeva, con Oro Plus como su programa más completo y Plata Joven como el de cobertura amplia a menor precio para menores de 35. Si pasaste los 59 años, quieres libre elección de médicos o cobertura en el exterior, la alternativa son las pólizas de salud de Allianz, SURA o Seguros Bolívar. Compara red, edad de permanencia, cupones y precio a futuro antes de decidir.</p>'],
+        ...EXTRA,
         ['¿Cuál es la mejor prepagada de Colombia?', '<p>Depende de tu edad, tu ciudad y las clínicas que quieres usar. En Coomeva, Oro Plus es el programa más completo y Plata Joven da cobertura amplia a menor precio a menores de 35. Si pasaste los 59 años, las opciones son pólizas de salud.</p>'],
-        ['¿Cuál es la mejor EPS prepagada en Colombia?', '<p>La EPS y la medicina prepagada son cosas distintas: la EPS es tu afiliación obligatoria al sistema de salud y la prepagada es un plan voluntario adicional. Para tener medicina prepagada o una póliza de salud necesitas estar afiliado a una EPS; si estás en EPS SURA, también puedes tomar su plan complementario «Salud Para Todos».</p>'],
         ['¿Cuánto vale la medicina prepagada en Colombia?', `<p>En 2026, en Coomeva, entre ${rango(prepagada(35))} al mes a los 35 años, antes de IVA, según el programa y el sexo. Ve los precios por edad de cada compañía en <a href="/seguros/salud/medicina-prepagada/">cuánto cuesta la medicina prepagada</a>.</p>`],
         ['¿Hay medicina prepagada para mayores de 65 años?', '<p>Coomeva recibe nuevos afiliados hasta los 59 años. Después de los 65 las opciones son pólizas de salud: Allianz hasta los 69 años y 364 días, SURA Salud Clásico a menores de 70 y Seguros Bolívar Salud a su Medida sin límite de edad de ingreso.</p>'],
         ['¿Es mejor una prepagada o una póliza de salud?', '<p>La prepagada tiene red cerrada y precio más bajo en algunas edades. La póliza da más libertad de elegir médico y reembolso. Las dos exigen EPS.</p>'],
@@ -99,6 +106,13 @@ ${cta('Hola Vera Seguros, quiero saber cuál es la mejor medicina prepagada para
   }
 
   // ---------- 3. Adultos mayores ----------
+  {
+  // Preguntas 2-4 de Search Console (dic-2026): H2 visibles y también en el FAQPage.
+  const EXTRA = [
+    ['¿Hay medicina prepagada para mayores de 70 años en Colombia?', `<p>No para nuevos afiliados: Coomeva recibe hasta los 59 años, Allianz hasta los 69 años y 364 días y SURA Salud Clásico solo a menores de 70. Después de los 70 las opciones son pólizas de salud sin edad máxima de ingreso, como Seguros Bolívar Salud a su Medida (planes S, M y L) y Mundial Silver, que es solo ambulatorio; el plan M de Bolívar cuesta ${bolivar(70, 'liv')} al mes antes de IVA a cualquier edad.</p>`],
+    ['¿Hay medicina prepagada para mayores de 80 años?', `<p>Medicina prepagada no, pero sí pólizas de salud: Seguros Bolívar Salud a su Medida no tiene límite de edad de ingreso y Mundial Silver recibe desde los 55 años sin edad máxima. En Bolívar, el plan M cuesta ${bolivar(80, 'liv')} al mes a cualquier edad y el plan L, que incluye hospitalización y exige evaluación médica, ${bolivar(80, 'cla')} a los 80 años, antes de IVA.</p>`],
+    ['¿Hasta qué edad se puede afiliar a medicina prepagada?', '<p>A la medicina prepagada de Coomeva, hasta los 59 años (a Plata Joven, hasta los 35). En pólizas de salud el límite cambia por plan: MAPFRE hasta los 59 años y 364 días, Seguros Bolívar Salud Integral antes de los 60, AXA Colpatria hasta los 63, SURA Salud Global a menores de 63 y Salud Clásico a menores de 70, Allianz hasta los 69 años y 364 días, y Seguros Bolívar Salud a su Medida y Mundial Silver sin edad máxima.</p>'],
+  ];
   add({
     slug: 'medicina-prepagada-adultos-mayores',
     title: 'Medicina prepagada para mayores de 60, 70 y 80 años en Colombia',
@@ -120,6 +134,7 @@ ${cta('Hola Vera Seguros, quiero saber cuál es la mejor medicina prepagada para
 <tr><th scope="row">Coomeva Medicina Prepagada</th><td>59 años</td></tr>
 </tbody></table></div>
 <p>Si la persona aún no cumple 60 años, todavía puede entrar a la medicina prepagada: compara los 7 programas de Coomeva, con precios por edad y coberturas, en la guía de <a href="/seguros/salud/medicina-prepagada/">medicina prepagada en Colombia</a>.</p>
+${EXTRA.map(([q, a]) => `<h2>${esc(q)}</h2>\n${a}`).join('\n')}
 <h2>Cuánto cuesta a los 60, 65 y 70</h2>
 <p>Como referencia, en Seguros Bolívar la póliza ${esc(plan('bolivar', 'cla').plan)} cuesta <strong>${bolivar(60, 'cla')}</strong> al mes a los 60 años y <strong>${bolivar(65, 'cla')}</strong> a los 65. Ve el precio de cada plan a los 60, 65 y 70 en la guía <a href="/seguros/salud/adultos-mayores/">seguros de salud para adultos mayores</a>.</p>
 <h2>Medicina prepagada para mayores de 70 años</h2>
@@ -144,13 +159,14 @@ ${cta('Hola Vera Seguros, quiero saber cuál es la mejor medicina prepagada para
 ${cta('Hola Vera Seguros, busco medicina prepagada o seguro de salud para un adulto mayor.', 'Cotiza para tus papás')}`,
     faq: [
       ['¿Qué medicina prepagada hay para mayores de 60 años en Colombia?', '<p>Para mayores de 60 años la opción son las pólizas de salud, porque la medicina prepagada de Coomeva recibe nuevos afiliados solo hasta los 59 años. Allianz recibe hasta los 69 años y 364 días, SURA Salud Clásico a menores de 70 y Seguros Bolívar Salud a su Medida no tiene límite de edad de ingreso.</p>'],
+      ...EXTRA,
       ['¿Hasta qué edad recibe la medicina prepagada?', '<p>La medicina prepagada de Coomeva recibe nuevos afiliados hasta los 59 años. Después de esa edad las opciones son pólizas de salud.</p>'],
       ['¿Hay seguro de salud para mayores de 70?', '<p>Sí. Seguros Bolívar Salud a su Medida no tiene límite de edad de ingreso en sus planes S y M.</p>'],
-      ['¿Hay medicina prepagada para mayores de 70 años?', `<p>No para nuevos afiliados: Coomeva recibe hasta los 59 años. Después de los 70 las opciones son pólizas de salud sin edad máxima de ingreso, como Seguros Bolívar Salud a su Medida (planes S, M y L) y Mundial Silver, que es solo ambulatorio. El plan M de Bolívar cuesta ${bolivar(70, 'liv')} al mes antes de IVA a cualquier edad.</p>`],
       ['¿Qué plan de salud cubre hospitalización después de los 70?', `<p>Entre los planes que comparamos, Seguros Bolívar Salud a su Medida plan L, que incluye hospitalización y exige evaluación médica para entrar. Cuesta unos ${bolivar(70, 'cla')} al mes a los 70 años antes de IVA. Los planes S y M y Mundial Silver son ambulatorios.</p>`],
       ['¿Me sacan del plan cuando cumplo años?', '<p>En la mayoría de planes la permanencia es vitalicia una vez entras. Revisa el clausulado de cada plan.</p>'],
     ],
   });
+  }
 
   // ---------- 4. Agencias de seguros en Medellín ----------
   // Método Top 2 (18-nov-2026): la SERP del plural premia guías y listados. Normas verificadas: EOSF arts. 40 y 41, SUCIS (Circular Externa 050 de 2015 de la SFC).
@@ -471,8 +487,13 @@ ${ctaAuto('Hola Vera Seguros, quiero cotizar el seguro de mi carro eléctrico o 
   const DESC_BLOG = { 'directivos-y-administradores': 'Seguro D&O para directivos y administradores: qué es, qué cubre y qué ofrece cada aseguradora en Colombia, con fuentes oficiales.', pyme: 'Qué cubre un seguro para pymes y micronegocios en Colombia: robo, incendio, terremoto y responsabilidad civil, según cada aseguradora. Asesoría gratis.' };
   // Pregunta exacta de Search Console como primer H2 (dic-2026), respondida solo con datos de blog-fuentes.json (y la FAQ de /seguros/hogar/).
   const PREGUNTA = {
-    pyme: ['¿Qué cubre un seguro para micronegocios en Colombia?', 'Un seguro para micronegocios cubre los daños materiales a los bienes del negocio, como mercancía y equipos, por incendio, rayo, explosión, vientos fuertes, granizo o terremoto, además del robo, la pérdida de utilidad cuando un daño frena las ventas y los daños a terceros causados por la actividad del negocio. Según la aseguradora suma rotura de maquinaria y eventos eléctricos (Allianz MiPyme, AXA Colpatria Pyme Segura) o asistencia Ciberlínea 24/7 (Seguros Bolívar). MiPyme de Allianz está pensado para emprendedores y microempresarios, personas naturales o jurídicas, y el precio depende de los valores asegurados, que se ajustan a la actividad económica y la ubicación del negocio: en el Plan Pyme Protegido de SURA con Bancolombia, el capital asegurado va de $30 millones a $1.000 millones.'],
-    hogar: ['¿Qué seguro de hogar en Colombia cubre electrodomésticos y daños al contenido?', 'Los cubre el seguro de hogar con amparo de contenidos, es decir, de los objetos que hay dentro de la casa: protege electrodomésticos y muebles frente a incendio, explosión, eventos de la naturaleza, terremoto y hurto. Para daños eléctricos en electrodomésticos, Allianz cubre eventos eléctricos hasta el 40 % del valor asegurado de contenidos; en otras pólizas, los daños a equipos eléctricos y electrónicos vienen como cobertura adicional, así que revisa su valor asegurado y su deducible antes de contratar.'],
+    pyme: [['¿Qué cubre un seguro para micronegocios en Colombia?', 'Un seguro para micronegocios cubre los daños materiales a los bienes del negocio, como mercancía y equipos, por incendio, rayo, explosión, vientos fuertes, granizo o terremoto, además del robo, la pérdida de utilidad cuando un daño frena las ventas y los daños a terceros causados por la actividad del negocio. Según la aseguradora suma rotura de maquinaria y eventos eléctricos (Allianz MiPyme, AXA Colpatria Pyme Segura) o asistencia Ciberlínea 24/7 (Seguros Bolívar). MiPyme de Allianz está pensado para emprendedores y microempresarios, personas naturales o jurídicas, y el precio depende de los valores asegurados, que se ajustan a la actividad económica y la ubicación del negocio: en el Plan Pyme Protegido de SURA con Bancolombia, el capital asegurado va de $30 millones a $1.000 millones.'],
+      ['¿El seguro para micronegocios cubre el robo en el negocio?', 'Sí, en los planes que comparamos el robo o hurto está incluido: lo traen el Plan Pyme Protegido de SURA, Todo Riesgo Pymes de Seguros Bolívar y MiPyme de Allianz. En Pyme Segura de AXA Colpatria el robo es una cobertura adicional, que se suma a las básicas de incendio, terremoto, AMIT y rotura de vidrios.'],
+      ['¿Qué seguro necesita una pequeña empresa?', 'Lo usual es un seguro pyme: una póliza empaquetada para pequeñas y medianas empresas que reúne en un solo seguro daños a los bienes, hurto y responsabilidad civil frente a terceros. Si es un micronegocio o un emprendimiento, MiPyme de Allianz es un todo riesgo pensado para emprendedores y microempresarios, personas naturales o jurídicas; si la operación es más grande o tiene procesos industriales, se mira un todo riesgo empresarial, que se adapta a empresas de cualquier tamaño.'],
+      ['¿Cuánto cuesta un seguro para pymes?', 'Las aseguradoras no publican una tarifa fija: el precio depende de la actividad del negocio, la ubicación, el valor de la mercancía, los muebles y los equipos, las medidas de seguridad y las coberturas que elijas. Como referencia de tamaño, en el Plan Pyme Protegido de SURA con Bancolombia el capital asegurado va de $30 millones a $1.000 millones y la prima se descuenta mensualmente de una cuenta o tarjeta Bancolombia.']],
+    hogar: [['¿Qué seguro de hogar en Colombia cubre electrodomésticos y daños al contenido?', 'Los cubre el seguro de hogar con amparo de contenidos, es decir, de los objetos que hay dentro de la casa: protege electrodomésticos y muebles frente a incendio, explosión, eventos de la naturaleza, terremoto y hurto. Para daños eléctricos en electrodomésticos, Allianz cubre eventos eléctricos hasta el 40 % del valor asegurado de contenidos; en otras pólizas, los daños a equipos eléctricos y electrónicos vienen como cobertura adicional, así que revisa su valor asegurado y su deducible antes de contratar.'],
+      ['¿Qué cubre un seguro de hogar en Colombia?', 'Cubre la casa (el edificio) y los objetos que hay dentro (los contenidos) frente a incendio, explosión, eventos de la naturaleza, terremoto, temblor y hurto. Según la póliza también incluye responsabilidad civil por daños que tú, tu familia o tus mascotas causen a otros, asistencia domiciliaria de plomería, electricidad y cerrajería, y gastos de hotel si la vivienda queda inhabitable.'],
+      ['¿Qué diferencia hay entre una póliza de hogar y la responsabilidad civil familiar?', 'La póliza de hogar protege tu vivienda y tus contenidos, mientras que la responsabilidad civil familiar cubre los daños que tú, tu familia o tus mascotas causen a otras personas. No es un seguro aparte: según la póliza, la responsabilidad civil familiar viene como una de las coberturas del seguro de hogar, junto con incendio, terremoto y hurto.']],
   };
   for (const p of PRODUCTOS) {
     const d = FUENTES[p.slug];
@@ -492,7 +513,7 @@ ${ctaAuto('Hola Vera Seguros, quiero cotizar el seguro de mi carro eléctrico o 
       h1: `${nombre}: qué cubre, según las aseguradoras`,
       lead: `Lo esencial, con fuentes oficiales de cada aseguradora. Te asesoramos en toda Colombia.`,
       publicado: p.slug === 'pyme' ? '2026-10-26' : '2026-10-22', cat: p.cat,
-      contenido: `${PREGUNTA[p.slug] ? `<h2>${esc(PREGUNTA[p.slug][0])}</h2>\n<p>${esc(PREGUNTA[p.slug][1])}</p>\n` : ''}${intro ? `<h2>Qué es</h2>\n${intro}` : ''}
+      contenido: `${(PREGUNTA[p.slug] || []).map(([q, a]) => `<h2>${esc(q)}</h2>\n<p>${esc(a)}</p>\n`).join('')}${intro ? `<h2>Qué es</h2>\n${intro}` : ''}
 ${sec('Qué cubre', d.coberturas)}
 ${sec('Requisitos y normas', d.requisitos_o_normas)}
 ${sec('Qué ofrece cada aseguradora', d.por_aseguradora, true)}
