@@ -925,19 +925,21 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     // El plan más completo de una aseguradora: el Premium más caro (o el más caro si no tiene Premium).
     function completo(l){ var p = l.filter(function(o){ return o.nivel === 'Premium'; }); return (p.length ? p : l).slice().sort(function(a, b){ return (b.precio || 0) - (a.precio || 0); })[0]; }
     var veras = [conFranquicia[0] || suraG[0], completo(de(/bol[ií]var/i)), completo(de(/hdi|liberty/i))].filter(Boolean); // HDI aparece como Liberty en Agentemotor
+    // Esencial: solo la más económica de todas (menos información en pantalla); Premium y Básica completas.
+    function delNivel(k){ var l = ofertas.filter(function(o){ return !o.renovacion && (o.nivel || 'Básica') === k; }); return k === 'Esencial' ? l.slice(0, 1) : l; }
     GRUPOS = (renos.length ? [{ t:'Tu renovación', d:'La renovación que envió tu aseguradora actual.', o:renos }] : []).concat(veras.length ? [{ t:'Opción Vera', d:'Las que recomendamos: SURA, Bolívar y HDI, con su cobertura más completa.', o:veras }] : [])
-      .concat(NIVELES.map(function(n){ return { t:n.k, d:n.d, o:ofertas.filter(function(o){ return (o.nivel || 'Básica') === n.k; }) }; }).filter(function(g){ return g.o.length; }));
+      .concat(NIVELES.map(function(n){ return { t:n.k, d:n.d, o:delNivel(n.k) }; }).filter(function(g){ return g.o.length; }));
     VEH = FICHA ? [FICHA.marca, FICHA.linea, FICHA.modelo].filter(Boolean).join(' ') + (placaReal ? ' placa ' + placaReal : '') : veh;
     var html = renos.length ? '<section class="nivel ren" data-n="Ren"><h3 class="nv">Tu renovación</h3><p class="nvd">La renovación que envió tu aseguradora actual.</p>' + renos.map(function(o){ return tarjeta(o, 'Renovación', 1, 'Renovación'); }).join('') + '</section>' : '';
     html += veras.length ? '<section class="nivel vera" data-n="Vera"><h3 class="nv">Opción Vera</h3><p class="nvd">Las que recomendamos: SURA, Bolívar y HDI, con su cobertura más completa.</p>' +
       veras.map(function(o){ return tarjeta(o, o.nivel || '', 0, 'Opción Vera'); }).join('') + '</section>' : '';
     NIVELES.forEach(function(n){
-      var del = ofertas.filter(function(o){ return (o.nivel || 'Básica') === n.k; });
+      var del = delNivel(n.k);
       if (!del.length) return;
       html += '<section class="nivel" data-n="' + n.k + '"><h3 class="nv">' + n.k + ' <span>desde ' + peso(del[0].precio || 0) + '</span></h3><p class="nvd">' + n.d + '</p>' + del.map(function(o, i){ return tarjeta(o, n.k, i); }).join('') + '</section>';
     });
     // En celular se ve un nivel a la vez (pestañas arriba y al final); en computador se ven todos.
-    var tabs = (renos.length ? [['Ren', 'Tu renovación', renos]] : []).concat(veras.length ? [['Vera', 'Opción Vera', veras]] : []).concat(NIVELES.map(function(n){ return [n.k, n.k, ofertas.filter(function(o){ return (o.nivel || 'Básica') === n.k; })]; }).filter(function(t){ return t[2].length; }));
+    var tabs = (renos.length ? [['Ren', 'Tu renovación', renos]] : []).concat(veras.length ? [['Vera', 'Opción Vera', veras]] : []).concat(NIVELES.map(function(n){ return [n.k, n.k, delNivel(n.k)]; }).filter(function(t){ return t[2].length; }));
     if (!tabs.some(function(t){ return t[0] === TAB; })) TAB = tabs.length ? tabs[0][0] : '';
     var barra = function(pie){ return '<div class="niv' + (pie ? ' pie' : '') + '" role="group" aria-label="Nivel de plan">' + (pie ? '<p>Ver otros planes</p>' : '') + tabs.map(function(t){ var m = Math.min.apply(null, t[2].map(function(o){ return o.precio || 9e12; })); return '<button type="button" data-tab="' + t[0] + '"><b>' + t[1] + '</b><small>' + (t[0] === 'Ren' && t[2][0].periodo && t[2][0].periodo !== 'anual' ? peso(t[2][0].cuota) + ' ' + CADA[t[2][0].periodo] : m < 9e12 ? 'desde ' + peso(m) : t[2].length + ' planes') + '</small></button>'; }).join('') + '</div>'; };
     $('ofertas').innerHTML = tabs.length > 1 ? barra() + html + barra(true) : html;
