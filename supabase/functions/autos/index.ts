@@ -360,22 +360,56 @@ async function correo(para: string | string[], asunto: string, html: string, pdf
   if (!r.ok) console.error(`correo ${r.status} ${(await r.text()).slice(0, 200)}`);
   return r.ok;
 }
+// Correo al cliente: las 2 mejores Premium y la mejor Básica en tarjetas, y solo dos botones: WhatsApp o llamar a un asesor.
+const LOGOS_CIA: [RegExp, string][] = [[/allianz/i, "allianz"], [/qu[aá]litas/i, "qualitas"], [/sura/i, "sura"], [/bol[ií]var/i, "bolivar"], [/axa|colpatria/i, "axa-colpatria"],
+  [/hdi|liberty/i, "hdi"], [/mapfre/i, "mapfre"], [/mundial/i, "mundial"], [/sbs/i, "sbs"], [/solidaria/i, "solidaria"], [/zurich/i, "zurich"], [/estado/i, "estado"]];
+const logoCia = (a: string) => { const l = LOGOS_CIA.find(([r]) => r.test(a)); return l ? `https://veraseguros.com/assets/lg/${l[1]}.png` : ""; };
+const nombreCia = (a: string) => /liberty/i.test(a) ? "HDI" : a;
+const TEL_VERA = "573156705627";
+function propuesta(ofertas: any[]) {
+  const ok = ofertas.filter((o) => o.precio && !o.renovacion && !POR_KM.test(o.plan)).sort((a, b) => a.precio - b.precio);
+  const prem: any[] = [];
+  for (const o of ok.filter((o) => o.nivel === "Premium")) if (prem.length < 2 && !prem.some((x) => norm(x.aseguradora) === norm(o.aseguradora))) prem.push(o);
+  const basica = ok.find((o) => (o.nivel || "Básica") === "Básica") ?? ok.find((o) => o.nivel === "Esencial");
+  return [...prem.map((o) => ({ o, tag: "Premium" })), ...(basica ? [{ o: basica, tag: basica.nivel === "Esencial" ? "Esencial" : "Básica" }] : [])];
+}
 function htmlSeguimiento(c: any, ofertas: any[], horas: number) {
-  const d = c.datos, vehiculo = d.placa || "tu vehículo 0 km";
-  const top = destacadas(ofertas.filter((o) => o.precio && !POR_KM.test(o.plan)).sort((a, b) => a.precio - b.precio));
-  const u = utm("correo", `autos_ofertas_${horas}h`), ver = `https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&${u}#cotizador`, expedir = `https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&exp=vera&${u}#cotizador`;
-  const wa = "https://wa.me/573156705627?text=" + encodeURIComponent(`Hola Vera Seguros, soy ${d.nombre} ${d.apellido}. Quiero el seguro todo riesgo para la placa ${d.placa || "(vehículo 0 km)"}${d.valor ? ` por debajo del valor Fasecolda (${peso(d.valor)})` : ""}.${c.opp_id ? " Ref. " + c.opp_id : ""}`);
+  const d = c.datos, vehiculo = d.placa ? `placa ${d.placa}` : "tu vehículo 0 km";
+  const u = utm("correo", `autos_ofertas_${horas}h`);
+  const wa = `https://wa.me/${TEL_VERA}?text=` + encodeURIComponent(`Hola Vera Seguros, soy ${d.nombre} ${d.apellido}. Quiero el seguro todo riesgo para la ${d.placa ? "placa " + d.placa : "(vehículo 0 km)"}${d.valor ? ` por debajo del valor Fasecolda (${peso(d.valor)})` : ""}.${c.opp_id ? " Ref. " + c.opp_id : ""}`);
   const det = (o: any) => `https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&det=${encodeURIComponent(String(o.id ?? ""))}&${u}#cotizador`;
-  const filas = top.map((o) => `<tr><td style="padding:10px 0;border-bottom:1px solid #e2e3e8">${esc(o.aseguradora)} · ${esc(o.plan)}${o.id ? `<br><a href="${det(o)}" style="font-size:13px;color:#2d4777;text-decoration:none;font-weight:600">+ Ver detalle de la póliza</a>` : ""}${d.valor ? `<br><span style="font-size:13px;color:#5c4400">Asegura ${esc(vaDe(o) || "un valor por confirmar")}</span>` : ""}</td><td style="padding:10px 0;border-bottom:1px solid #e2e3e8;text-align:right;font-weight:700;color:#203152">${peso(o.precio)}</td></tr>`).join("");
-  return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1d2433">
-  <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="120" style="margin:16px 0">
-  <h1 style="font-size:22px;color:#203152;margin:0 0 8px">${esc(saludo(d))}, ${horas === 0 ? "tus ofertas están listas" : "no pierdas esta oportunidad"}</h1>
-  <p style="font-size:15px;line-height:1.5;color:#4b5263">${horas === 0 ? `Estas son las mejores ofertas del seguro todo riesgo para ${esc(vehiculo)}:` : `Tus precios para ${esc(vehiculo)} todavía están disponibles. Asegura tu vehículo hoy en línea, o un asesor te ayuda a elegir sin costo:`}</p>${avisoMenor(d)}
-  ${filas ? `<table style="width:100%;border-collapse:collapse;font-size:15px">${filas}</table>` : ""}
-  <p style="margin:24px 0 10px"><a href="${expedir}" style="background:#25D366;color:#0b2217;padding:14px 24px;border-radius:980px;text-decoration:none;font-weight:700;display:inline-block">Expedir mi póliza en línea</a></p>
-  <p style="font-size:13px;color:#646a78;margin:0 0 18px">Llenas tus datos y subes la foto de ${d.placa ? "la tarjeta de propiedad" : "la factura de compra"} y la cédula. Toma unos 5 minutos.</p>
-  <p style="font-size:14px"><a href="${ver}" style="color:#2d4777">Ver todas mis ofertas</a> &nbsp;·&nbsp; <a href="${wa}" style="color:#2d4777">Hablar con un asesor</a></p>
-  <p style="font-size:12px;color:#646a78;line-height:1.5;margin-top:28px">Recibes este correo porque ${delCrm(d) ? "un asesor de Vera Seguros cotizó tu seguro contigo" : "cotizaste en veraseguros.com"} y autorizaste el contacto sobre tu cotización. Precios sujetos a inspección y aceptación de cada aseguradora. Vera Asesores Ltda., NIT 901.039.892-0, Medellín. Para no recibir más correos responde "no más".</p></div>`;
+  const cob = (o: any, tag: string) => (o.coberturas ?? []).find((x: any) => x.tag === tag)?.valor ?? "";
+  const dato = (k: string, v: string) => v ? `<td style="padding:6px 8px 0 0;font-size:12px;color:#646a78;vertical-align:top">${k}<br><b style="color:#1d2433;font-size:13px">${esc(v.length > 26 ? v.slice(0, 25) + "…" : v)}</b></td>` : "";
+  const tarjetas = propuesta(ofertas).map(({ o, tag }, k) => `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;border:${k === 0 ? "2px solid #25D366" : "1px solid #e2e3e8"};border-radius:16px;background:${k === 0 ? "#f3fcf6" : "#ffffff"}">
+    ${k === 0 && tag === "Premium" ? `<tr><td style="padding:10px 18px 0;font-size:13px;font-weight:800;color:#0f7a3a;letter-spacing:.02em">★ PROPUESTA ESTRELLA · el mejor precio en Premium</td></tr>` : ""}
+    <tr><td style="padding:16px 18px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+        <td style="vertical-align:middle">${logoCia(o.aseguradora) ? `<img src="${logoCia(o.aseguradora)}" alt="${esc(nombreCia(o.aseguradora))}" height="26" style="display:block;height:26px;max-width:110px;border:0;margin:0 0 6px">` : ""}
+          <div style="font-size:16px;font-weight:700;color:#1d2433">${esc(nombreCia(o.aseguradora))}</div><div style="font-size:13px;color:#646a78">${esc(o.plan)}</div></td>
+        <td style="vertical-align:top;text-align:right;white-space:nowrap"><span style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${tag === "Premium" ? "#203152" : "#5c4400"};background:${tag === "Premium" ? "#e7ecf8" : "#fff3d6"};border-radius:980px;padding:4px 10px">${tag !== "Premium" ? "Mejor precio · " : ""}${tag}</span>
+          <div style="font-size:22px;font-weight:800;color:#203152;margin-top:8px">${peso(o.precio)}</div><div style="font-size:12px;color:#646a78">al año</div></td></tr></table>
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:6px"><tr>${dato("Resp. civil", cob(o, "RESEXT"))}${dato("Daños parciales", cob(o, "DEBPPD"))}${dato("Carro de reemplazo", cob(o, "VEHRPT"))}</tr></table>
+      ${d.valor ? `<div style="font-size:13px;color:#5c4400;margin-top:8px">Asegura ${esc(vaDe(o) || "un valor por confirmar")}</div>` : ""}
+      ${o.id ? `<a href="${det(o)}" style="display:inline-block;margin-top:10px;font-size:13px;color:#2d4777;text-decoration:none;font-weight:600">+ Ver detalle de la póliza</a>` : ""}
+    </td></tr></table>`).join("");
+  const boton = (h: string, t: string, bg: string, fg: string) => `<a href="${h}" style="display:block;margin:0 0 10px;padding:15px 16px;border-radius:14px;background:${bg};color:${fg};text-align:center;text-decoration:none;font-weight:700;font-size:16px">${t}</a>`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vera Seguros</title></head>
+  <body style="margin:0;padding:0;background:#f2f4f8"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${horas === 0 ? "Tus mejores precios de seguro todo riesgo, listos para comparar." : "Tus precios siguen disponibles. Te ayudamos a elegir sin costo."}</div>
+  <div style="padding:20px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1d2433">
+  <div style="background:#203152;border-radius:20px 20px 0 0;padding:24px 22px 22px">
+    <img src="https://veraseguros.com/assets/logo-vera-blanco.png" alt="Vera Seguros" width="96" style="display:block;border:0;margin:0 0 18px">
+    <div style="font-size:24px;line-height:1.25;font-weight:800;color:#ffffff">${esc(saludo(d))}, ${horas === 0 ? "tus ofertas están listas" : "no pierdas esta oportunidad"}</div>
+    <div style="font-size:15px;color:#c9d3ea;margin-top:8px">Seguro todo riesgo · ${esc(vehiculo)}</div>
+  </div>
+  <div style="background:#ffffff;border-radius:0 0 20px 20px;padding:20px 18px 22px">
+    <p style="font-size:15px;line-height:1.5;color:#4b5263;margin:0 0 16px">${horas === 0 ? "Comparamos las aseguradoras por ti. Estas son las mejores opciones:" : "Tus precios todavía están disponibles. Un asesor te ayuda a elegir, sin costo:"}</p>${avisoMenor(d)}
+    ${tarjetas}
+    <div style="margin:20px 0 6px">${boton(wa, "Hablar por WhatsApp", "#25D366", "#0b2217")}${boton(`tel:+${TEL_VERA}`, "Llamar a un asesor", "#203152", "#ffffff")}${boton(`https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&pdf=1&${u}#cotizador`, "Ver mi propuesta en PDF", "#e7ecf8", "#203152")}</div>
+    <p style="font-size:13px;color:#646a78;text-align:center;margin:4px 0 0">Te acompañamos en la expedición, sin costo.</p>
+  </div>
+  <p style="font-size:12px;color:#646a78;line-height:1.5;margin:16px 6px 0">Recibes este correo porque ${delCrm(d) ? "un asesor de Vera Seguros cotizó tu seguro contigo" : "cotizaste en veraseguros.com"} y autorizaste el contacto sobre tu cotización. Precios sujetos a inspección y aceptación de cada aseguradora. Vera Asesores Ltda., NIT 901.039.892-0, Medellín. Para no recibir más correos responde "no más".</p>
+  </div></div></body></html>`;
 }
 // Cotización hecha por el equipo en el cotizador del CRM: no es un cliente nuevo de la web.
 const delCrm = (d: any) => d?.utm?.source === "crm";
@@ -393,11 +427,11 @@ function htmlInterno(c: any, ofertas: any[], fallas: any[]) {
   ${ofertas.length ? `<table style="width:100%;font-size:14px;border-collapse:collapse">${ofertas.map((o) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e2e3e8">${esc(o.aseguradora)} · ${esc(o.plan)}${o.nivel ? ` <span style="color:#646a78">(${esc(o.nivel)})</span>` : ""}${d.valor || d.factura ? ` · asegura ${esc(vaDe(o) || "por confirmar")}` : ""}${o.id && (o.pdf_vera || o.pdf) ? ` · <a href="${SUPA}/functions/v1/autos?pdf=${c.id}.${c.token}&o=${o.id}" style="color:#2d4777">PDF</a>` : ""}</td><td style="padding:6px 0;border-bottom:1px solid #e2e3e8;text-align:right;font-weight:700">${peso(o.precio)}</td></tr>`).join("")}</table>` : "<p>Sin ofertas.</p>"}
   ${fallas.length ? `<p style="font-size:13px;color:#646a78">No cotizaron: ${fallas.map((f) => esc(`${f.aseguradora} (${f.estado || f.mensaje})`)).join(", ")}</p>` : ""}
   ${[[wa, "Escribirle por WhatsApp", "#25D366", "#0b2217"], [`https://veraseguros.com/cotizador-de-autos/?wz=${c.id}.${c.token}`, "Enviar por Woztell", "#203152", "#ffffff"],
-    [`https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&pdf=todas#cotizador`, "Todas las condiciones (PDF)", "#e7ecf8", "#203152"]]
+    [pdfVera(c), "Propuesta Vera (PDF)", "#e7ecf8", "#203152"], [`https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&pdf=todas#cotizador`, "Todas las condiciones (PDF)", "#e7ecf8", "#203152"]]
     .map(([h, t, bg, fg]) => `<a href="${h}" style="display:block;max-width:420px;margin:10px 0;padding:13px 16px;border-radius:12px;background:${bg};color:${fg};text-align:center;text-decoration:none;font-weight:600;font-size:15px">${t}</a>`).join("")}
-  <p style="margin:16px 0 20px;font-size:14px;line-height:2">${[[`${SUPA}/functions/v1/autos?tabla=${c.id}.${c.token}`, "Condiciones en Excel"], [pdfVera(c), "Comparativo PDF Vera"],
-    [`https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}#cotizador`, "Ver sus ofertas"], ...(c.pdf_url ? [[esc(c.pdf_url), "PDF de Agentemotor"]] : [])]
-    .map(([h, t]) => `<a href="${h}" style="color:#2d4777">${t}</a>`).join("<br>")}</p></div>`;
+  <p style="margin:16px 0 8px;font-size:14px;line-height:2">${[[`https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}#cotizador`, "Ver sus ofertas"], [`${SUPA}/functions/v1/autos?tabla=${c.id}.${c.token}`, "Condiciones en Excel"]]
+    .map(([h, t]) => `<a href="${h}" style="color:#2d4777">${t}</a>`).join("<br>")}</p>
+  ${c.pdf_url ? `<p style="margin:18px 0 0;font-size:11px;color:#9aa0ab">Uso interno: <a href="${esc(c.pdf_url)}" style="color:#9aa0ab">comparativo de Agentemotor</a></p>` : ""}</div>`;
 }
 // Aviso interno de una solicitud hecha en el cotizador de WhatsApp (bot de Woztell): solo datos, sin ofertas.
 // Lo mismo que pide el cotizador web, para que el vendedor reciba el chat listo para cotizar.
@@ -556,7 +590,7 @@ async function tareas() {
     if (!(await completa(c))) continue;
     const ofertas = await ofertasUnicas(c.id);
     if (!c.datos?.email || !ofertas.length) { if (!c.datos?.email || c.creado < hace(60)) await db.from("auto_cotizacion").update({ correo_cliente: new Date().toISOString() }).eq("id", c.id); continue; }
-    if (await correo(c.datos.email, `${saludo(c.datos)}, tus ofertas de seguro todo riesgo para ${c.datos.placa || "tu vehículo 0 km"}`, htmlSeguimiento(c, ofertas, 0), c.pdf_b64)) {
+    if (await correo(c.datos.email, `${saludo(c.datos)}, tus ofertas de seguro todo riesgo para ${c.datos.placa || "tu vehículo 0 km"}`, htmlSeguimiento(c, ofertas, 0), null)) {
       await db.from("auto_cotizacion").update({ correo_cliente: new Date().toISOString() }).eq("id", c.id); clientes++;
     }
   }
@@ -570,7 +604,7 @@ async function tareas() {
       if (!c.datos?.email || exp || c.wa_eleccion || c.retoma_baja || cliente !== false) { // ya lo tomó (CRM, correo) o no se pudo comprobar
         await db.from("auto_cotizacion").update({ [col]: new Date().toISOString() }).eq("id", c.id); continue; }
       const ofertas = await ofertasUnicas(c.id);
-      if (await correo(c.datos.email, `${saludo(c.datos)}, no pierdas la oferta de tu seguro todo riesgo`, htmlSeguimiento(c, ofertas, h), c.pdf_b64)) {
+      if (await correo(c.datos.email, `${saludo(c.datos)}, no pierdas la oferta de tu seguro todo riesgo`, htmlSeguimiento(c, ofertas, h), null)) {
         await db.from("auto_cotizacion").update({ [col]: new Date().toISOString() }).eq("id", c.id); correos++;
       }
     }
