@@ -32,10 +32,29 @@ Deno.serve(async (req) => {
       .eq("ref", m[1].toUpperCase()).is("conversado_at", null).gte("creado_at", desde).select("ref");
     marcado = (data?.length ?? 0) > 0;
   }
+  // Meta bloqueó un mensaje que ya había salido (type FAILED, p. ej. límite de marketing): se marca la cotización de autos reciente de ese celular
+  // y la tarea de autos avisa al equipo. El evento puede llegar antes de que autos guarde whatsapp_enviado, por eso no se exige.
+  if (confiable && j?.type === "FAILED") {
+    const tel = [j.from, j.to].map((x) => String(x ?? "").match(/^57(3\d{9})$/)?.[1]).find(Boolean);
+    console.log(`wa fallido ${tel ? "…" + tel.slice(-4) : "sin celular"} ${JSON.stringify(j?.data?.errors ?? j?.data?.error ?? Object.keys(j?.data ?? {})).slice(0, 300)}`);
+    if (tel) {
+      const { data: c } = await db.from("auto_cotizacion").select("id").eq("datos->>tel", tel).eq("estado", "aceptada").gte("creado", new Date(Date.now() - 48 * 36e5).toISOString()).order("creado", { ascending: false }).limit(1).maybeSingle();
+      if (c) await db.from("auto_cotizacion").update({ wa_fallo: new Date().toISOString() }).eq("id", c.id);
+    }
+    return ok({ ok: true, fallo: true });
+  }
   // Solo mensajes del cliente (TEXT/MISC con from); no los del bot, agentes ni difusiones.
   const entrante = ["TEXT", "MISC"].includes(j?.type) && !j?.messageEvent && typeof j?.from === "string";
   if (!confiable || !entrante) return ok({ ok: true, marcado, crm: false });
-  const { data: crm, error } = await db.rpc("wa_entrante", { p_tel: j.from, p_nombre: j?.memberExtra?.name ?? null, p_texto: texto });
+  // Nombre del perfil de WhatsApp: Woztell no documenta el campo; se prueban los lugares conocidos.
+  const nombre = [j?.memberExtra?.name, j?.member?.name, [j?.member?.firstName, j?.member?.lastName].filter(Boolean).join(" "),
+    j?.profile?.name, j?.data?.profile?.name, j?.contacts?.[0]?.profile?.name, j?.senderName, j?.name]
+    .find((v) => typeof v === "string" && v.trim()) ?? null;
+  // TEMPORAL: solo nombres de campos (sin valores) para confirmar dónde viene el nombre. Quitar después.
+  const rutas = (o: unknown, pre = ""): string[] => o && typeof o === "object"
+    ? Object.entries(o).flatMap(([k, v]) => [pre + k, ...rutas(v, pre + k + ".")]) : [];
+  console.log("payload_campos", nombre ? "CON_NOMBRE" : "SIN_NOMBRE", rutas(j).filter((r) => !r.startsWith("data.")).join(" | "));
+  const { data: crm, error } = await db.rpc("wa_entrante", { p_tel: j.from, p_nombre: nombre, p_texto: texto });
   if (error) console.error("wa_entrante", error.message);
   return ok({ ok: true, marcado, crm });
 });

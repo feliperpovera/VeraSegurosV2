@@ -455,6 +455,17 @@ function htmlInterno(c: any, ofertas: any[], fallas: any[]) {
     .map(([h, t]) => `<a href="${h}" style="color:#2d4777">${t}</a>`).join("<br>")}</p>
   ${c.pdf_url ? `<p style="margin:18px 0 0;font-size:11px;color:#9aa0ab">Uso interno: <a href="${esc(c.pdf_url)}" style="color:#9aa0ab">comparativo de Agentemotor</a></p>` : ""}</div>`;
 }
+function htmlBloqueado(c: any, ofertas: any[]) {
+  const d = c.datos ?? {}, top = propuesta(ofertas).map((x) => x.o);
+  const wa = `https://wa.me/57${d.tel}?text=` + encodeURIComponent(`Hola ${saludo(d)}, te escribo de Vera Seguros. Ya están las ofertas del seguro todo riesgo${d.placa ? " para la placa " + d.placa : ""}:${top.map((o) => `\n• ${lineaVera(o)}`).join("")}\nAquí las puedes ver completas: ${pdfVera(c)}\n¿Te ayudo a elegir?`);
+  return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;color:#1d2433;font-size:15px;line-height:1.5">
+  <h2 style="color:#203152;margin:0 0 8px">Llama a ${esc(d.nombre)} ${esc(d.apellido)}</h2>
+  <p style="margin:0 0 12px">WhatsApp bloqueó el mensaje con sus ofertas y no le llegó. Reenviarlo por Woztell no sirve hoy: llámale o escríbele desde otro celular.</p>
+  <p style="margin:0 0 12px">Celular: <b>${esc(d.tel)}</b><br>Vehículo: <b>${esc(d.placa || "0 km")}</b><br>Correo: ${esc(d.email || "—")}</p>
+  ${top.map((o) => `<div style="padding:6px 0;border-bottom:1px solid #e2e3e8">${esc(lineaVera(o))}</div>`).join("")}
+  ${[[`tel:+57${d.tel}`, "Llamar ahora", "#203152", "#ffffff"], [wa, "Escribirle desde mi WhatsApp", "#25D366", "#0b2217"], [pdfVera(c), "Ver su propuesta (PDF)", "#e7ecf8", "#203152"]]
+    .map(([h, t, bg, fg]) => `<a href="${h}" style="display:block;max-width:420px;margin:12px 0;padding:13px 16px;border-radius:12px;background:${bg};color:${fg};text-align:center;text-decoration:none;font-weight:600">${t}</a>`).join("")}</div>`;
+}
 // Aviso interno de una solicitud hecha en el cotizador de WhatsApp (bot de Woztell): solo datos, sin ofertas.
 // Lo mismo que pide el cotizador web, para que el vendedor reciba el chat listo para cotizar.
 // Campos del bot: tipo (persona|empresa), nit, razon, rep_nombre, rep_apellido, rep_cedula, nombres, apellidos, cedula, nac, genero,
@@ -603,6 +614,12 @@ async function tareas() {
         if (await whatsapp(c, "cotizacion_autos_ofertas_24h_v1_1", [nombre(c), vehiculo(c), linea(top[0])])) { await db.from("auto_cotizacion").update({ whatsapp_24h: new Date().toISOString() }).eq("id", c.id); whatsapps++; }
       }
     }
+  }
+  // WhatsApp bloqueado por Meta (lo marca wa-conv): aviso al equipo, una vez por cotización, para llamar o escribir desde otro número.
+  const { data: bloqueados } = await db.from("auto_cotizacion").select("id,token,datos").not("wa_fallo", "is", null).is("wa_fallo_aviso", null).is("wa_respuesta", null).gte("wa_fallo", hace(24 * 60)).limit(10);
+  for (const c of bloqueados ?? []) {
+    const d = c.datos ?? {};
+    if (await correo(EQUIPO, `LLAMAR: no le llegó el WhatsApp a ${d.nombre} ${d.apellido ?? ""} · ${d.placa || "0 km"} · ${d.tel}`, htmlBloqueado(c, await ofertasUnicas(c.id)))) await db.from("auto_cotizacion").update({ wa_fallo_aviso: new Date().toISOString() }).eq("id", c.id);
   }
   // Pasos de CRM → Correos: el gerente puede apagar cada uno.
   const { data: pasos } = await db.from("correo_paso").select("id,activo").in("id", ["autos_propuesta", "autos_24h"]);
@@ -844,8 +861,9 @@ Deno.serve(async (req) => {
       case "cotizar": { const r = await cotizar(b, req.headers.get("x-forwarded-for")?.split(",")[0] ?? "", await empleado(req)); return res(r.body, r.status); }
       case "expedir": { const r = await expedir(b); return res(r.body, r.status); }
       case "wz": { // botón "Enviar por Woztell" del correo interno: plantilla aprobada con la Premium de mejor precio y el comparativo
-        const { data: c } = await db.from("auto_cotizacion").select("id,token,datos,whatsapp_manual").eq("id", txt(b.id, 40)).maybeSingle();
+        const { data: c } = await db.from("auto_cotizacion").select("id,token,datos,whatsapp_manual,wa_fallo").eq("id", txt(b.id, 40)).maybeSingle();
         if (!c || c.token !== b.t) return res({ ok: false }, 403);
+        if (c.wa_fallo && Date.now() - Date.parse(c.wa_fallo) < 24 * 3_600_000) return res({ ok: false, error: "bloqueado" }); // Meta ya lo bloqueó hoy: insistir no sirve
         if (c.whatsapp_manual && Date.now() - Date.parse(c.whatsapp_manual) < 12 * 3_600_000) return res({ ok: false, error: "reciente" });
         const of = await ofertasUnicas(c.id), p = of.find((o) => o.nivel === "Premium"), d = c.datos ?? {};
         if (!of.length || !/^3\d{9}$/.test(d.tel ?? "")) return res({ ok: false, error: "datos" });

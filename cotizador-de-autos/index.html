@@ -692,7 +692,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     var cw = document.createElement('section'); cw.className = 'card'; cw.innerHTML = '<h2>Enviar por Woztell</h2><p class="hint" style="text-align:left">Le llega al cliente la plantilla aprobada con su mejor Premium y el enlace al comparativo en PDF.</p><button type="button" class="btn" id="wz-enviar">Enviar al cliente</button><p class="err" id="wz-msg" role="alert"></p>';
     document.querySelector('.wrap').appendChild(cw);
     $('wz-enviar').addEventListener('click', function(){ var b = this; b.disabled = true; b.textContent = 'Enviando…';
-      api({ accion:'wz', id:wz[0], t:wz[1] }).then(function(r){ b.textContent = 'Enviar al cliente'; b.disabled = !!r.ok; $('wz-msg').style.color = r.ok ? 'var(--accent)' : ''; $('wz-msg').textContent = r.ok ? 'Enviado a ' + (r.nombre || 'el cliente') + '.' : r.error === 'reciente' ? 'Ya se le envió en las últimas 12 horas.' : 'No se pudo enviar. Revisa Woztell.'; })
+      api({ accion:'wz', id:wz[0], t:wz[1] }).then(function(r){ b.textContent = 'Enviar al cliente'; b.disabled = !!r.ok; $('wz-msg').style.color = r.ok ? 'var(--accent)' : ''; $('wz-msg').textContent = r.ok ? 'Enviado a ' + (r.nombre || 'el cliente') + '.' : r.error === 'bloqueado' ? 'WhatsApp está bloqueando los mensajes a este cliente. Llámale o escríbele desde tu celular.' : r.error === 'reciente' ? 'Ya se le envió en las últimas 12 horas.' : 'No se pudo enviar. Revisa Woztell.'; })
       .catch(function(){ b.disabled = false; b.textContent = 'Enviar al cliente'; $('wz-msg').textContent = 'Sin conexión. Intenta de nuevo.'; }); });
   }
 
