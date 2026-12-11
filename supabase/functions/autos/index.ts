@@ -616,7 +616,9 @@ async function tareas() {
     }
   }
   // WhatsApp bloqueado por Meta (lo marca wa-conv): aviso al equipo, una vez por cotización, para llamar o escribir desde otro número.
-  const { data: bloqueados } = await db.from("auto_cotizacion").select("id,token,datos").not("wa_fallo", "is", null).is("wa_fallo_aviso", null).is("wa_respuesta", null).gte("wa_fallo", hace(24 * 60)).limit(10);
+  // Solo con config_interna wa_fallo_correo = "on". Apagado desde 2026-12-11 (cambio de línea y cupo de Resend); el bloqueo se sigue guardando en wa_fallo.
+  const { data: avisar } = await db.from("config_interna").select("v").eq("k", "wa_fallo_correo").maybeSingle();
+  const { data: bloqueados } = avisar?.v !== "on" ? { data: [] } : await db.from("auto_cotizacion").select("id,token,datos").not("wa_fallo", "is", null).is("wa_fallo_aviso", null).is("wa_respuesta", null).gte("wa_fallo", hace(24 * 60)).limit(10);
   for (const c of bloqueados ?? []) {
     const d = c.datos ?? {};
     if (await correo(EQUIPO, `LLAMAR: no le llegó el WhatsApp a ${d.nombre} ${d.apellido ?? ""} · ${d.placa || "0 km"} · ${d.tel}`, htmlBloqueado(c, await ofertasUnicas(c.id)))) await db.from("auto_cotizacion").update({ wa_fallo_aviso: new Date().toISOString() }).eq("id", c.id);
