@@ -3,6 +3,7 @@
 // 2) cada sección queda en su título con ícono; el contenido se abre al tocarlo
 //    (hidden="until-found": Google y Ctrl+F lo encuentran), 3) la intro larga se corta a 3 líneas.
 (function () {
+  if (window.veraSimple) return; window.veraSimple = 1;   // conversion.js puede cargarse dos veces
   var en = /^en/i.test(document.documentElement.lang || '');
   var MAS = en ? 'Read more' : 'Ver más', MENOS = en ? 'Show less' : 'Ver menos';
   // Íconos de trazo (24×24) elegidos por palabras del título; el último es el de siempre.
@@ -26,6 +27,26 @@
   function slug(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60); }
 
   var abierta = null;
+  // Barra inferior tipo app (solo celular; el estilo está en diseno.css).
+  if (!en) {
+    var TABS = [['/', 'Inicio', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'], ['/Seguros.dc.html', 'Seguros', '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>'],
+      ['/seguros/salud/', 'Salud', '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>'], ['/seguros/auto/', 'Autos', '<path d="M5 17h14M3 13l2-6h14l2 6v4H3zM7 17v2M17 17v2"/>']];
+    var bar = document.createElement('nav'), ruta = location.pathname, mejor = -1;
+    bar.className = 'v-tabbar'; bar.setAttribute('aria-label', 'Accesos rápidos');
+    TABS.forEach(function (t, i) { if (t[0] === '/' ? ruta === '/' : ruta.indexOf(t[0]) === 0 || (i === 1 && /^\/seguros\//.test(ruta) && mejor < 0)) mejor = i; });
+    TABS.forEach(function (t, i) {
+      var a = document.createElement('a'); a.href = t[0];
+      a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t[2] + '</svg><span>' + t[1] + '</span>';
+      a.setAttribute('aria-label', t[1]); if (i === mejor) a.setAttribute('aria-current', 'page');
+      bar.appendChild(a);
+    });
+    var wa = document.createElement('a');
+    wa.href = 'https://wa.me/573156705627?text=' + encodeURIComponent('Hola Vera Seguros, quiero cotizar un seguro.');
+    wa.className = 'v-tab-wa btn-wa btn-wa-barra'; wa.target = '_blank'; wa.rel = 'noopener'; wa.setAttribute('aria-label', 'Cotizar por WhatsApp');
+    wa.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4.2A8 8 0 1 1 8.6 19z"/></svg><span>Cotizar</span>';
+    bar.appendChild(wa);
+    document.body.appendChild(bar);
+  }
   var fondo = document.createElement('div');
   fondo.className = 'v-fondo';
   fondo.addEventListener('click', function () { if (abierta) abierta(false); });
