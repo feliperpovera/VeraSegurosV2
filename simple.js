@@ -7,7 +7,7 @@
   var MAS = en ? 'Read more' : 'Ver más', MENOS = en ? 'Show less' : 'Ver menos';
   // Íconos de trazo (24×24) elegidos por palabras del título; el último es el de siempre.
   var IC = [
-    [/precio|cuest|vale|valor|pag|tarifa|price|cost|pay/i, '<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>'],
+    [/precio|cuest|\bvale\b|valor|\bpag(ar|o|os)\b|tarifa|price|cost|\bpay/i, '<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>'],
     [/cubr|cobertura|incluy|protec|cover|exclu/i, '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'],
     [/compañ|aseguradora|empresa|sura|coomeva|colsanitas|allianz|bol[ií]var|compan|insurer/i, '<path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M3 21h18"/>'],
     [/edad|mayor|niñ|hij|famil|embaraz|mujer|age|family|child|senior/i, '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4 4 0 0 1 7-2.6"/>'],
@@ -20,7 +20,7 @@
     [/./, '<path d="M4 5h16M4 12h16M4 19h10"/>']
   ];
   function icono(t) {
-    for (var i = 0; i < IC.length; i++) if (IC[i][0].test(t)) return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[i][1] + '</svg>';
+    for (var i = 0; i < IC.length; i++) if (IC[i][0].test(t)) return '<span class="v-ic v-c' + i + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + IC[i][1] + '</svg></span>';
   }
   function palabras(n) { return (n.textContent || '').trim().split(/\s+/).length; }
   function slug(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60); }
@@ -51,7 +51,7 @@
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'v-sec';
       b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', caja.id);
-      b.innerHTML = '<span class="v-ic">' + icono(titulo) + '</span><span class="v-sec-t"></span>';
+      b.innerHTML = icono(titulo) + '<span class="v-sec-t"></span>';
       b.querySelector('.v-sec-t').textContent = titulo;
       h.textContent = ''; h.appendChild(b); h.classList.add('v-h');
       // Al abrir, el contenido sube como hoja de app (sigue en su lugar del HTML).
@@ -81,7 +81,7 @@
       secciones.forEach(function (s) {
         var a = document.createElement('a');
         a.href = '#' + s.h.id; a.className = 'v-tarjeta';
-        a.innerHTML = '<span class="v-ic">' + icono(s.t) + '</span><span class="v-tarjeta-t"></span>';
+        a.innerHTML = icono(s.t) + '<span class="v-tarjeta-t"></span>';
         a.querySelector('.v-tarjeta-t').textContent = s.t.replace(/^¿|\?$/g, '');
         a.addEventListener('click', function (e) { e.preventDefault(); s.abrir(true); });
         nav.appendChild(a);

@@ -218,6 +218,8 @@ h2.v-h{margin:0 !important;font-size:inherit}
 @keyframes v-aparece{from{opacity:0}}
 @media (min-width:834px){.v-mas:not([hidden]){left:50%;right:auto;bottom:auto;top:50%;width:min(720px,92vw);max-height:84vh;border-radius:22px;transform:translate(-50%,-50%);animation:none}.v-tarjeta{flex-basis:170px}}
 @media (prefers-reduced-motion:reduce){.v-mas:not([hidden]),.v-hoja-on .v-fondo{animation:none}.v-tarjeta{transition:none}}
+/* Un color por tema en los íconos (orden de IC en simple.js: precio, coberturas, compañías, familia, pasos, comparar, preguntas, salud, autos, fuentes, otro) */
+.v-c0{background:#e8f6ef}.v-c0 svg{stroke:#1f8a5c}.v-c1{background:#e8f0fe}.v-c1 svg{stroke:#2f6fd6}.v-c2{background:#f1ecfb}.v-c2 svg{stroke:#7a4fd0}.v-c3{background:#fdecef}.v-c3 svg{stroke:#d6456b}.v-c4{background:#fff3e3}.v-c4 svg{stroke:#d9822b}.v-c5{background:#e6f7f8}.v-c5 svg{stroke:#13899a}.v-c6{background:#fdf6dc}.v-c6 svg{stroke:#b8860b}.v-c7{background:#fdeceb}.v-c7 svg{stroke:#d2463b}.v-c8{background:#eceef7}.v-c8 svg{stroke:#3f4f8f}.v-c9{background:#f0f2f5}.v-c9 svg{stroke:#5b6472}.v-c10{background:#eef2f8}.v-c10 svg{stroke:#203152}
 .v-corto{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .v-mas-mini{min-height:44px;border:0;padding:0;background:none;color:#218166;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .v-mas-mini:hover{text-decoration:underline}

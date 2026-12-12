@@ -35,4 +35,4 @@
   }, true);
 })();
 // Carga simple.js (menos texto a la vista) en las mismas páginas que este archivo.
-(function () { var s = document.createElement('script'); s.src = '/simple.js?v=7'; s.defer = true; document.head.appendChild(s); })();
+(function () { var s = document.createElement('script'); s.src = '/simple.js?v=9'; s.defer = true; document.head.appendChild(s); })();
