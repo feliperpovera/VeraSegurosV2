@@ -2008,17 +2008,25 @@ async function cambiosPoliza(m, p, x) {
 // El mismo cotizador de veraseguros.com; con ?crm=1 usa la sesión del empleado en lugar del SMS.
 // Al cotizar, el cliente, la oportunidad y la tarea se crean solos en Supabase (trigger crm en auto_cotizacion).
 // SURA individual y colectiva: la página SURA (?crm=1) cotiza y expide directo con la API de SURA (función autos-sura), sin SMS.
+// APIs propias: cada API directa de una aseguradora (sin Agentemotor). [botón, cotizador (vacío = cotiza dentro del comparativo), título, clave en APIs].
+// Para sumar otra API propia: una línea aquí y su fila en Usuarios y contraseñas. Meta: que todo cotice por aquí y dejar Agentemotor.
 const PANEL_COTIZAR = { nuevo: ['Comparativo nuevo', '/cotizador-de-autos/?crm=1', 'Cotizar seguro nuevo'], renovacion: ['Renovación', '/cotizador-de-autos/?crm=1&tipo=renovacion', 'Cotizar renovación'],
-  sura: ['SURA individual', '/seguros-autos-sura/?crm=1', 'Cotizar con SURA (API)'], colectiva: ['SURA colectiva', '/seguros-autos-sura/?crm=1&tipo=colectiva', 'Cotizar colectiva SURA (API)'] };
+  propias: ['APIs propias', '', 'APIs propias'] };
+const APIS_PROPIAS = { sura: ['API SURA', '/seguros-autos-sura/?crm=1', 'API SURA · individual', 'sura'], colectiva: ['API SURA colectiva', '/seguros-autos-sura/?crm=1&tipo=colectiva', 'API SURA · colectiva', 'sura'],
+  qualitas: ['API Qualitas', '', 'API Qualitas', 'qualitas'], claves: ['Usuarios y contraseñas', '', 'Usuarios y contraseñas de las APIs propias', ''] };
 function cotizar(m, inicial) {
-  // Paneles: comparativo nuevo y renovación (Agentemotor) y SURA directo (individual y colectiva).
-  const PANEL = PANEL_COTIZAR;
+  // Paneles: comparativo nuevo y renovación (Agentemotor) y APIs propias (submenú: SURA, Qualitas… y sus credenciales).
   const abre = (k) => {
+    const propia = APIS_PROPIAS[k], top = propia ? 'propias' : k, p = propia ?? PANEL_COTIZAR[k];
     if (location.hash.slice(1) !== `cotizar/${k}` && k !== 'nuevo') history.replaceState(null, '', `#cotizar/${k}`);
-    m.innerHTML = `<h1>${PANEL[k][2]}</h1><div class="segmento" role="group" aria-label="Qué vas a cotizar" style="margin-bottom:14px">${Object.entries(PANEL).map(([x, [t]]) => `<button data-panel="${x}" aria-pressed="${x === k}">${t}</button>`).join('')}</div><iframe class="cotizador" id="cot" title="Cotizador de autos: ${PANEL[k][0]}" src="${PANEL[k][1]}"></iframe>`;
-    m.querySelectorAll('[data-panel]').forEach((b) => b.onclick = () => abre(b.dataset.panel));
+    const seg = (lista, sel, etiqueta) => `<div class="segmento" role="group" aria-label="${etiqueta}" style="margin-bottom:14px">${Object.entries(lista).map(([x, [t]]) => `<button data-panel="${x}" aria-pressed="${x === sel}">${t}</button>`).join('')}</div>`;
+    m.innerHTML = `<h1>${p[2]}</h1>${seg(PANEL_COTIZAR, top, 'Qué vas a cotizar')}${propia ? seg(APIS_PROPIAS, k, 'APIs propias') : ''}
+      ${propia && !p[1] && k === 'qualitas' ? '<div class="card"><p class="muted" style="margin:0">Qualitas cotiza sola dentro del Comparativo nuevo apenas tenga usuario y contraseña: su precio aparece junto a las demás aseguradoras.</p></div>' : ''}
+      ${p[1] ? `<iframe class="cotizador" id="cot" title="Cotizador de autos: ${p[0]}" src="${p[1]}"></iframe>` : ''}<div id="apiCaja" style="margin-top:16px"></div>`;
+    m.querySelectorAll('[data-panel]').forEach((b) => b.onclick = () => abre(b.dataset.panel === 'propias' ? 'sura' : b.dataset.panel));
+    if (propia) apis(m.querySelector('#apiCaja'), p[3]);
   };
-  abre(PANEL[inicial] ? inicial : 'nuevo');
+  abre(PANEL_COTIZAR[inicial] || APIS_PROPIAS[inicial] ? (inicial === 'propias' ? 'sura' : inicial) : 'nuevo');
 }
 addEventListener('message', (e) => {
   if (e.origin === location.origin && e.data?.veraCotizador === 'alto') { const f = document.getElementById('cot'); if (f) f.style.height = e.data.alto + 'px'; }
@@ -2205,6 +2213,62 @@ async function saludPolizas(caja) {
     <table><tr><th>Control de coherencia</th><th class="n">Pólizas</th></tr>${ctrl}</table></div>
     <p style="margin-top:12px"><b>Casos de prueba:</b> ${(casos ?? []).length - malos.length} de ${(casos ?? []).length} se cumplen.${malos.map((c) => `<br><span class="down">✗ ${esc(c.descripcion)}</span>`).join('')}</p>
     <p class="muted">Últimas corridas: ${(corr ?? []).map((c) => `${esc(c.proceso)} ${new Date(c.inicio).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })} ${c.ok === false ? '<span class="down">falló</span>' : c.ok ? 'ok' : 'en curso'}`).join(' · ') || 'sin registro aún'}</p>`;
+}
+// APIs propias (Cotizar autos → APIs propias): usuario y contraseña de cada API directa (la contraseña va cifrada y nunca se muestra) y chequeo.
+// solo = clave de una compañía (panel de esa API) o vacío (todas). Solo acceso total edita; la función apis rechaza a los demás.
+async function apis(m, solo) {
+  if (yo.rol !== 'gerente') { m.innerHTML = ''; return; }
+  const data = await llamar('apis', { accion: 'listar' });
+  if (!data?.ok) { m.innerHTML = `<div class="card"><h2>Usuarios y contraseñas</h2><p class="muted">${esc(data?.error || 'No se pudo cargar')}</p></div>`; return; }
+  data.apis = data.apis.filter((a) => solo ? a.cia === solo : a.cia !== 'agentemotor' && a.via === 'directa');
+  const VIA = { directa: ['API directa', 'ok'], agentemotor: ['Vía Agentemotor', 'curso'], sin_api: ['Sin API', ''] };
+  const estado = (a) => !a.prueba ? '<span class="muted">—</span>' : a.chequeo == null ? '<span class="chip alerta">Sin probar</span>'
+    : `<span class="chip ${a.chequeo_ok ? 'ok' : 'mal'}">${a.chequeo_ok ? 'Conecta' : 'Falla'}</span> <span class="muted">${esc(fecha(a.chequeo))} · ${esc(a.chequeo_msg || '')}</span>`;
+  const directas = data.apis.filter((a) => a.via === 'directa');
+  m.innerHTML = `<div class="card"><h2>Usuarios y contraseñas${solo ? '' : ' · APIs propias'}</h2>
+      <p class="muted">${solo ? 'Si la compañía cambia el usuario o la contraseña, cámbialos aquí: la siguiente cotización ya usa los nuevos.' : `${directas.length} APIs propias, ${directas.filter((a) => a.chequeo_ok).length} conectan.`} Las contraseñas se guardan cifradas y no se vuelven a mostrar.</p>
+      <div class="fila"><button class="b" id="apiProbar" type="button">${solo ? 'Probar conexión' : 'Probar todas'}</button>${solo ? '' : '<button class="s" id="apiNueva" type="button">Agregar API propia</button>'}<span id="apiMsg" class="muted" role="status"></span></div></div>
+    <div class="card scroll"><table><tr><th>Compañía</th><th>Conexión</th><th>Usuario</th><th>Contraseña</th><th>Estado</th><th>Cambiada</th><th></th></tr>
+      ${data.apis.map((a) => `<tr><td><b>${esc(a.nombre)}</b>${a.nota ? `<br><span class="muted">${esc(a.nota)}</span>` : ''}</td>
+        <td><span class="chip ${VIA[a.via][1]}">${VIA[a.via][0]}</span></td><td>${esc(a.usuario || '—')}</td><td>${a.tiene_clave ? '••••••••' : '<span class="muted">—</span>'}</td>
+        <td>${estado(a)}</td><td class="muted">${a.actualizado ? `${esc(fecha(a.actualizado))}<br>${esc(a.actualizado_por || '')}` : '—'}</td>
+        <td class="fila"><button class="s" data-api-ed="${esc(a.cia)}" type="button">Editar</button>${a.prueba ? `<button class="s" data-api-pr="${esc(a.cia)}" type="button">Probar</button>` : ''}</td></tr>`).join('')}</table></div>
+    <div class="card oculto" id="apiForm"><h2 id="apiTit">Editar</h2><form id="fApi">
+      <div class="fila"><input name="cia" required pattern="[a-z0-9_]+" placeholder="Clave corta (ej. sura)" aria-label="Clave corta"><input name="nombre" required placeholder="Nombre" aria-label="Nombre" style="flex:1">
+        <select name="via" aria-label="Conexión"><option value="directa">API directa</option><option value="agentemotor">Vía Agentemotor</option><option value="sin_api">Sin API</option></select></div>
+      <div class="fila" style="margin-top:8px"><input name="url" type="url" placeholder="URL de la API (vacío = la del código)" aria-label="URL" style="flex:1"></div>
+      <div class="fila" style="margin-top:8px"><input name="usuario" placeholder="Usuario" aria-label="Usuario" autocomplete="off" style="flex:1">
+        <input name="clave" type="password" placeholder="Contraseña nueva (vacío = no cambiar)" aria-label="Contraseña" autocomplete="new-password" style="flex:1"></div>
+      <textarea name="extra" placeholder="Datos adicionales, uno por línea (ej. negocio=12345, agente=678, tenant=vera)" aria-label="Datos adicionales" style="margin-top:8px;min-height:70px;width:100%"></textarea>
+      <input name="nota" placeholder="Nota (ej. a quién pedir credenciales)" aria-label="Nota" style="margin-top:8px;width:100%">
+      <div class="fila" style="margin-top:8px"><button class="b">Guardar y probar</button><button class="s" type="button" id="apiCancelar">Cancelar</button><span id="apiFMsg" class="muted" role="status"></span></div></form></div>`;
+  const msg = m.querySelector('#apiMsg'), form = m.querySelector('#fApi'), caja = m.querySelector('#apiForm');
+  const abrir = (a) => {
+    caja.classList.remove('oculto'); m.querySelector('#apiTit').textContent = a ? `Editar ${a.nombre}` : 'Agregar compañía';
+    form.reset(); form.cia.readOnly = !!a; if (!a) form.via.value = 'directa';
+    if (a) { for (const k of ['cia', 'nombre', 'via', 'url', 'usuario', 'nota']) form[k].value = a[k] ?? ''; form.extra.value = Object.entries(a.extra || {}).map(([k, v]) => `${k}=${v}`).join('\n'); }
+    caja.scrollIntoView({ behavior: 'smooth' }); (a ? form.usuario : form.cia).focus();
+  };
+  m.querySelectorAll('[data-api-ed]').forEach((b) => b.onclick = () => abrir(data.apis.find((a) => a.cia === b.dataset.apiEd)));
+  m.querySelector('#apiNueva')?.addEventListener('click', () => abrir(null));
+  m.querySelector('#apiCancelar').onclick = () => caja.classList.add('oculto');
+  const probar = async (b, cia) => {
+    b.disabled = true; msg.textContent = 'Probando…';
+    const r = await llamar('apis', { accion: 'probar', ...(cia ? { cia } : {}) });
+    msg.textContent = r?.ok ? Object.entries(r.resultados).map(([c, x]) => `${c}: ${x.ok ? 'conecta' : 'falla'}`).join(' · ') : (r?.error || 'No se pudo probar');
+    setTimeout(() => m.isConnected && apis(m, solo), 1200);
+  };
+  m.querySelector('#apiProbar').onclick = (e) => probar(e.target, solo);
+  m.querySelectorAll('[data-api-pr]').forEach((b) => b.onclick = () => probar(b, b.dataset.apiPr));
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = form, extra = Object.fromEntries(f.extra.value.split('\n').map((l) => l.split('=')).filter((p) => p.length > 1 && p[0].trim()).map(([k, ...v]) => [k.trim().toLowerCase(), v.join('=').trim()]));
+    const fm = m.querySelector('#apiFMsg'); fm.textContent = 'Guardando…';
+    const r = await llamar('apis', { accion: 'guardar', cia: f.cia.value, nombre: f.nombre.value, via: f.via.value, url: f.url.value, usuario: f.usuario.value, clave: f.clave.value, extra, nota: f.nota.value });
+    if (!r?.ok) return fm.textContent = r?.error || 'No se pudo guardar';
+    fm.textContent = r.prueba ? `Guardado · ${r.prueba.ok ? 'conecta' : 'falla: ' + r.prueba.msg}` : 'Guardado';
+    setTimeout(() => m.isConnected && apis(m, solo), 1500);
+  };
 }
 async function ajustes(m) {
   const [{ data: tar }, { data: pls }, { data: wzUrl }, { data: carKey }] = await Promise.all([sb.from('comision_tarifa').select('*').order('aseguradora'), sb.from('plantilla').select('*').order('canal').order('nombre'), sb.rpc('woztell_webhook'), sb.rpc('clave_caratulas')]);
