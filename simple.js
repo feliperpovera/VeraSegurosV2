@@ -9,15 +9,16 @@
   // Íconos de trazo (24×24) elegidos por palabras del título; el último es el de siempre.
   var IC = [
     [/precio|cuest|\bvale\b|valor|\bpag(ar|o|os)\b|tarifa|price|cost|\bpay/i, '<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>'],
-    [/cubr|cobertura|incluy|protec|cover|exclu/i, '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'],
-    [/compañ|aseguradora|empresa|sura|coomeva|colsanitas|allianz|bol[ií]var|compan|insurer/i, '<path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M3 21h18"/>'],
-    [/edad|mayor|niñ|hij|famil|embaraz|mujer|age|family|child|senior/i, '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4 4 0 0 1 7-2.6"/>'],
+    [/cubr|cobertura|incluy|protec|cover|exclu|siniestro|acompa/i, '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'],
+    [/compañ|aseguradora|empresa|hogar|casa|arrend|sura|coomeva|colsanitas|allianz|bol[ií]var|compan|insurer/i, '<path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M3 21h18"/>'],
+    [/edad|mayor|niñ|hij|famil|\bvida\b|embaraz|mujer|age|family|child|senior/i, '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4 4 0 0 1 7-2.6"/>'],
     [/c[oó]mo|paso|contrat|tr[aá]mite|solicit|how|step|apply/i, '<path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10"/>'],
     [/diferencia|compar|mejor|vs|elegir|cu[aá]l|better|best|choose/i, '<path d="M12 3v18M5 8l-3 6h6zM19 8l-3 6h6zM5 8h14"/>'],
     [/pregunta|duda|qu[eé] es|faq|what is/i, '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>'],
     [/m[eé]dic|cl[ií]nica|hospital|salud|doctor|health|clinic/i, '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/><path d="M12 10v4M10 12h4"/>'],
     [/auto|carro|moto|veh[ií]c|soat|car/i, '<path d="M5 17h14M3 13l2-6h14l2 6v4H3zM7 17v2M17 17v2"/>'],
-    [/fuente|dato|metodolog|source/i, '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>'],
+    [/fuente|dato|metodolog|source|explic|clausul/i, '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>'],
+    [/renov|revis|actualiz/i, '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>'],
     [/./, '<path d="M4 5h16M4 12h16M4 19h10"/>']
   ];
   function icono(t) {
@@ -52,6 +53,74 @@
   fondo.addEventListener('click', function () { if (abierta) abierta(false); });
   document.body.appendChild(fondo);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && abierta) abierta(false); });
+  // Convierte una caja oculta en hoja de app que sube al tocar el botón (el contenido sigue en su lugar del HTML).
+  function hoja(caja, titulo, b) {
+    var cab = document.createElement('div');
+    cab.className = 'v-hoja-cab';
+    cab.innerHTML = '<b></b><button type="button" class="v-cerrar" aria-label="' + (en ? 'Close' : 'Cerrar') + '">✕</button>';
+    cab.querySelector('b').textContent = titulo;
+    caja.insertBefore(cab, caja.firstChild);
+    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo);
+    function abrir(si) {
+      if (si && abierta && abierta !== abrir) abierta(false);
+      if (si) caja.removeAttribute('hidden'); else caja.setAttribute('hidden', 'until-found');
+      b.setAttribute('aria-expanded', si);
+      document.documentElement.classList.toggle('v-hoja-on', si);
+      abierta = si ? abrir : null;
+      if (si) { caja.scrollTop = 0; cab.querySelector('button').focus({ preventScroll: true }); } else b.focus({ preventScroll: true });
+    }
+    cab.querySelector('button').addEventListener('click', function () { abrir(false); });
+    b.addEventListener('click', function () { abrir(caja.hasAttribute('hidden')); });
+    caja.addEventListener('beforematch', function () { abrir(true); });
+    return abrir;
+  }
+  // Listas de texto del inicio y de las páginas .dc → rejilla de íconos; el texto de cada ítem va a su hoja.
+  function rejillas() {
+  document.querySelectorAll('main ul.v-cols, .v-tile ul:not([class]), ul.v-cols').forEach(function (ul) {
+    var lis = [].slice.call(ul.children);
+    if (ul.classList.contains('v-grid') || !lis.length || !lis.every(function (li) { return li.querySelector('h3, strong'); })) return;
+    ul.classList.add('v-grid');
+    lis.forEach(function (li, k) {
+      var titulo = li.querySelector('h3, strong').textContent.trim().replace(/:$/, '');
+      var caja = document.createElement('div');
+      caja.className = 'v-mas'; caja.setAttribute('hidden', 'until-found');
+      while (li.firstChild) caja.appendChild(li.firstChild);
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'v-app'; b.setAttribute('aria-expanded', 'false');
+      b.innerHTML = icono(titulo) + '<span></span>';
+      b.lastChild.textContent = titulo;
+      li.appendChild(b); li.appendChild(caja);
+      hoja(caja, titulo, b);
+    });
+    // Párrafos sueltos junto a la lista: plegados tras «Ver más».
+    var ps = [].slice.call(ul.parentNode.children).filter(function (n) { return n.tagName === 'P'; });
+    if (ps.length && ul.parentNode.matches('div.v-sub')) {
+      var caja = document.createElement('div');
+      caja.className = 'v-pleg'; caja.setAttribute('hidden', 'until-found');
+      ul.after(caja); ps.forEach(function (x) { caja.appendChild(x); });
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'v-mas-mini'; b.textContent = MAS; b.setAttribute('aria-expanded', 'false');
+      ul.after(b);
+      var ver = function (si) { if (si) caja.removeAttribute('hidden'); else caja.setAttribute('hidden', 'until-found'); b.setAttribute('aria-expanded', si); b.textContent = si ? MENOS : MAS; };
+      b.addEventListener('click', function () { ver(caja.hasAttribute('hidden')); });
+      caja.addEventListener('beforematch', function () { ver(true); });
+    }
+  });
+  // Subtítulos largos: 2 líneas; se abren al tocarlos.
+  document.querySelectorAll('.v-head p.v-sub, p.sub, .hero p.lead').forEach(function (x) {
+    if (palabras(x) <= 18 || x.dataset.vc) return;
+    x.dataset.vc = 1; x.classList.add('v-corto2');
+    x.addEventListener('click', function () { x.classList.remove('v-corto2'); });
+  });
+  }
+  rejillas();
+  // Las páginas .dc pintan su contenido después (React): se repite cuando aparece.
+  var raiz = document.getElementById('dc-root');
+  if (raiz && window.MutationObserver) {
+    var t, mo = new MutationObserver(function () { clearTimeout(t); t = setTimeout(rejillas, 250); });
+    mo.observe(raiz, { childList: true, subtree: true });
+    setTimeout(function () { mo.disconnect(); }, 12000);
+  }
   document.querySelectorAll('.prosa, main .block > .wrap').forEach(function (p) {
     var h2s = [].slice.call(p.children).filter(function (n) { return n.tagName === 'H2'; });
     var secciones = [];
@@ -75,24 +144,7 @@
       b.innerHTML = icono(titulo) + '<span class="v-sec-t"></span>';
       b.querySelector('.v-sec-t').textContent = titulo;
       h.textContent = ''; h.appendChild(b); h.classList.add('v-h');
-      // Al abrir, el contenido sube como hoja de app (sigue en su lugar del HTML).
-      var cab = document.createElement('div');
-      cab.className = 'v-hoja-cab';
-      cab.innerHTML = '<b></b><button type="button" class="v-cerrar" aria-label="' + (en ? 'Close' : 'Cerrar') + '">✕</button>';
-      cab.querySelector('b').textContent = titulo;
-      caja.insertBefore(cab, caja.firstChild);
-      caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo);
-      function abrir(si) {
-        if (si && abierta && abierta !== abrir) abierta(false);
-        if (si) caja.removeAttribute('hidden'); else caja.setAttribute('hidden', 'until-found');
-        b.setAttribute('aria-expanded', si);
-        document.documentElement.classList.toggle('v-hoja-on', si);
-        abierta = si ? abrir : null;
-        if (si) { caja.scrollTop = 0; cab.querySelector('button').focus({ preventScroll: true }); } else b.focus({ preventScroll: true });
-      }
-      cab.querySelector('button').addEventListener('click', function () { abrir(false); });
-      b.addEventListener('click', function () { abrir(caja.hasAttribute('hidden')); });
-      caja.addEventListener('beforematch', function () { abrir(true); });
+      var abrir = hoja(caja, titulo, b);
       secciones.push({ h: h, t: titulo, abrir: abrir });
     });
     // Carrusel horizontal de temas (desliza de lado); tocar una tarjeta abre su sección.
