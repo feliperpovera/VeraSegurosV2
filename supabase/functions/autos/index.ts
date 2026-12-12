@@ -2,6 +2,7 @@
 // Acciones (POST JSON desde veraseguros.com): ciudades, marcas, referencias, vehiculos, sms, cotizar, ofertas.
 // Agente Motor llama a ?cb=<id>.<token> con cada oferta (policy_list) o error (error_message).
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import * as qualitas from "./qualitas.ts";
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const API = "https://apipro.agentemotor.com";
 const SUPA = Deno.env.get("SUPABASE_URL")!;
@@ -292,6 +293,11 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   if (error) return { status: 500, body: { ok: false } };
 
   if (ren) await db.from("auto_oferta").insert({ cotizacion_id: c.id, evento: "oferta", data: ofertaRenovacion(ren) });
+  // Quálitas directo (sin costo por cotización) en paralelo a Agentemotor; llega al cotizador como una oferta más.
+  if (Deno.env.get("QUALITAS_USER") && !empresa && fasecolda && modelo && !excluir.includes("qualitas")) {
+    const t0 = qualitasDirecto(c.id, datos, b).catch((e) => console.error(`qualitas ${e}`));
+    (globalThis as any).EdgeRuntime?.waitUntil?.(t0);
+  }
   const r = await agm("/app/co/customers/quotation", { method: "POST", body: JSON.stringify(cuerpo(c.id, t, datos)) });
   const ok = r.status === 200;
   await db.from("auto_cotizacion").update({ estado: ok ? "aceptada" : "rechazada", opp_id: r.body?.opp_id ? String(r.body.opp_id) : null, respuesta: r.body,
@@ -304,6 +310,17 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   if (r.status === 403 && /saldo/i.test(msg)) await avisoSinSaldo(msg).catch((e) => console.error(`sin saldo ${e}`));
   if (!ok) return { status: 200, body: { ok: false, id: c.id, t, error: /p[uú]blico/i.test(msg) ? "publico" : /placa no encontrada/i.test(msg) || (r.status === 400 && !fasecolda) ? "placa" : "servicio" } };
   return { status: 200, body: { ok: true, id: c.id, t, canal: canal(c.id) } };
+}
+async function qualitasDirecto(id: string, d: any, b: any) {
+  const valor = d.factura || d.valor || Number((await versiones(b.marca ?? b.menor?.marca, d.modelo, b.ref ?? b.menor?.ref, d.ceroKm)).find((x: any) => String(x.fasecolda) === d.fasecolda)?.valor) || 0;
+  if (!valor) return console.error(`qualitas sin valor fasecolda ${d.fasecolda}`);
+  const [a, m, dia] = d.nac.split("-"), muni = d.ciudad.padStart(5, "0"); // ponytail: asume city_code de Agentemotor = DIVIPOLA; confirmar en QA
+  const q = await qualitas.cotizar({ fasecolda: d.fasecolda.padStart(8, "0"), modelo: d.modelo, valor, placa: d.placa, departamento: muni.slice(0, 2), municipio: muni,
+    nacimiento: `${dia}/${m}/${a}`, genero: d.genero });
+  if (!q.ok) return void await db.from("auto_oferta").insert({ cotizacion_id: id, evento: "error", data: { aseguradora: "Qualitas", estado: "directo", mensaje: String(q.error).slice(0, 200), tecnico: !NO_REINTENTAR.test(String(q.error)) } });
+  await db.from("auto_oferta").insert({ cotizacion_id: id, evento: "oferta", data: { id: `qualitas-${q.cotizacion}`, aseguradora: "Qualitas", plan: "Qualitas - Amplia", logo: "", precio: q.total,
+    nivel: "Premium", cuotas: "", pdf: "", recomendada: false, directo: true, cotizacion_qualitas: q.cotizacion,
+    coberturas: [{ tag: "VALASE", grupo: "Valor", cobertura: "Valor asegurado del vehículo", valor: peso(valor) }] } });
 }
 // Agentemotor sin saldo: ninguna cotización sale. Correo urgente al equipo, máximo uno cada 2 horas (config_interna agm_sin_saldo).
 async function avisoSinSaldo(msg: string) {
