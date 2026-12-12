@@ -1,4 +1,4 @@
-// Solo títulos a la vista, sin borrar texto. En cada bloque de contenido:
+// Vista tipo app, sin borrar texto. En cada bloque de contenido:
 // 1) carrusel horizontal de tarjetas (ícono + título) que lleva a cada sección,
 // 2) cada sección queda en su título con ícono; el contenido se abre al tocarlo
 //    (hidden="until-found": Google y Ctrl+F lo encuentran), 3) la intro larga se corta a 3 líneas.
@@ -25,6 +25,12 @@
   function palabras(n) { return (n.textContent || '').trim().split(/\s+/).length; }
   function slug(t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60); }
 
+  var abierta = null;
+  var fondo = document.createElement('div');
+  fondo.className = 'v-fondo';
+  fondo.addEventListener('click', function () { if (abierta) abierta(false); });
+  document.body.appendChild(fondo);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && abierta) abierta(false); });
   document.querySelectorAll('.prosa, main .block > .wrap').forEach(function (p) {
     var h2s = [].slice.call(p.children).filter(function (n) { return n.tagName === 'H2'; });
     var secciones = [];
@@ -48,7 +54,22 @@
       b.innerHTML = '<span class="v-ic">' + icono(titulo) + '</span><span class="v-sec-t"></span>';
       b.querySelector('.v-sec-t').textContent = titulo;
       h.textContent = ''; h.appendChild(b); h.classList.add('v-h');
-      function abrir(si) { if (si) caja.removeAttribute('hidden'); else caja.setAttribute('hidden', 'until-found'); b.setAttribute('aria-expanded', si); }
+      // Al abrir, el contenido sube como hoja de app (sigue en su lugar del HTML).
+      var cab = document.createElement('div');
+      cab.className = 'v-hoja-cab';
+      cab.innerHTML = '<b></b><button type="button" class="v-cerrar" aria-label="' + (en ? 'Close' : 'Cerrar') + '">✕</button>';
+      cab.querySelector('b').textContent = titulo;
+      caja.insertBefore(cab, caja.firstChild);
+      caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo);
+      function abrir(si) {
+        if (si && abierta && abierta !== abrir) abierta(false);
+        if (si) caja.removeAttribute('hidden'); else caja.setAttribute('hidden', 'until-found');
+        b.setAttribute('aria-expanded', si);
+        document.documentElement.classList.toggle('v-hoja-on', si);
+        abierta = si ? abrir : null;
+        if (si) { caja.scrollTop = 0; cab.querySelector('button').focus({ preventScroll: true }); } else b.focus({ preventScroll: true });
+      }
+      cab.querySelector('button').addEventListener('click', function () { abrir(false); });
       b.addEventListener('click', function () { abrir(caja.hasAttribute('hidden')); });
       caja.addEventListener('beforematch', function () { abrir(true); });
       secciones.push({ h: h, t: titulo, abrir: abrir });
@@ -62,7 +83,7 @@
         a.href = '#' + s.h.id; a.className = 'v-tarjeta';
         a.innerHTML = '<span class="v-ic">' + icono(s.t) + '</span><span class="v-tarjeta-t"></span>';
         a.querySelector('.v-tarjeta-t').textContent = s.t.replace(/^¿|\?$/g, '');
-        a.addEventListener('click', function () { s.abrir(true); });
+        a.addEventListener('click', function (e) { e.preventDefault(); s.abrir(true); });
         nav.appendChild(a);
       });
       p.insertBefore(nav, secciones[0].h);

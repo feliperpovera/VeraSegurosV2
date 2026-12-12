@@ -192,21 +192,32 @@ a.v-card:active{transform:scale(.99)}
   .v-cards,.v-cols,.v-cols.dos{grid-template-columns:1fr}
 }
 .puente{border-left:4px solid var(--accent);background:var(--parchment);padding:14px 18px;border-radius:0 10px 10px 0;margin:22px 0}
-/* Solo títulos a la vista (simple.js): carrusel horizontal de temas, secciones con ícono que se abren al tocar */
-.v-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#eaf5f0}
-.v-ic svg{width:22px;height:22px;fill:none;stroke:#218166;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.v-carrusel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 18px;margin:12px 0 8px;scrollbar-width:thin}
-.v-tarjeta{flex:0 0 152px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:#203152;color:#fff !important;text-decoration:none !important;min-height:132px;transition:transform .15s}
-.v-tarjeta:active{transform:scale(.97)}
-.v-tarjeta .v-ic{background:rgba(255,255,255,.12)}
-.v-tarjeta .v-ic svg{stroke:#9fe0c6}
-.v-tarjeta-t{font-size:14px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+/* Vista tipo app (simple.js): carrusel de temas, lista de títulos y hoja que sube con el texto */
+.v-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#eaf5f0}
+.v-ic svg{width:20px;height:20px;fill:none;stroke:#218166;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.v-carrusel{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 16px;margin:8px -2px 12px;scrollbar-width:none}
+.v-carrusel::-webkit-scrollbar{display:none}
+.v-tarjeta{flex:0 0 138px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:14px;border-radius:20px;background:#fff;color:#1d2433 !important;text-decoration:none !important;min-height:120px;box-shadow:0 1px 2px rgba(16,24,40,.06),0 6px 16px rgba(16,24,40,.06);transition:transform .12s}
+.v-tarjeta:active{transform:scale(.96)}
+.v-tarjeta-t{font-size:13.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 h2.v-h{margin:0 !important;font-size:inherit}
-.v-sec{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 0;border:0;border-bottom:1px solid #e4e8ef;background:none;color:#1d2433;font-family:inherit;font-size:19px;font-weight:700;line-height:1.25;letter-spacing:-.01em;text-align:left;cursor:pointer}
-.v-sec::after{content:"";flex:none;margin-left:auto;width:9px;height:9px;border:solid #203152;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
-.v-sec[aria-expanded=true]::after{transform:rotate(-135deg)}
+.v-sec{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 4px;border:0;border-bottom:1px solid #eef0f4;background:none;color:#1d2433;font-family:inherit;font-size:16px;font-weight:600;line-height:1.3;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.v-sec:active{background:#f6f8fb}
+.v-sec::after{content:"";flex:none;margin-left:auto;width:8px;height:8px;border:solid #9aa3b2;border-width:2px 2px 0 0;transform:rotate(45deg)}
 .v-sec-t{flex:1}
-.v-mas{padding:8px 0 20px}
+.v-mas:not([hidden]){position:fixed;z-index:1000;left:0;right:0;bottom:0;max-height:86vh;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:22px 22px 0 0;padding:0 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(16,24,40,.18);animation:v-sube .22s ease-out}
+.v-hoja-cab{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;margin:0 -20px 8px;padding:18px 20px 12px;background:#fff;border-bottom:1px solid #eef0f4}
+.v-hoja-cab::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#d5d9e0}
+.v-hoja-cab b{flex:1;font-size:17px;line-height:1.3}
+.v-cerrar{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:#f0f2f5;color:#4b5263;font-size:15px;cursor:pointer}
+.v-mas[hidden] .v-hoja-cab{display:none}
+.v-fondo{display:none}
+.v-hoja-on .v-fondo{display:block;position:fixed;inset:0;z-index:999;background:rgba(15,22,38,.45);animation:v-aparece .2s}
+.v-hoja-on body{overflow:hidden}
+@keyframes v-sube{from{transform:translateY(40px);opacity:0}}
+@keyframes v-aparece{from{opacity:0}}
+@media (min-width:834px){.v-mas:not([hidden]){left:50%;right:auto;bottom:auto;top:50%;width:min(720px,92vw);max-height:84vh;border-radius:22px;transform:translate(-50%,-50%);animation:none}.v-tarjeta{flex-basis:170px}}
+@media (prefers-reduced-motion:reduce){.v-mas:not([hidden]),.v-hoja-on .v-fondo{animation:none}.v-tarjeta{transition:none}}
 .v-corto{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .v-mas-mini{min-height:44px;border:0;padding:0;background:none;color:#218166;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .v-mas-mini:hover{text-decoration:underline}
