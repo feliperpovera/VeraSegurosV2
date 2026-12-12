@@ -5,11 +5,14 @@
 // Sin SURA_APIKEY u oficina la página sigue funcionando: guarda el lead, avisa al equipo y responde "pendiente".
 // Acciones (POST JSON): cotizar (individual o colectiva), expedir (guarda la solicitud y pide cobrar), pagado (asesor: comprobante → SURA expide), estado.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { credenciales } from "../_shared/credenciales.ts";
 
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
-const env = (k: string, d = "") => (Deno.env.get(k) ?? d).trim();
-const COTIZA = env("SURA_COTIZA_URL", "https://api.labsura.com/apicotizacionmovilidad/v1");
-const EXPIDE = env("SURA_EXPIDE_URL", "https://api.labsura.com/apiexpedicionmovilidad/v1");
+// Primero lo guardado en CRM → APIs propias → API SURA (se relee en cada solicitud), luego los secretos.
+let crm: Record<string, string> = {};
+const env = (k: string, d = "") => (crm[k] || Deno.env.get(k) || d).trim();
+const COTIZA = () => env("SURA_COTIZA_URL", "https://api.labsura.com/apicotizacionmovilidad/v1");
+const EXPIDE = () => env("SURA_EXPIDE_URL", "https://api.labsura.com/apiexpedicionmovilidad/v1");
 const POR_IP_DIA = 5, TOPE_DIA = 80; // ponytail: límite anti-abuso fijo; ajustar si SURA define cupos
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
 
@@ -24,7 +27,7 @@ const depto = (c: string) => "CO" + c.padStart(5, "0").slice(0, 2);
 const lista = () => !!env("SURA_APIKEY") && !!env("SURA_OFICINA");
 // Laboratorio = precios de prueba. Al público nunca se le muestran: la página cotiza SURA por Agentemotor (precios reales).
 // Para producción basta con poner SURA_COTIZA_URL y SURA_EXPIDE_URL de producción en los secretos.
-const PRODUCCION = !/labsura/i.test(COTIZA) && !/labsura/i.test(EXPIDE);
+const PRODUCCION = () => !/labsura/i.test(COTIZA()) && !/labsura/i.test(EXPIDE());
 
 async function sura(url: string, init: RequestInit = {}) {
   const r = await fetch(url, { ...init, signal: AbortSignal.timeout(60_000),
@@ -105,7 +108,7 @@ async function cotizar(b: any, ip: string, emp: any) {
   const { data: c, error } = await db.from("sura_cotizacion").insert({ token: t, ip_hash, datos }).select("id").single();
   if (error) { console.error(error); return { status: 500, body: { ok: false } }; }
 
-  if (!emp && (!PRODUCCION || !lista())) { // público sin API de producción: la página cotiza por Agentemotor (ese flujo avisa al equipo)
+  if (!emp && (!PRODUCCION() || !lista())) { // público sin API de producción: la página cotiza por Agentemotor (ese flujo avisa al equipo)
     await db.from("sura_cotizacion").update({ estado: "agentemotor" }).eq("id", c.id);
     return { status: 200, body: { ok: false, id: c.id, t, error: "agentemotor" } };
   }
@@ -117,7 +120,7 @@ async function cotizar(b: any, ip: string, emp: any) {
 
   // Colectiva: misma petición más la póliza master vigente (obligatoria en /cotizacion/colectiva).
   const hoy = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10) + "T00:00:00"; // Bogotá
-  const pedir = () => sura(`${COTIZA}/cotizacion/${colectiva ? "colectiva" : "individual"}`, { method: "POST", body: JSON.stringify({
+  const pedir = () => sura(`${COTIZA()}/cotizacion/${colectiva ? "colectiva" : "individual"}`, { method: "POST", body: JSON.stringify({
     ...(colectiva ? { poliza: { numeroPoliza: colectiva, fechaInicioVigencia: hoy } } : {}),
     vehiculo: { placa: placa || null, cdFasecolda: placa ? null : fasecolda, modelo: placa ? null : modelo, cdCiudadCirculacion: ciudad8(ciudad),
       esCeroKm: ceroKm, esBlindado: false, tieneThermoKing: false, tieneGasVehicular: false, valorAccesorios: 0, valorAccesoriosEspeciales: 0 },
@@ -148,7 +151,7 @@ async function cotizar(b: any, ip: string, emp: any) {
   if (buenos.length) await correo(`${nombres}, tus precios del seguro de autos SURA`, htmlCliente(datos, buenos, vehiculo), email);
   if (!buenos.length) return { status: 200, body: { ok: false, id: c.id, t, error: estado === "error" ? "servicio" : "rechazo",
     motivo: String(r.body?.mensaje ?? planes.find((p: any) => p.motivo)?.motivo ?? "").split("|")[0].replace(/^\d+-ERR-/, "").slice(0, 200) } };
-  return { status: 200, body: { ok: true, id: c.id, t, planes, vehiculo, laboratorio: !PRODUCCION } };
+  return { status: 200, body: { ok: true, id: c.id, t, planes, vehiculo, laboratorio: !PRODUCCION() } };
 }
 
 async function fila(b: any) {
@@ -209,7 +212,7 @@ async function pagado(b: any) {
   const { data: toma } = await db.from("sura_cotizacion").update({ estado: "expidiendo", expedicion: { ...e, comprobante } }).eq("id", c!.id)
     .in("estado", ["pendiente_pago", "expedicion_error"]).select("id");
   if (!toma?.length) return { status: 409, body: { ok: false, motivo: "Otra persona está expidiendo esta póliza en este momento." } };
-  const r = await sura(`${EXPIDE}/expedir`, { method: "POST", body: JSON.stringify(e.solicitud) });
+  const r = await sura(`${EXPIDE()}/expedir`, { method: "POST", body: JSON.stringify(e.solicitud) });
   const ok = r.status === 200 && r.body?.codigoResultado === "Exitoso";
   await db.from("sura_cotizacion").update({ estado: ok ? "expedicion_enviada" : "expedicion_error",
     expedicion: { ...e, comprobante, respuesta: r.body, http: r.status, enviada: new Date().toISOString() } }).eq("id", c!.id);
@@ -225,7 +228,7 @@ async function estado(b: any) {
   const c = await fila(b);
   if (!c?.expedicion?.idCotizacion) return { status: 403, body: { ok: false } };
   if (!c.expedicion.respuesta) return { status: 200, body: { ok: true, estado: "Pendiente de pago", impedimentos: [] } };
-  const r = await sura(`${EXPIDE}/expedicion/consulta/${encodeURIComponent(c.expedicion.idCotizacion)}`);
+  const r = await sura(`${EXPIDE()}/expedicion/consulta/${encodeURIComponent(c.expedicion.idCotizacion)}`);
   return { status: 200, body: { ok: r.status === 200, estado: txt(r.body?.estado, 60), mensaje: txt(r.body?.mensaje, 300),
     impedimentos: (r.body?.impedimentos ?? []).map((i: any) => txt(i?.descripcion, 300)).filter(Boolean) } };
 }
@@ -283,6 +286,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST" || !ORIGENES.includes(origin)) return new Response('{"ok":false}', { status: 403, headers: cors });
   const b = await req.json().catch(() => ({}));
+  crm = await credenciales("sura", "SURA");
   try {
     const r = b.accion === "cotizar" ? await cotizar(b, req.headers.get("x-forwarded-for")?.split(",")[0] ?? "", await empleado(req))
       : b.accion === "expedir" ? await expedir(b) : b.accion === "estado" ? await estado(b) : b.accion === "pagado" ? await pagado(b) : { status: 400, body: { ok: false } };

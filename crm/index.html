@@ -276,13 +276,13 @@ async function inicio() {
   document.body.classList.toggle('solo-lectura', yo.rol === 'junta');
   const tabs = yo.rol === 'junta' ? [['inicio', 'Hoy'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['produccion', 'Producción'], ['financiero', 'Financiero']]
     : [['inicio', 'Hoy'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['cotizaciones', 'Cotizaciones'],
-      ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero']] : []), ['estrategia', 'Estrategia digital'], ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['correos', 'Correos'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes'], ['apis', 'APIs']] : [])];
+      ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero']] : []), ['estrategia', 'Estrategia digital'], ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['correos', 'Correos'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
   misTabs = tabs;
   const junta = yo.rol === 'junta', inicialesYo = yo.nombre.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   app.innerHTML = `<header><div class="bar"><button class="marca" data-v="inicio" aria-label="Ir a Hoy"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"></button><nav aria-label="Principal">${menu(tabs)}</nav>
     <span class="yo">${junta ? '' : `<button class="icono" id="buscador" aria-label="Buscar en el CRM" title="Buscar (tecla /)">${I.buscar}</button><span class="noti"><button class="icono" id="campana" aria-label="Notificaciones" aria-expanded="false">${I.campana}<b id="nNoti" hidden></b></button><div id="panelNoti" class="sub" hidden></div></span>`}
       <span class="grupo"><button type="button" class="icono abre" aria-label="Menú de ${esc(yo.nombre)}" aria-expanded="false"><span class="av">${esc(inicialesYo)}</span></button><div class="sub der" hidden><div class="quien"><b>${esc(yo.nombre)}</b>${{ gerente: 'Acceso total', junta: 'Solo ver' }[yo.rol] ?? 'Asesor'}</div>
-        ${yo.rol === 'gerente' ? '<button data-v="revisar">Por revisar <span class="cuenta" id="nRev" hidden></span></button><button data-v="ajustes">Ajustes</button><button data-v="apis">APIs</button><hr>' : ''}${junta ? '' : '<button id="clave">Cambiar contraseña</button>'}<button id="salir">Salir</button></div></span></span></div></header><div id="pilar" hidden></div><main id="m" tabindex="-1"></main>`;
+        ${yo.rol === 'gerente' ? '<button data-v="revisar">Por revisar <span class="cuenta" id="nRev" hidden></span></button><button data-v="ajustes">Ajustes</button><hr>' : ''}${junta ? '' : '<button id="clave">Cambiar contraseña</button>'}<button id="salir">Salir</button></div></span></span></div></header><div id="pilar" hidden></div><main id="m" tabindex="-1"></main>`;
   document.getElementById('buscador')?.addEventListener('click', abrirBuscador);
   if (yo.rol === 'gerente') sb.from('poliza').select('id', { count: 'exact', head: true }).eq('revision', 'pendiente').then(({ count }) => { const n = document.getElementById('nRev'); if (n && count) { n.hidden = false; n.textContent = count; } });
   document.getElementById('clave')?.addEventListener('click', () => pantallaClave(true));
@@ -392,7 +392,7 @@ function marcarMenu(v) {
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
 }
 const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'produccion')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
-const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion, cancelaciones, financiero, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, revisar, ajustes, apis, cliente: ficha, siniestro: fichaSiniestro });
+const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion, cancelaciones, financiero, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
 const recordado = {}; // últimos filtros de cada lista: al volver de una ficha se conservan; al entrar por el menú se limpian
 // Ruta: "renovaciones", "cliente/<id>"… Cada navegación estrena su <main>, así una carga vieja nunca pinta encima de la nueva.
 function ir(ruta) {
@@ -1797,17 +1797,25 @@ async function ficha(m, id) {
 // El mismo cotizador de veraseguros.com; con ?crm=1 usa la sesión del empleado en lugar del SMS.
 // Al cotizar, el cliente, la oportunidad y la tarea se crean solos en Supabase (trigger crm en auto_cotizacion).
 // SURA individual y colectiva: la página SURA (?crm=1) cotiza y expide directo con la API de SURA (función autos-sura), sin SMS.
+// APIs propias: cada API directa de una aseguradora (sin Agentemotor). [botón, cotizador (vacío = cotiza dentro del comparativo), título, clave en APIs].
+// Para sumar otra API propia: una línea aquí y su fila en Usuarios y contraseñas. Meta: que todo cotice por aquí y dejar Agentemotor.
 const PANEL_COTIZAR = { nuevo: ['Comparativo nuevo', '/cotizador-de-autos/?crm=1', 'Cotizar seguro nuevo'], renovacion: ['Renovación', '/cotizador-de-autos/?crm=1&tipo=renovacion', 'Cotizar renovación'],
-  sura: ['SURA individual', '/seguros-autos-sura/?crm=1', 'Cotizar con SURA (API)'], colectiva: ['SURA colectiva', '/seguros-autos-sura/?crm=1&tipo=colectiva', 'Cotizar colectiva SURA (API)'] };
+  propias: ['APIs propias', '', 'APIs propias'] };
+const APIS_PROPIAS = { sura: ['API SURA', '/seguros-autos-sura/?crm=1', 'API SURA · individual', 'sura'], colectiva: ['API SURA colectiva', '/seguros-autos-sura/?crm=1&tipo=colectiva', 'API SURA · colectiva', 'sura'],
+  qualitas: ['API Qualitas', '', 'API Qualitas', 'qualitas'], claves: ['Usuarios y contraseñas', '', 'Usuarios y contraseñas de las APIs propias', ''] };
 function cotizar(m, inicial) {
-  // Paneles: comparativo nuevo y renovación (Agentemotor) y SURA directo (individual y colectiva).
-  const PANEL = PANEL_COTIZAR;
+  // Paneles: comparativo nuevo y renovación (Agentemotor) y APIs propias (submenú: SURA, Qualitas… y sus credenciales).
   const abre = (k) => {
+    const propia = APIS_PROPIAS[k], top = propia ? 'propias' : k, p = propia ?? PANEL_COTIZAR[k];
     if (location.hash.slice(1) !== `cotizar/${k}` && k !== 'nuevo') history.replaceState(null, '', `#cotizar/${k}`);
-    m.innerHTML = `<h1>${PANEL[k][2]}</h1><div class="segmento" role="group" aria-label="Qué vas a cotizar" style="margin-bottom:14px">${Object.entries(PANEL).map(([x, [t]]) => `<button data-panel="${x}" aria-pressed="${x === k}">${t}</button>`).join('')}</div><iframe class="cotizador" id="cot" title="Cotizador de autos: ${PANEL[k][0]}" src="${PANEL[k][1]}"></iframe>`;
-    m.querySelectorAll('[data-panel]').forEach((b) => b.onclick = () => abre(b.dataset.panel));
+    const seg = (lista, sel, etiqueta) => `<div class="segmento" role="group" aria-label="${etiqueta}" style="margin-bottom:14px">${Object.entries(lista).map(([x, [t]]) => `<button data-panel="${x}" aria-pressed="${x === sel}">${t}</button>`).join('')}</div>`;
+    m.innerHTML = `<h1>${p[2]}</h1>${seg(PANEL_COTIZAR, top, 'Qué vas a cotizar')}${propia ? seg(APIS_PROPIAS, k, 'APIs propias') : ''}
+      ${propia && !p[1] && k === 'qualitas' ? '<div class="card"><p class="muted" style="margin:0">Qualitas cotiza sola dentro del Comparativo nuevo apenas tenga usuario y contraseña: su precio aparece junto a las demás aseguradoras.</p></div>' : ''}
+      ${p[1] ? `<iframe class="cotizador" id="cot" title="Cotizador de autos: ${p[0]}" src="${p[1]}"></iframe>` : ''}<div id="apiCaja" style="margin-top:16px"></div>`;
+    m.querySelectorAll('[data-panel]').forEach((b) => b.onclick = () => abre(b.dataset.panel === 'propias' ? 'sura' : b.dataset.panel));
+    if (propia) apis(m.querySelector('#apiCaja'), p[3]);
   };
-  abre(PANEL[inicial] ? inicial : 'nuevo');
+  abre(PANEL_COTIZAR[inicial] || APIS_PROPIAS[inicial] ? (inicial === 'propias' ? 'sura' : inicial) : 'nuevo');
 }
 addEventListener('message', (e) => {
   if (e.origin === location.origin && e.data?.veraCotizador === 'alto') { const f = document.getElementById('cot'); if (f) f.style.height = e.data.alto + 'px'; }
@@ -1972,17 +1980,20 @@ async function correos(m) {
     if (await guardo(sb.from('correo_paso').update({ activo, actualizado: new Date().toISOString() }).eq('id', b.dataset.paso))) { aviso(activo ? 'Correo activado' : 'Correo pausado'); correos(m); }
   });
 }
-// APIs de aseguradoras: con quién tenemos API directa, credenciales (la contraseña se guarda cifrada y nunca se muestra) y chequeo de conexión.
-async function apis(m) {
+// APIs propias (Cotizar autos → APIs propias): usuario y contraseña de cada API directa (la contraseña va cifrada y nunca se muestra) y chequeo.
+// solo = clave de una compañía (panel de esa API) o vacío (todas). Solo acceso total edita; la función apis rechaza a los demás.
+async function apis(m, solo) {
+  if (yo.rol !== 'gerente') { m.innerHTML = ''; return; }
   const data = await llamar('apis', { accion: 'listar' });
-  if (!data?.ok) { m.innerHTML = `<div class="card"><h2>APIs</h2><p class="muted">${esc(data?.error || 'No se pudo cargar')}</p></div>`; return; }
+  if (!data?.ok) { m.innerHTML = `<div class="card"><h2>Usuarios y contraseñas</h2><p class="muted">${esc(data?.error || 'No se pudo cargar')}</p></div>`; return; }
+  data.apis = data.apis.filter((a) => solo ? a.cia === solo : a.cia !== 'agentemotor' && a.via === 'directa');
   const VIA = { directa: ['API directa', 'ok'], agentemotor: ['Vía Agentemotor', 'curso'], sin_api: ['Sin API', ''] };
   const estado = (a) => !a.prueba ? '<span class="muted">—</span>' : a.chequeo == null ? '<span class="chip alerta">Sin probar</span>'
     : `<span class="chip ${a.chequeo_ok ? 'ok' : 'mal'}">${a.chequeo_ok ? 'Conecta' : 'Falla'}</span> <span class="muted">${esc(fecha(a.chequeo))} · ${esc(a.chequeo_msg || '')}</span>`;
   const directas = data.apis.filter((a) => a.via === 'directa');
-  m.innerHTML = `<div class="card"><h2>APIs de aseguradoras</h2>
-      <p class="muted">${directas.length} con API directa (${directas.filter((a) => a.chequeo_ok).length} conectan) · ${data.apis.filter((a) => a.via === 'agentemotor').length} vía Agentemotor. Las contraseñas se guardan cifradas y no se vuelven a mostrar.</p>
-      <div class="fila"><button class="b" id="apiProbar" type="button">Probar todas las APIs directas</button><button class="s" id="apiNueva" type="button">Agregar compañía</button><span id="apiMsg" class="muted" role="status"></span></div></div>
+  m.innerHTML = `<div class="card"><h2>Usuarios y contraseñas${solo ? '' : ' · APIs propias'}</h2>
+      <p class="muted">${solo ? 'Si la compañía cambia el usuario o la contraseña, cámbialos aquí: la siguiente cotización ya usa los nuevos.' : `${directas.length} APIs propias, ${directas.filter((a) => a.chequeo_ok).length} conectan.`} Las contraseñas se guardan cifradas y no se vuelven a mostrar.</p>
+      <div class="fila"><button class="b" id="apiProbar" type="button">${solo ? 'Probar conexión' : 'Probar todas'}</button>${solo ? '' : '<button class="s" id="apiNueva" type="button">Agregar API propia</button>'}<span id="apiMsg" class="muted" role="status"></span></div></div>
     <div class="card scroll"><table><tr><th>Compañía</th><th>Conexión</th><th>Usuario</th><th>Contraseña</th><th>Estado</th><th>Cambiada</th><th></th></tr>
       ${data.apis.map((a) => `<tr><td><b>${esc(a.nombre)}</b>${a.nota ? `<br><span class="muted">${esc(a.nota)}</span>` : ''}</td>
         <td><span class="chip ${VIA[a.via][1]}">${VIA[a.via][0]}</span></td><td>${esc(a.usuario || '—')}</td><td>${a.tiene_clave ? '••••••••' : '<span class="muted">—</span>'}</td>
@@ -2000,20 +2011,20 @@ async function apis(m) {
   const msg = m.querySelector('#apiMsg'), form = m.querySelector('#fApi'), caja = m.querySelector('#apiForm');
   const abrir = (a) => {
     caja.classList.remove('oculto'); m.querySelector('#apiTit').textContent = a ? `Editar ${a.nombre}` : 'Agregar compañía';
-    form.reset(); form.cia.readOnly = !!a;
+    form.reset(); form.cia.readOnly = !!a; if (!a) form.via.value = 'directa';
     if (a) { for (const k of ['cia', 'nombre', 'via', 'url', 'usuario', 'nota']) form[k].value = a[k] ?? ''; form.extra.value = Object.entries(a.extra || {}).map(([k, v]) => `${k}=${v}`).join('\n'); }
     caja.scrollIntoView({ behavior: 'smooth' }); (a ? form.usuario : form.cia).focus();
   };
   m.querySelectorAll('[data-api-ed]').forEach((b) => b.onclick = () => abrir(data.apis.find((a) => a.cia === b.dataset.apiEd)));
-  m.querySelector('#apiNueva').onclick = () => abrir(null);
+  m.querySelector('#apiNueva')?.addEventListener('click', () => abrir(null));
   m.querySelector('#apiCancelar').onclick = () => caja.classList.add('oculto');
   const probar = async (b, cia) => {
     b.disabled = true; msg.textContent = 'Probando…';
     const r = await llamar('apis', { accion: 'probar', ...(cia ? { cia } : {}) });
     msg.textContent = r?.ok ? Object.entries(r.resultados).map(([c, x]) => `${c}: ${x.ok ? 'conecta' : 'falla'}`).join(' · ') : (r?.error || 'No se pudo probar');
-    setTimeout(() => m.isConnected && apis(m), 1200);
+    setTimeout(() => m.isConnected && apis(m, solo), 1200);
   };
-  m.querySelector('#apiProbar').onclick = (e) => probar(e.target);
+  m.querySelector('#apiProbar').onclick = (e) => probar(e.target, solo);
   m.querySelectorAll('[data-api-pr]').forEach((b) => b.onclick = () => probar(b, b.dataset.apiPr));
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -2022,7 +2033,7 @@ async function apis(m) {
     const r = await llamar('apis', { accion: 'guardar', cia: f.cia.value, nombre: f.nombre.value, via: f.via.value, url: f.url.value, usuario: f.usuario.value, clave: f.clave.value, extra, nota: f.nota.value });
     if (!r?.ok) return fm.textContent = r?.error || 'No se pudo guardar';
     fm.textContent = r.prueba ? `Guardado · ${r.prueba.ok ? 'conecta' : 'falla: ' + r.prueba.msg}` : 'Guardado';
-    setTimeout(() => m.isConnected && apis(m), 1500);
+    setTimeout(() => m.isConnected && apis(m, solo), 1500);
   };
 }
 async function ajustes(m) {

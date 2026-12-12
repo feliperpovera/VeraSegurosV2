@@ -20,7 +20,7 @@ alter table public.api_aseguradora enable row level security; -- sin políticas:
 insert into public.api_aseguradora (cia, nombre, via, nota) values
   ('agentemotor', 'Agentemotor (comparador)', 'directa', 'Cotiza todas las compañías marcadas "vía Agentemotor".'),
   ('qualitas', 'Quálitas', 'directa', 'WS REST Basic Auth. Credenciales pedidas a Sistemas Quálitas el 2026-12-12.'),
-  ('sura', 'SURA', 'agentemotor', null), ('bolivar', 'Seguros Bolívar', 'agentemotor', null), ('hdi', 'HDI (Liberty)', 'agentemotor', null),
+  ('sura', 'SURA', 'directa', 'API Center SURA (cotización y expedición movilidad). Llave = contraseña; datos: oficina, asesor, dni, org, canal, expide_url.'), ('bolivar', 'Seguros Bolívar', 'agentemotor', null), ('hdi', 'HDI (Liberty)', 'agentemotor', null),
   ('allianz', 'Allianz', 'agentemotor', null), ('axa', 'AXA Colpatria', 'agentemotor', null), ('mapfre', 'Mapfre', 'agentemotor', null),
   ('sbs', 'SBS', 'agentemotor', null), ('zurich', 'Zurich', 'agentemotor', null), ('solidaria', 'Solidaria', 'agentemotor', null)
 on conflict (cia) do nothing;

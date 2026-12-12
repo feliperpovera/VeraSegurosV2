@@ -12,7 +12,7 @@ export async function cred() {
   const { data } = await createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY")).rpc("api_credencial", { p_cia: "qualitas" }).maybeSingle();
   const d: any = data ?? {};
   cache = { user: d.usuario || env("QUALITAS_USER"), pass: d.clave || env("QUALITAS_PASS"), url: (d.url || env("QUALITAS_URL") || URL_QA).replace(/\/+$/, ""),
-    negocio: d.extra?.negocio || env("QUALITAS_NEGOCIO"), agente: d.extra?.agente || env("QUALITAS_AGENTE"), hasta: Date.now() + 5 * 60_000 };
+    negocio: d.extra?.negocio || env("QUALITAS_NEGOCIO"), agente: d.extra?.agente || env("QUALITAS_AGENTE"), hasta: Date.now() + 30_000 };
   return cache;
 }
 const auth = (c: { user: string; pass: string }) => "Basic " + btoa(`${c.user}:${c.pass}`);
