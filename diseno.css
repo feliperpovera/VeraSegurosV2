@@ -337,3 +337,6 @@ body .v-steps li p{display:none}
 }
 body .hero p.sello-sura,body .hero p.no-eps{color:#1d2433}
 body .hero p.sello-sura a,body .hero p.no-eps a{color:#2d4777}
+/* Cotizador de autos: mismo encabezado con foto y tarjeta redondeada */
+html[data-tema] body section.cot{background:linear-gradient(180deg,rgba(15,24,45,.74),rgba(19,31,56,.95)),var(--foto) center/cover no-repeat;border-radius:0 0 34px 34px}
+@media (min-width:834px){html[data-tema] body section.cot{background:linear-gradient(180deg,rgba(15,24,45,.62),rgba(19,31,56,.9)),var(--foto) center 35%/cover no-repeat;width:calc(100% - 28px);max-width:1400px;margin:14px auto 0;border-radius:34px}html[data-tema] body section.cot .wrap{padding-top:52px;padding-bottom:36px}}
