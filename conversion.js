@@ -35,4 +35,15 @@
   }, true);
 })();
 // Carga simple.js (menos texto a la vista) en las mismas páginas que este archivo.
-(function () { var s = document.createElement('script'); s.src = '/simple.js?v=14'; s.defer = true; document.head.appendChild(s); })();
+(function () { var s = document.createElement('script'); s.src = '/simple.js?v=15'; s.defer = true; document.head.appendChild(s); })();
+// Tema de la página (según la ruta): elige la foto del encabezado en diseno.css.
+(function () {
+  var r = location.pathname.toLowerCase(), t = 'general';
+  if (/salud|health|prepagada|medic|eps|embaraz/.test(r)) t = 'salud';
+  else if (/auto|carro|moto|soat|vehic|\/car/.test(r)) t = 'autos';
+  else if (/hogar|arrend|home/.test(r)) t = 'hogar';
+  else if (/vida|pension|exequi|life|accident/.test(r)) t = 'vida';
+  else if (/viaje|travel|extranj/.test(r)) t = 'viaje';
+  else if (/empres|pyme|cumplimiento|arl|cyber|transporte|rc|fraude|business/.test(r)) t = 'empresas';
+  document.documentElement.setAttribute('data-tema', t);
+})();

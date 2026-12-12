@@ -287,3 +287,12 @@ body .v-tile.dark .v-app .v-ic svg{stroke:#fff}
 body ul.v-grid{display:flex;flex-wrap:wrap;justify-content:center}
 body ul.v-grid>li{flex:0 0 calc(33.33% - 8px);max-width:150px}
 @media (min-width:834px){body ul.v-grid>li{flex-basis:150px}}
+/* ---------- Fotos por tema en los encabezados (data-tema lo pone conversion.js) ---------- */
+html[data-tema=salud]{--foto:url(/assets/fotos/salud.jpg)}html[data-tema=autos]{--foto:url(/assets/fotos/autos.jpg)}html[data-tema=hogar]{--foto:url(/assets/fotos/hogar.jpg)}html[data-tema=vida]{--foto:url(/assets/fotos/vida.jpg)}html[data-tema=empresas]{--foto:url(/assets/fotos/empresas.jpg)}html[data-tema=viaje]{--foto:url(/assets/fotos/viaje.jpg)}html[data-tema=general]{--foto:url(/assets/fotos/general.jpg)}
+html[data-tema] body .hero,html[data-tema] body .v-hero,html[data-tema] body .v-page-hero{background:linear-gradient(180deg,rgba(15,24,45,.72),rgba(19,31,56,.94)),var(--foto) center/cover no-repeat;color:#fff;border-radius:0 0 34px 34px}
+html[data-tema] body .v-hero h1,html[data-tema] body .v-page-hero h1,html[data-tema] body .v-page-hero h2{color:#fff}
+html[data-tema] body .v-hero p,html[data-tema] body .v-hero li,html[data-tema] body .v-page-hero p{color:#dbe2ee}
+html[data-tema] body .v-hero .v-link{color:#9fe0c6}
+html[data-tema] body .v-hero .v-facts svg{stroke:#9fe0c6}
+html[data-tema] body .v-hero-mark{display:none}
+@media (min-width:834px){html[data-tema] body .hero,html[data-tema] body .v-hero,html[data-tema] body .v-page-hero{background:linear-gradient(90deg,rgba(15,24,45,.95) 30%,rgba(19,31,56,.55)),var(--foto) center/cover no-repeat;width:calc(100% - 28px);max-width:1400px;margin:14px auto 0;border-radius:34px}}
