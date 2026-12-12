@@ -2,7 +2,7 @@
 // Acciones (POST JSON desde veraseguros.com): ciudades, marcas, referencias, vehiculos, sms, cotizar, ofertas.
 // Agente Motor llama a ?cb=<id>.<token> con cada oferta (policy_list) o error (error_message).
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import * as qualitas from "./qualitas.ts";
+import * as qualitas from "../_shared/qualitas.ts";
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const API = "https://apipro.agentemotor.com";
 const SUPA = Deno.env.get("SUPABASE_URL")!;
@@ -294,7 +294,7 @@ async function cotizar(b: any, ip: string, emp: string | null) {
 
   if (ren) await db.from("auto_oferta").insert({ cotizacion_id: c.id, evento: "oferta", data: ofertaRenovacion(ren) });
   // Quálitas directo (sin costo por cotización) en paralelo a Agentemotor; llega al cotizador como una oferta más.
-  if (Deno.env.get("QUALITAS_USER") && !empresa && fasecolda && modelo && !excluir.includes("qualitas")) {
+  if (!empresa && fasecolda && modelo && !excluir.includes("qualitas") && (await qualitas.cred().catch(() => null))?.user) {
     const t0 = qualitasDirecto(c.id, datos, b).catch((e) => console.error(`qualitas ${e}`));
     (globalThis as any).EdgeRuntime?.waitUntil?.(t0);
   }

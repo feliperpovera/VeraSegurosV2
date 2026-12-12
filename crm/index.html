@@ -276,13 +276,13 @@ async function inicio() {
   document.body.classList.toggle('solo-lectura', yo.rol === 'junta');
   const tabs = yo.rol === 'junta' ? [['inicio', 'Hoy'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['produccion', 'Producción'], ['financiero', 'Financiero']]
     : [['inicio', 'Hoy'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['cotizaciones', 'Cotizaciones'],
-      ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero']] : []), ['estrategia', 'Estrategia digital'], ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['correos', 'Correos'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
+      ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero']] : []), ['estrategia', 'Estrategia digital'], ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['correos', 'Correos'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes'], ['apis', 'APIs']] : [])];
   misTabs = tabs;
   const junta = yo.rol === 'junta', inicialesYo = yo.nombre.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   app.innerHTML = `<header><div class="bar"><button class="marca" data-v="inicio" aria-label="Ir a Hoy"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"></button><nav aria-label="Principal">${menu(tabs)}</nav>
     <span class="yo">${junta ? '' : `<button class="icono" id="buscador" aria-label="Buscar en el CRM" title="Buscar (tecla /)">${I.buscar}</button><span class="noti"><button class="icono" id="campana" aria-label="Notificaciones" aria-expanded="false">${I.campana}<b id="nNoti" hidden></b></button><div id="panelNoti" class="sub" hidden></div></span>`}
       <span class="grupo"><button type="button" class="icono abre" aria-label="Menú de ${esc(yo.nombre)}" aria-expanded="false"><span class="av">${esc(inicialesYo)}</span></button><div class="sub der" hidden><div class="quien"><b>${esc(yo.nombre)}</b>${{ gerente: 'Acceso total', junta: 'Solo ver' }[yo.rol] ?? 'Asesor'}</div>
-        ${yo.rol === 'gerente' ? '<button data-v="revisar">Por revisar <span class="cuenta" id="nRev" hidden></span></button><button data-v="ajustes">Ajustes</button><hr>' : ''}${junta ? '' : '<button id="clave">Cambiar contraseña</button>'}<button id="salir">Salir</button></div></span></span></div></header><div id="pilar" hidden></div><main id="m" tabindex="-1"></main>`;
+        ${yo.rol === 'gerente' ? '<button data-v="revisar">Por revisar <span class="cuenta" id="nRev" hidden></span></button><button data-v="ajustes">Ajustes</button><button data-v="apis">APIs</button><hr>' : ''}${junta ? '' : '<button id="clave">Cambiar contraseña</button>'}<button id="salir">Salir</button></div></span></span></div></header><div id="pilar" hidden></div><main id="m" tabindex="-1"></main>`;
   document.getElementById('buscador')?.addEventListener('click', abrirBuscador);
   if (yo.rol === 'gerente') sb.from('poliza').select('id', { count: 'exact', head: true }).eq('revision', 'pendiente').then(({ count }) => { const n = document.getElementById('nRev'); if (n && count) { n.hidden = false; n.textContent = count; } });
   document.getElementById('clave')?.addEventListener('click', () => pantallaClave(true));
@@ -392,7 +392,7 @@ function marcarMenu(v) {
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
 }
 const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'produccion')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
-const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion, cancelaciones, financiero, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
+const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion, cancelaciones, financiero, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, revisar, ajustes, apis, cliente: ficha, siniestro: fichaSiniestro });
 const recordado = {}; // últimos filtros de cada lista: al volver de una ficha se conservan; al entrar por el menú se limpian
 // Ruta: "renovaciones", "cliente/<id>"… Cada navegación estrena su <main>, así una carga vieja nunca pinta encima de la nueva.
 function ir(ruta) {
@@ -1971,6 +1971,59 @@ async function correos(m) {
     if (!activo && !confirm('¿Pausar este correo? Deja de salir a los clientes hasta que lo actives de nuevo.')) return;
     if (await guardo(sb.from('correo_paso').update({ activo, actualizado: new Date().toISOString() }).eq('id', b.dataset.paso))) { aviso(activo ? 'Correo activado' : 'Correo pausado'); correos(m); }
   });
+}
+// APIs de aseguradoras: con quién tenemos API directa, credenciales (la contraseña se guarda cifrada y nunca se muestra) y chequeo de conexión.
+async function apis(m) {
+  const data = await llamar('apis', { accion: 'listar' });
+  if (!data?.ok) { m.innerHTML = `<div class="card"><h2>APIs</h2><p class="muted">${esc(data?.error || 'No se pudo cargar')}</p></div>`; return; }
+  const VIA = { directa: ['API directa', 'ok'], agentemotor: ['Vía Agentemotor', 'curso'], sin_api: ['Sin API', ''] };
+  const estado = (a) => !a.prueba ? '<span class="muted">—</span>' : a.chequeo == null ? '<span class="chip alerta">Sin probar</span>'
+    : `<span class="chip ${a.chequeo_ok ? 'ok' : 'mal'}">${a.chequeo_ok ? 'Conecta' : 'Falla'}</span> <span class="muted">${esc(fecha(a.chequeo))} · ${esc(a.chequeo_msg || '')}</span>`;
+  const directas = data.apis.filter((a) => a.via === 'directa');
+  m.innerHTML = `<div class="card"><h2>APIs de aseguradoras</h2>
+      <p class="muted">${directas.length} con API directa (${directas.filter((a) => a.chequeo_ok).length} conectan) · ${data.apis.filter((a) => a.via === 'agentemotor').length} vía Agentemotor. Las contraseñas se guardan cifradas y no se vuelven a mostrar.</p>
+      <div class="fila"><button class="b" id="apiProbar" type="button">Probar todas las APIs directas</button><button class="s" id="apiNueva" type="button">Agregar compañía</button><span id="apiMsg" class="muted" role="status"></span></div></div>
+    <div class="card scroll"><table><tr><th>Compañía</th><th>Conexión</th><th>Usuario</th><th>Contraseña</th><th>Estado</th><th>Cambiada</th><th></th></tr>
+      ${data.apis.map((a) => `<tr><td><b>${esc(a.nombre)}</b>${a.nota ? `<br><span class="muted">${esc(a.nota)}</span>` : ''}</td>
+        <td><span class="chip ${VIA[a.via][1]}">${VIA[a.via][0]}</span></td><td>${esc(a.usuario || '—')}</td><td>${a.tiene_clave ? '••••••••' : '<span class="muted">—</span>'}</td>
+        <td>${estado(a)}</td><td class="muted">${a.actualizado ? `${esc(fecha(a.actualizado))}<br>${esc(a.actualizado_por || '')}` : '—'}</td>
+        <td class="fila"><button class="s" data-api-ed="${esc(a.cia)}" type="button">Editar</button>${a.prueba ? `<button class="s" data-api-pr="${esc(a.cia)}" type="button">Probar</button>` : ''}</td></tr>`).join('')}</table></div>
+    <div class="card oculto" id="apiForm"><h2 id="apiTit">Editar</h2><form id="fApi">
+      <div class="fila"><input name="cia" required pattern="[a-z0-9_]+" placeholder="Clave corta (ej. sura)" aria-label="Clave corta"><input name="nombre" required placeholder="Nombre" aria-label="Nombre" style="flex:1">
+        <select name="via" aria-label="Conexión"><option value="directa">API directa</option><option value="agentemotor">Vía Agentemotor</option><option value="sin_api">Sin API</option></select></div>
+      <div class="fila" style="margin-top:8px"><input name="url" type="url" placeholder="URL de la API (vacío = la del código)" aria-label="URL" style="flex:1"></div>
+      <div class="fila" style="margin-top:8px"><input name="usuario" placeholder="Usuario" aria-label="Usuario" autocomplete="off" style="flex:1">
+        <input name="clave" type="password" placeholder="Contraseña nueva (vacío = no cambiar)" aria-label="Contraseña" autocomplete="new-password" style="flex:1"></div>
+      <textarea name="extra" placeholder="Datos adicionales, uno por línea (ej. negocio=12345, agente=678, tenant=vera)" aria-label="Datos adicionales" style="margin-top:8px;min-height:70px;width:100%"></textarea>
+      <input name="nota" placeholder="Nota (ej. a quién pedir credenciales)" aria-label="Nota" style="margin-top:8px;width:100%">
+      <div class="fila" style="margin-top:8px"><button class="b">Guardar y probar</button><button class="s" type="button" id="apiCancelar">Cancelar</button><span id="apiFMsg" class="muted" role="status"></span></div></form></div>`;
+  const msg = m.querySelector('#apiMsg'), form = m.querySelector('#fApi'), caja = m.querySelector('#apiForm');
+  const abrir = (a) => {
+    caja.classList.remove('oculto'); m.querySelector('#apiTit').textContent = a ? `Editar ${a.nombre}` : 'Agregar compañía';
+    form.reset(); form.cia.readOnly = !!a;
+    if (a) { for (const k of ['cia', 'nombre', 'via', 'url', 'usuario', 'nota']) form[k].value = a[k] ?? ''; form.extra.value = Object.entries(a.extra || {}).map(([k, v]) => `${k}=${v}`).join('\n'); }
+    caja.scrollIntoView({ behavior: 'smooth' }); (a ? form.usuario : form.cia).focus();
+  };
+  m.querySelectorAll('[data-api-ed]').forEach((b) => b.onclick = () => abrir(data.apis.find((a) => a.cia === b.dataset.apiEd)));
+  m.querySelector('#apiNueva').onclick = () => abrir(null);
+  m.querySelector('#apiCancelar').onclick = () => caja.classList.add('oculto');
+  const probar = async (b, cia) => {
+    b.disabled = true; msg.textContent = 'Probando…';
+    const r = await llamar('apis', { accion: 'probar', ...(cia ? { cia } : {}) });
+    msg.textContent = r?.ok ? Object.entries(r.resultados).map(([c, x]) => `${c}: ${x.ok ? 'conecta' : 'falla'}`).join(' · ') : (r?.error || 'No se pudo probar');
+    setTimeout(() => m.isConnected && apis(m), 1200);
+  };
+  m.querySelector('#apiProbar').onclick = (e) => probar(e.target);
+  m.querySelectorAll('[data-api-pr]').forEach((b) => b.onclick = () => probar(b, b.dataset.apiPr));
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = form, extra = Object.fromEntries(f.extra.value.split('\n').map((l) => l.split('=')).filter((p) => p.length > 1 && p[0].trim()).map(([k, ...v]) => [k.trim().toLowerCase(), v.join('=').trim()]));
+    const fm = m.querySelector('#apiFMsg'); fm.textContent = 'Guardando…';
+    const r = await llamar('apis', { accion: 'guardar', cia: f.cia.value, nombre: f.nombre.value, via: f.via.value, url: f.url.value, usuario: f.usuario.value, clave: f.clave.value, extra, nota: f.nota.value });
+    if (!r?.ok) return fm.textContent = r?.error || 'No se pudo guardar';
+    fm.textContent = r.prueba ? `Guardado · ${r.prueba.ok ? 'conecta' : 'falla: ' + r.prueba.msg}` : 'Guardado';
+    setTimeout(() => m.isConnected && apis(m), 1500);
+  };
 }
 async function ajustes(m) {
   const [{ data: tar }, { data: pls }, { data: wzUrl }, { data: carKey }] = await Promise.all([sb.from('comision_tarifa').select('*').order('aseguradora'), sb.from('plantilla').select('*').order('canal').order('nombre'), sb.rpc('woztell_webhook'), sb.rpc('clave_caratulas')]);
