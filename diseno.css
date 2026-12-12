@@ -296,3 +296,16 @@ html[data-tema] body .v-hero .v-link{color:#9fe0c6}
 html[data-tema] body .v-hero .v-facts svg{stroke:#9fe0c6}
 html[data-tema] body .v-hero-mark{display:none}
 @media (min-width:834px){html[data-tema] body .hero,html[data-tema] body .v-hero,html[data-tema] body .v-page-hero{background:linear-gradient(90deg,rgba(15,24,45,.95) 30%,rgba(19,31,56,.55)),var(--foto) center/cover no-repeat;width:calc(100% - 28px);max-width:1400px;margin:14px auto 0;border-radius:34px}}
+/* Inicio sin textos largos: nada de párrafos a la vista (ni un instante antes de que corra simple.js) y carruseles de lado en celular */
+body .v-tile div.v-sub>p,body .v-tile div.v-sub>ul:not(.v-grid){display:none}
+body .v-pleg p{display:block}
+body ul.v-cols:not(.v-grid){visibility:hidden;max-height:180px;overflow:hidden}
+body .v-cat p{display:none}
+body .v-cat .v-card p{display:block}
+body .v-steps li p{display:none}
+@media (max-width:833px){
+  body .v-cards,body ol.v-steps{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-width:none;grid-template-columns:none}
+  body .v-cards::-webkit-scrollbar,body ol.v-steps::-webkit-scrollbar{display:none}
+  body .v-cards>.v-card{flex:0 0 68%;scroll-snap-align:start}
+  body ol.v-steps>li{flex:0 0 40%;scroll-snap-align:start}
+}

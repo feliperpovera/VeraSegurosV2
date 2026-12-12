@@ -106,12 +106,13 @@
       caja.addEventListener('beforematch', function () { ver(true); });
     }
   });
-  // Subtítulos largos: 2 líneas; se abren al tocarlos.
+  // Subtítulos largos: ocultos.
   document.querySelectorAll('.v-head p.v-sub, p.sub, .hero p.lead').forEach(function (x) {
     if (palabras(x) <= 18 || x.dataset.vc) return;
-    x.dataset.vc = 1; x.classList.add('v-corto2');
-    x.addEventListener('click', function () { x.classList.remove('v-corto2'); });
+    x.dataset.vc = 1; x.setAttribute('hidden', 'until-found');   // sigue en la página; Ctrl+F y Google lo encuentran
   });
+  // Preguntas frecuentes del inicio: todas cerradas al entrar.
+  if (!rejillas.faq) { var q = document.querySelector('.v-faq-q[aria-expanded=true]'); if (q) { rejillas.faq = 1; q.click(); } }
   }
   rejillas();
   // Las páginas .dc pintan su contenido después (React): se repite cuando aparece.

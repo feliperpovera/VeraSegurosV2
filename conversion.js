@@ -35,7 +35,7 @@
   }, true);
 })();
 // Carga simple.js (menos texto a la vista) en las mismas páginas que este archivo.
-(function () { var s = document.createElement('script'); s.src = '/simple.js?v=15'; s.defer = true; document.head.appendChild(s); })();
+(function () { var s = document.createElement('script'); s.src = '/simple.js?v=16'; s.defer = true; document.head.appendChild(s); })();
 // Tema de la página (según la ruta): elige la foto del encabezado en diseno.css.
 (function () {
   var r = location.pathname.toLowerCase(), t = 'general';
