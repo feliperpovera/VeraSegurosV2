@@ -309,3 +309,31 @@ body .v-steps li p{display:none}
   body .v-cards>.v-card{flex:0 0 68%;scroll-snap-align:start}
   body ol.v-steps>li{flex:0 0 40%;scroll-snap-align:start}
 }
+/* ---------- Celulares pequeños (≤380 px): márgenes, letra y barra inferior más compactos ---------- */
+.v-tabbar a{flex:none;white-space:nowrap}
+@media (max-width:380px){
+  .v-tabbar{left:8px;right:8px;padding:6px;gap:0}
+  .v-tabbar a{min-width:42px;height:44px;padding:0 8px}
+  .v-tabbar a[aria-current]{padding:0 12px;gap:6px;font-size:13px}
+  .v-tabbar svg{width:20px;height:20px}
+  body .block>.wrap,body .faq>.wrap,body .v-tile>.v-wrap{width:calc(100% - 16px);padding:22px 14px;border-radius:24px}
+  body .hero h1,body .v-hero h1,body .v-page-hero h1{font-size:29px;line-height:1.08}
+  body .hero .wrap{padding-bottom:44px}
+  body .v-hero{padding:36px 0 48px}
+  body .v-h2,body .block h2:not(.v-h){font-size:25px}
+  body .v-sec{gap:10px;font-size:15px;min-height:56px}
+  body .v-ic{width:36px;height:36px}
+  body .v-sec::after{width:28px;height:28px}
+  body .v-tarjeta{flex-basis:128px;min-height:140px;padding:12px 12px 48px}
+  body ul.v-grid{gap:16px 4px}
+  body ul.v-grid>li{flex-basis:calc(33.33% - 4px)}
+  .v-app{font-size:12.5px}
+  .v-app .v-ic{width:54px;height:54px}
+  body .v-cards>.v-card{flex-basis:78%}
+  body ol.v-steps>li{flex-basis:46%}
+  .v-mas:not([hidden]){padding-left:16px;padding-right:16px}
+  .v-hoja-cab{margin:0 -16px 8px;padding:18px 16px 12px}
+  .v-hoja-cab b{font-size:16px}
+}
+body .hero p.sello-sura,body .hero p.no-eps{color:#1d2433}
+body .hero p.sello-sura a,body .hero p.no-eps a{color:#2d4777}
