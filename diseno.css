@@ -340,3 +340,30 @@ body .hero p.sello-sura a,body .hero p.no-eps a{color:#2d4777}
 /* Cotizador de autos: mismo encabezado con foto y tarjeta redondeada */
 html[data-tema] body section.cot{background:linear-gradient(180deg,rgba(15,24,45,.74),rgba(19,31,56,.95)),var(--foto) center/cover no-repeat;border-radius:0 0 34px 34px}
 @media (min-width:834px){html[data-tema] body section.cot{background:linear-gradient(180deg,rgba(15,24,45,.62),rgba(19,31,56,.9)),var(--foto) center 35%/cover no-repeat;width:calc(100% - 28px);max-width:1400px;margin:14px auto 0;border-radius:34px}html[data-tema] body section.cot .wrap{padding-top:52px;padding-bottom:36px}}
+/* ---------- Pulido UI/UX (ui-ux-pro-max): foco visible, hover 200 ms, barra inferior con rótulos, jerarquía y espaciado ---------- */
+.v-sec:focus-visible,.v-app:focus-visible,.v-tarjeta:focus-visible,.v-tabbar a:focus-visible,.v-cerrar:focus-visible,.v-mas-mini:focus-visible{outline:2px solid #218166;outline-offset:2px;border-radius:14px}
+.v-tile.dark .v-app:focus-visible,.v-tarjeta:focus-visible{outline-color:#9fe0c6}
+.v-sec,.v-app .v-ic,.v-tarjeta,.v-tabbar a,.v-cerrar,body .v-card{transition:background-color .2s ease,transform .2s ease,box-shadow .2s ease,color .2s ease}
+@media (hover:hover) and (pointer:fine){
+  body .v-sec:hover{background:#f6f8fb;border-radius:14px}
+  body .v-sec:hover::after{background-color:#203152;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E")}
+  .v-app:hover .v-ic{transform:translateY(-3px);box-shadow:0 8px 18px rgba(16,24,40,.12)}
+  body .v-tarjeta:hover{transform:translateY(-3px);box-shadow:0 12px 24px rgba(16,24,40,.16)}
+  body .v-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(16,24,40,.10)}
+  .v-cerrar:hover{background:#e3e7ee}
+  .v-tabbar a:hover{color:#16233f}
+}
+body .v-sec{padding-left:8px;padding-right:8px}
+body .block>.wrap>h2:not(.v-h),body .v-tile .v-h2{font-size:clamp(24px,3vw,34px);line-height:1.12;letter-spacing:-.02em}
+.v-mas>*:not(.v-hoja-cab):not(.tabla-wrap){max-width:68ch}
+.v-mas p{line-height:1.55}
+body section.block,body article.block,body section.faq,body .v-tile{padding:6px 0}
+body main>section:last-of-type{margin-bottom:8px}
+@media (max-width:833px){
+  .v-tabbar{border-radius:26px;padding:6px 8px;gap:2px;align-items:stretch}
+  .v-tabbar a,.v-tabbar a[aria-current]{flex:1 1 0;flex-direction:column;gap:3px;min-width:0;height:52px;padding:0 2px;border-radius:18px;font-size:11px;font-weight:600;letter-spacing:0}
+  .v-tabbar span{display:inline}
+  .v-tabbar a.v-tab-wa{color:var(--cta-ink)}
+  html body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce){.v-sec,.v-app .v-ic,.v-tarjeta,.v-tabbar a,.v-cerrar,body .v-card{transition:none}}

@@ -60,7 +60,7 @@
     cab.innerHTML = '<b></b><button type="button" class="v-cerrar" aria-label="' + (en ? 'Close' : 'Cerrar') + '">✕</button>';
     cab.querySelector('b').textContent = titulo;
     caja.insertBefore(cab, caja.firstChild);
-    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', titulo);
+    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-label', titulo);
     function abrir(si) {
       if (si && abierta && abierta !== abrir) abierta(false);
       if (si) caja.removeAttribute('hidden'); else caja.setAttribute('hidden', 'until-found');
