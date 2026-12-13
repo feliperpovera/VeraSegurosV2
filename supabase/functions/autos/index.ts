@@ -51,6 +51,12 @@ async function hmac(t: string) {
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+// Ambiente de prueba (pedido de Felipe, 2026-12-13): este correo + este celular entran con el código fijo de config_interna.prueba_codigo
+// (no se envía SMS ni correo). La cotización queda en estado "prueba" con ofertas copiadas de una real reciente: no paga Agentemotor,
+// no dispara correos, WhatsApp, avisos al equipo ni expedición. Ver memoria «ambiente-de-prueba».
+const PRUEBA = { correo: "pruebas@veraseguros.com", tel: "3000000000" };
+const esPrueba = (correo: unknown, tel: unknown) => String(correo ?? "").trim().toLowerCase() === PRUEBA.correo && String(tel ?? "").replace(/\D/g, "").slice(-10) === PRUEBA.tel;
+const codigoPrueba = async () => (await db.from("config_interna").select("v").eq("k", "prueba_codigo").maybeSingle()).data?.v ?? null;
 const correoValido = (e: string) => /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e);
 async function codigoCorreoOk(correo: string, codigo: string) {
   const { data: c } = await db.from("auto_codigo").select("id,hash,intentos").eq("correo", correo).eq("usado", false).gt("vence", new Date().toISOString()).order("creado", { ascending: false }).limit(1).maybeSingle();
@@ -288,8 +294,8 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   }
   // Sin límite de cotizaciones (decisión de Felipe, 2026-12-09): toda persona con el celular verificado por SMS puede cotizar.
   const ip_hash = await sha(ip + new Date().toISOString().slice(0, 10));
-  const porCorreo = b.via === "correo";
-  if (!previo && !emp && !viaSura && (!codigo || !(porCorreo ? await codigoCorreoOk(email.toLowerCase(), codigo) : (await verify("VerificationCheck", { To: "+57" + tel, Code: codigo }))?.status === "approved")))
+  const porCorreo = b.via === "correo", prueba = !emp && esPrueba(email, tel);
+  if (prueba ? !codigo || codigo !== await codigoPrueba() : !previo && !emp && !viaSura && (!codigo || !(porCorreo ? await codigoCorreoOk(email.toLowerCase(), codigo) : (await verify("VerificationCheck", { To: "+57" + tel, Code: codigo }))?.status === "approved")))
     return { status: 200, body: { ok: false, error: "codigo" } };
 
   // El valor Fasecolda lo consulta el servidor (consulta sin costo), no se confía en el del navegador.
@@ -332,6 +338,14 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     ...(empresa ? { empresa } : {}), ...(factura ? { factura, guia0 } : {}), ...(ren ? { renovacion: ren } : {}), ...(excluir.length ? { excluir } : {}),
     ...(valor ? { guia, valor, pct, consentimiento: { fecha: new Date().toISOString(), version: "2026-11-24" } } : {}), ...(emp ? { empleado: emp, empleado_nombre: quien } : {}) };
   const t = crypto.randomUUID().replace(/-/g, "");
+  if (prueba) { // ofertas de la última cotización real con ofertas (sin costo y sin efectos fuera de la base)
+    const { data: base } = await db.from("auto_cotizacion").select("id,respuesta").eq("estado", "aceptada").is("datos->>copia_de", null).is("datos->renovacion", null).not("opp_id", "is", null).order("creado", { ascending: false }).limit(1).maybeSingle();
+    const { data: n, error: e1 } = await db.from("auto_cotizacion").insert({ token: t, ip_hash, estado: "prueba", respuesta: base?.respuesta ?? null, datos: { ...datos, prueba: true, utm: { source: "prueba" }, ...(base ? { prueba_de: base.id } : {}) } }).select("id").single();
+    if (e1) return { status: 500, body: { ok: false } };
+    const { data: filas } = base ? await db.from("auto_oferta").select("evento,data").eq("cotizacion_id", base.id) : { data: [] };
+    if (filas?.length) await db.from("auto_oferta").insert(filas.map((f: any) => ({ cotizacion_id: n.id, evento: f.evento, data: f.data })));
+    return { status: 200, body: { ok: true, id: n.id, t, reusada: true, prueba: true, canal: canal(n.id) } };
+  }
   if (copiarDe) { // misma cotización vigente: registro nuevo con sus ofertas, sin pagar otra en Agentemotor
     const { data: n, error: e1 } = await db.from("auto_cotizacion").insert({ token: t, ip_hash, datos: { ...datos, copia_de: copiarDe.id }, estado: "aceptada", opp_id: copiarDe.opp_id, respuesta: copiarDe.respuesta, pdf_url: copiarDe.pdf_url }).select("id").single();
     if (!e1) {
@@ -746,6 +760,7 @@ async function expedir(b: any) {
   const { data: c } = await db.from("auto_cotizacion").select("id,token,datos,opp_id,creado,pdf_b64:respuesta->>url_pdf_comparativo_b64").eq("id", txt(b.id, 40)).maybeSingle();
   if (!c || c.token !== b.t) return { status: 403, body: { ok: false } };
   if (!b.acepta) return { status: 400, body: { ok: false, error: "acepta" } };
+  if (c.datos?.prueba) return { status: 200, body: { ok: true, prueba: true } }; // ambiente de prueba: sin archivos, correos ni Agentemotor
   const { count } = await db.from("auto_expedicion").select("id", { count: "exact", head: true }).eq("cotizacion_id", c.id);
   if ((count ?? 0) >= 3) return { status: 429, body: { ok: false, error: "limite" } };
   // La oferta tiene que ser de esta cotización (no se confía en el precio que manda el navegador).
@@ -892,6 +907,7 @@ Deno.serve(async (req) => {
       case "sms": { // Twilio limita por número; aquí 60 por IP cada hora y 3000 al día en total, solo contra fraude de SMS (tabla auto_sms)
         const tel = txt(b.telefono, 10).replace(/\D/g, "");
         if (!/^3\d{9}$/.test(tel)) return res({ ok: false, error: "telefono" }, 400);
+        if (tel === PRUEBA.tel) return res({ ok: true }); // ambiente de prueba: sin Twilio
         const ip_hash = await sha((req.headers.get("x-forwarded-for")?.split(",")[0] ?? "") + new Date().toISOString().slice(0, 10));
         const [{ count: mias }, { count: total }] = await Promise.all([
           db.from("auto_sms").select("id", { count: "exact", head: true }).eq("ip_hash", ip_hash).gte("creado", new Date(Date.now() - 3_600_000).toISOString()),
@@ -903,6 +919,7 @@ Deno.serve(async (req) => {
       case "codigo_correo": { // código al correo (sin costo); mismos topes por IP que el SMS + 3 cada 15 min y 8 al día por correo
         const correo = txt(b.correo, 120).toLowerCase();
         if (!correoValido(correo)) return res({ ok: false, error: "correo" }, 400);
+        if (correo === PRUEBA.correo) return res({ ok: true }); // ambiente de prueba: el código es fijo, no se envía
         const ip_hash = await sha((req.headers.get("x-forwarded-for")?.split(",")[0] ?? "") + new Date().toISOString().slice(0, 10));
         const cuenta = (col: string, v: string, min: number) => db.from("auto_codigo").select("id", { count: "exact", head: true }).eq(col, v).gte("creado", new Date(Date.now() - min * 60_000).toISOString());
         const [{ count: ipH }, { count: c15 }, { count: cDia }] = await Promise.all([cuenta("ip_hash", ip_hash, 60), cuenta("correo", correo, 15), cuenta("correo", correo, 1440)]);

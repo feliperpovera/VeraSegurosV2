@@ -16,7 +16,7 @@ const linkDocs = (c: any, ofId: unknown, canal: string) =>
 async function correo(to: string[], subject: string, html: string, reply_to = "info@veraseguros.com") {
   const llave = Deno.env.get("RESEND_API_KEY");
   if (!llave) return false;
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${llave}`, "content-type": "application/json" },
+  const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/correo`, { method: "POST", headers: { authorization: `Bearer ${llave}`, "content-type": "application/json" },
     body: JSON.stringify({ from: Deno.env.get("CORREO_DE") ?? "Vera Seguros <cotizaciones@veraseguros.com>", reply_to, to, subject, html }) });
   if (!r.ok) console.error(`correo ${r.status} ${(await r.text()).slice(0, 200)}`);
   return r.ok;
@@ -25,6 +25,7 @@ async function correo(to: string[], subject: string, html: string, reply_to = "i
 async function elegir(b: any) {
   const { data: c } = await db.from("auto_cotizacion").select("id,token,datos,opp_id,wa_eleccion").eq("id", txt(b.id, 40)).maybeSingle();
   if (!c || c.token !== b.t) return { status: 403, body: { ok: false } };
+  if (c.datos?.prueba) return { status: 200, body: { ok: true, prueba: true } }; // ambiente de prueba: sin correos
   // La oferta tiene que ser de esta cotización (no se confía en el precio que manda el navegador).
   const { data: ofs } = await db.from("auto_oferta").select("data").eq("cotizacion_id", c.id).eq("evento", "oferta");
   const of = (ofs ?? []).map((x) => x.data).find((o) => (b.oferta?.id && String(o.id) === String(b.oferta.id)) || (!b.oferta?.id && o.aseguradora === b.oferta?.aseguradora && o.plan === b.oferta?.plan));

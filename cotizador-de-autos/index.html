@@ -409,7 +409,9 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   function api(body){ var h = {'content-type':'application/json'}; if (CRM && sesion()) h.authorization = 'Bearer ' + sesion();
     return fetch(API, { method:'POST', headers:h, body: JSON.stringify(body) }).then(function(r){ return r.json(); }); }
   // Embudo en Analytics: cada paso llega a la página padre y sale al dataLayer como autos_<paso>, una vez por visita.
-  var pasos = {}; function paso(p, x){ if (pasos[p] || parent === window) return; pasos[p] = 1; parent.postMessage(Object.assign({ veraCotizador:'paso', paso:p }, x || {}), location.origin); }
+  // Ambiente de prueba (pruebas@veraseguros.com): no se mide en Analytics ni Google Ads.
+  function prueba(){ return /^pruebas@veraseguros\.com$/i.test(($('email') || {}).value || ''); }
+  var pasos = {}; function paso(p, x){ if (pasos[p] || parent === window || prueba()) return; pasos[p] = 1; parent.postMessage(Object.assign({ veraCotizador:'paso', paso:p }, x || {}), location.origin); }
   function alto(){ if (parent !== window) parent.postMessage({ veraCotizador:'alto', alto: Math.ceil(document.body.getBoundingClientRect().height) + 8 }, location.origin); }
   new ResizeObserver(alto).observe(document.body);
   function subir(el, centro){
@@ -646,7 +648,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
         err.textContent = r.error === 'factura' ? 'Revisa el valor de la factura.' : r.error === 'empresa' ? 'Revisa los datos de la empresa y del representante legal.' : r.error === 'renovacion' ? 'Revisa los datos de la renovación.' : r.error === 'fasecolda' ? 'No pudimos consultar el valor Fasecolda de esa versión. Intenta de nuevo o cotiza al 100%.' : r.error === 'correo' ? 'Revisa el correo (ej. nombre@gmail.com, sin ñ ni tildes).' : r.error === 'publico' ? (publicoUso(), 'Este vehículo es de servicio público: elige su uso y vuelve a cotizar.') : r.error === 'codigo' ? 'El código no es correcto o venció.' : r.error === 'limite' ? 'Ya cotizaste hoy. Escríbenos por WhatsApp y te ayudamos.' : r.error === 'placa' ? 'No encontramos datos con esa placa. Prueba "Carro nuevo" o escríbenos.' : r.error === 'limite' ? 'Ya hiciste varias cotizaciones hoy. Escríbenos por WhatsApp y un asesor te cotiza al instante.' : 'No pudimos cotizar ahora. Escríbenos por WhatsApp.';
         return;
       }
-      if (parent !== window) parent.postMessage({ veraCotizador:'lead', aseguradora:'', plan:'auto', nivel:'auto' }, location.origin);
+      if (parent !== window && !prueba()) parent.postMessage({ veraCotizador:'lead', aseguradora:'', plan:'auto', nivel:'auto' }, location.origin);
       paso('cotizacion');
       vista('res'); $('f1').classList.add('oculto'); $('res').classList.remove('oculto');
       subir(document.body);
@@ -671,7 +673,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       err.textContent = porCorreo ? 'Te enviamos el código a ' + email + '. Si no lo ves, revisa correo no deseado.' : ''; err.style.color = porCorreo ? 'var(--accent)' : '';
       $('paso-sms').classList.remove('oculto'); b.textContent = 'Confirmar código'; $('codigo').focus();
       // Conversión de Google Ads (GTM en la página padre): primer formulario completo y válido. Una vez por visita.
-      if (!enviarSms.medido && parent !== window) { enviarSms.medido = true; parent.postMessage({ veraCotizador:'autos_form', modo: modo }, location.origin); }
+      if (!enviarSms.medido && parent !== window && !prueba()) { enviarSms.medido = true; parent.postMessage({ veraCotizador:'autos_form', modo: modo }, location.origin); }
     }).catch(function(){ b.disabled = false; b.textContent = 'Ver precios'; err.textContent = 'Sin conexión. Intenta de nuevo.'; });
   }
   $('reenviar').addEventListener('click', function(){ enviarSms($('telefono').value); });
@@ -1201,7 +1203,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       $('listo-of').textContent = o.aseguradora + ' · ' + o.plan + (o.precio ? ' · ' + peso(o.precio) + ' al año' : '');
       $('listo-wa').href = WA + encodeURIComponent('Hola Vera Seguros, soy ' + (cliente || valor('nombres')) + '. Envié los documentos para expedir ' + o.aseguradora + ' ' + o.plan + (placaReal ? ' para la placa ' + placaReal : '') + '.' + (opp ? ' Ref. ' + opp : ''));
       $('exp').classList.add('oculto'); $('listo').classList.remove('oculto'); alto(); subir($('listo'));
-      if (parent !== window) parent.postMessage({ veraCotizador:'expedir', aseguradora: o.aseguradora, plan: o.plan, valor: o.precio || 0 }, location.origin);
+      if (parent !== window && !prueba()) parent.postMessage({ veraCotizador:'expedir', aseguradora: o.aseguradora, plan: o.plan, valor: o.precio || 0 }, location.origin);
     }).catch(function(){ b.disabled = false; b.textContent = 'Enviar y expedir'; err.textContent = 'Sin conexión. Intenta de nuevo.'; paso('expedir_error', { motivo:'conexion' }); });
   });
 
