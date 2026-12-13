@@ -326,11 +326,9 @@ function menu(tabs) {
   const boton = ([k, t]) => `<button data-v="${k}">${t ?? nombre[k]}</button>`;
   const grupo = (g, items) => { const b = items.filter(([k]) => puede(k)); if (!b.length) return ''; if (b.length === 1) return boton(b[0]);
     return `<span class="grupo"><button type="button" class="abre" aria-expanded="false">${g} <i>▾</i></button><div class="sub" hidden>${b.map(boton).join('')}</div></span>`; };
-  return [['inicio'], ['agenda']].filter(([k]) => puede(k)).map(boton).join('')
-    + grupo('Clientes y ventas', [['clientes'], ['cotizaciones', 'Cotizaciones recibidas'], ['produccion'], ['ventas']])
-    + grupo('Cotizar', [['cotizar', 'Comparativo (todas las aseguradoras)'], ['cotizar/renovacion', 'Renovación'], ['cotizar/sura', 'SURA individual (API)'], ['cotizar/colectiva', 'SURA colectiva (API)']])
+  return [['inicio'], ['agenda'], ['clientes'], ['cotizar', 'Cotizar']].filter(([k]) => puede(k)).map(boton).join('')
     + grupo('Pólizas', [['renovaciones'], ['cartera'], ['endosos'], ['siniestros']])
-    + grupo('Gestión', [['financiero'], ['estrategia'], ['correos'], ['tareas']]);
+    + grupo('Gerencia', [['produccion'], ['ventas'], ['financiero'], ['estrategia'], ['correos']]);
 }
 // Cada pilar tiene dos vistas del mismo dato: la lista de siempre y su tablero.
 const PILARES = { renovaciones: 'renovaciones', cartera: 'cartera', siniestros: 'siniestros', produccion: 'ventas', endosos: 'endosos' };
@@ -410,7 +408,7 @@ async function salir() { saliendo = true; await sb.auth.signOut(); saliendo = fa
 
 function marcarMenu(v) {
   const activo = { cliente: 'clientes', siniestro: 'siniestros' }[v] ?? (v === 'cotizar' ? vista : null) ?? pilarDe(v) ?? v;
-  app.querySelectorAll('nav [data-v]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.v === activo));
+  app.querySelectorAll('nav [data-v]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.v === (/^cotiza/.test(activo ?? '') ? 'cotizar' : activo)));
   app.querySelector('nav [data-v][aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   document.title = `${app.querySelector('nav [data-v][aria-current]')?.textContent ?? 'CRM'} · Vera`;
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
@@ -481,7 +479,7 @@ const AÑO_COMPLETO = 2025;
 const ETIQUETA_DIM = { aseguradora: 'Aseguradora', ramo: 'Ramo', asesor_id: 'Asesor' };
 async function produccion(m) {
   if (!prodDatos || Date.now() - prodHora > 3e5) {
-    const filas = await todas(() => sb.from('produccion').select('id,aseguradora,ramo,numero,tipo,prima_neta,creado,asesor_id,persona_id,estado').eq('fuera_produccion', false).neq('tipo', 'modificacion').neq('estado', 'no_vigente').gte('creado', `${PRIMER_ANIO_PROD}-01-01`));
+    const filas = await todas(() => sb.from('produccion_tablero').select('id,aseguradora,ramo,numero,tipo,prima_neta,creado,asesor_id,persona_id,estado').eq('fuera_produccion', false).neq('tipo', 'modificacion').neq('estado', 'no_vigente').gte('creado', `${PRIMER_ANIO_PROD}-01-01`));
     prodArl = (await sb.from('arl_mes').select('*')).data ?? [];
     prodInformes = (await sb.from('comision_mes').select('anio,mes,compania,linea,prima,comision,cuadra,nota')).data ?? [];
     prodDatos = filas.map((x) => ({ ...x, a: Number(x.creado.slice(0, 4)), m: Number(x.creado.slice(5, 7)), q: Number(x.creado.slice(8, 10)) <= 15 ? 1 : 2 })).filter((x) => x.a >= PRIMER_ANIO_PROD); // las fechas vienen a medianoche UTC
@@ -1152,12 +1150,15 @@ async function verOfertas(x) {
 // ───────── Buscador general (tecla /): cliente, cédula, celular, placa o número de póliza ─────────
 function abrirBuscador() {
   if (document.querySelector('dialog.ventana') || yo?.rol === 'junta') return;
-  ventana(`<div class="buscador"><div class="sugiere"><input id="bQ" placeholder="Cliente, cédula, celular, placa o póliza" aria-label="Buscar en el CRM" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="bL"><ul id="bL" role="listbox" hidden></ul></div><p class="muted" style="margin:12px 0 0">Flechas para moverte, Enter para abrir, Esc para cerrar.</p><button data-no hidden></button></div>`, (d) => {
+  ventana(`<div class="buscador"><div class="sugiere"><input id="bQ" placeholder="Tomador, asegurado, cédula, celular, placa o póliza" aria-label="Buscar en el CRM" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="bL"><ul id="bL" role="listbox" hidden></ul></div><p class="muted" style="margin:12px 0 0">Flechas para moverte, Enter para abrir, Esc para cerrar.</p><button data-no hidden></button></div>`, (d) => {
     const abre = (r) => () => { d.querySelector('[data-no]').click(); ir(r); };
     sugerencias(d.querySelector('#bQ'), d.querySelector('#bL'), async (t) => {
-      const [c, p] = await Promise.all([sb.from('cliente_resumen').select('id,nombre,cedula,telefono').or(`nombre.ilike.%${t.split(/\s+/).join('%')}%,cedula.ilike.%${t}%,telefono.ilike.%${t}%`).order('es_cliente', { ascending: false }).order('nombre').limit(7),
-        /\d/.test(t) ? buscarPolizas(t) : []]);
-      return [...(c.data ?? []).map((x) => ({ texto: x.nombre, detalle: [x.cedula, x.telefono].filter(Boolean).join(' · '), abrir: abre('cliente/' + x.id) })),
+      const [c, p, a] = await Promise.all([sb.from('cliente_resumen').select('id,nombre,cedula,telefono').or(`nombre.ilike.%${t.split(/\s+/).join('%')}%,cedula.ilike.%${t}%,telefono.ilike.%${t}%`).order('es_cliente', { ascending: false }).order('nombre').limit(7),
+        /\d/.test(t) ? buscarPolizas(t) : [],
+        sb.from('asegurado_resumen').select('asegurado,cedula,persona_id,producto').not('cedula', 'is', null).or(`asegurado.ilike.%${t.split(/\s+/).join('%')}%,cedula.ilike.%${t}%`).limit(5)]);
+      const tomadores = new Set((c.data ?? []).map((x) => x.cedula?.replace(/\D/g, '')));
+      return [...(c.data ?? []).map((x) => ({ texto: x.nombre, detalle: ['Tomador', x.cedula, x.telefono].filter(Boolean).join(' · '), abrir: abre('cliente/' + x.id) })),
+        ...(a.data ?? []).filter((x) => !tomadores.has(x.cedula)).map((x) => ({ texto: x.asegurado, detalle: ['Asegurado', x.producto, x.cedula].filter(Boolean).join(' · '), abrir: abre('cliente/' + x.persona_id) })),
         ...p.filter((x) => x.persona_id).map((x) => ({ texto: x.cliente, detalle: `${x.ramo} ${x.aseguradora} · ${x.numero}${x.placa ? ' · ' + x.placa : ''}`, abrir: abre('cliente/' + x.persona_id) }))].slice(0, 10);
     });
     d.querySelector('#bQ').focus();

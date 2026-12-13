@@ -1,0 +1,414 @@
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const ICONO_DOC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>';
+const ICONO_BAJAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>';
+const ICONO_FUERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5M19 5l-8 8M11 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-5"/></svg>';
+const TIPOS_VALOR = {
+  ultimo_cobro: "Valor de tu último cobro", prima_sin_iva: "Prima sin IVA", cuota_caratula: "Cuota según tu carátula",
+  total_caratula: "Valor anual según tu carátula", anual_caratula: "Valor total anual según tu carátula",
+};
+
+let sesion = null;
+let datos = null;
+let temporizador = null;
+let sondeo = null;
+let sondeos = 0;
+let config = { minutos_sesion: 15, whatsapp: "573156705627", correo: "" };
+
+/* ---------- utilidades ---------- */
+function h(etiqueta, atributos, ...hijos) {
+  const el = document.createElement(etiqueta);
+  for (const [k, v] of Object.entries(atributos || {})) {
+    if (v === false || v == null) continue;
+    if (k === "class") el.className = v;
+    else if (k === "html") el.innerHTML = v; // sólo íconos fijos definidos arriba
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const hijo of hijos.flat(Infinity)) {
+    if (hijo == null || hijo === false) continue;
+    el.append(hijo.nodeType ? hijo : document.createTextNode(String(hijo)));
+  }
+  return el;
+}
+
+const fecha = (iso) => { const [a, m, d] = iso.split("-").map(Number); return new Date(a, m - 1, d); };
+const fechaLarga = (iso) => { if (!iso) return "—"; const f = fecha(iso); return `${f.getDate()} de ${MESES_LARGOS[f.getMonth()]} de ${f.getFullYear()}`; };
+const fechaCorta = (iso) => { if (!iso) return "—"; const f = fecha(iso); return `${f.getDate()} ${MESES[f.getMonth()]} ${f.getFullYear()}`; };
+const mesAnio = (iso) => { const f = fecha(iso); const m = MESES_LARGOS[f.getMonth()]; return `${m[0].toUpperCase()}${m.slice(1)} ${f.getFullYear()}`; };
+const dias = (iso, hoy) => Math.round((fecha(iso) - fecha(hoy)) / 86400000);
+const pesos = (n) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n);
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+function cajaFecha(iso) {
+  const f = fecha(iso);
+  return h("div", { class: "fecha-caja" }, h("span", { class: "dia" }, f.getDate()), h("span", { class: "mes" }, `${MESES[f.getMonth()]} ${String(f.getFullYear()).slice(2)}`));
+}
+
+function chipPlazo(d) {
+  if (d < 0) return h("span", { class: "chip rojo" }, `Vencido hace ${plural(-d, "día", "días")}`);
+  if (d === 0) return h("span", { class: "chip ambar" }, "Vence hoy");
+  if (d <= 7) return h("span", { class: "chip ambar" }, `En ${plural(d, "día", "días")}`);
+  return h("span", { class: "chip gris" }, `En ${plural(d, "día", "días")}`);
+}
+
+function logoAseg(a, tam) {
+  const clase = `aseg${tam ? ` ${tam}` : ""}`;
+  if (a && a.logo) return h("span", { class: clase }, h("img", { src: a.logo, alt: a.nombre, loading: "lazy" }));
+  return h("span", { class: `${clase} texto` }, (a && a.nombre) || "Seguro");
+}
+
+const chipEstado = (p) => h("span", { class: `chip ${p.vigente ? "verde" : "gris"}` }, p.vigente ? "Vigente" : "No vigente");
+
+function botonPagar(p, chico) {
+  if (!p.aseguradora || !p.aseguradora.pago) return null;
+  return h("a", { class: `boton pagar${chico ? " chico" : ""}`, href: p.aseguradora.pago, target: "_blank", rel: "noopener noreferrer", html: ICONO_FUERA },
+    h("span", {}, chico ? "Pagar" : `Pagar en ${p.aseguradora.nombre}`));
+}
+
+/* ---------- ingreso ---------- */
+const API = "https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1/portal";
+async function api(cuerpo) {
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+  return { ok: r.ok, estado: r.status, d: await r.json().catch(() => ({})) };
+}
+// Dos pasos: primero se pide el código al correo registrado; con el código se entra.
+async function consultar(evento) {
+  evento.preventDefault();
+  const boton = $("boton-ingreso"), error = $("error-ingreso"), paso2 = !$("bloque-verificacion").hidden;
+  const documento = $("documento").value.replace(/\D/g, "");
+  error.hidden = true;
+  if (documento.length < 5) { error.textContent = "Escribe tu número de documento completo."; error.hidden = false; return; }
+  boton.disabled = true; boton.textContent = paso2 ? "Entrando…" : "Enviando…";
+  try {
+    if (!paso2) {
+      const { ok, d } = await api({ accion: "codigo", documento });
+      if (!ok) { error.textContent = d.error || "No pudimos enviar el código."; error.hidden = false; return; }
+      $("aviso-codigo").textContent = d.mensaje;
+      $("bloque-verificacion").hidden = false;
+      $("verificacion").focus();
+      return;
+    }
+    const { ok, d } = await api({ accion: "entrar", documento, codigo: $("verificacion").value.replace(/\D/g, "") });
+    if (!ok) { error.textContent = d.error || "No pudimos completar la consulta."; error.hidden = false; return; }
+    sesion = d.sesion;
+    datos = d;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => salir("Tu sesión terminó por seguridad. Ingresa de nuevo."), (d.minutos_sesion || config.minutos_sesion) * 60000);
+    $("vista-ingreso").hidden = true;
+    $("vista-portal").hidden = false;
+    if (location.hash && location.hash !== "#/") history.replaceState(null, "", "#/");
+    pintar();
+  } catch (e) {
+    error.textContent = "No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo.";
+    error.hidden = false;
+  } finally {
+    boton.disabled = false; boton.textContent = $("bloque-verificacion").hidden ? "Enviar código" : "Entrar";
+  }
+}
+
+function salir(mensaje) {
+  if (sesion) api({ accion: "salir", sesion }).catch(() => {});
+  sesion = null; datos = null;
+  clearTimeout(temporizador); clearTimeout(sondeo);
+  $("contenido").replaceChildren();
+  $("vista-portal").hidden = true;
+  $("vista-ingreso").hidden = false;
+  $("form-ingreso").reset();
+  $("bloque-verificacion").hidden = true;
+  history.replaceState(null, "", location.pathname);
+  const error = $("error-ingreso");
+  error.hidden = !mensaje;
+  if (mensaje) error.textContent = mensaje;
+  $("documento").focus();
+}
+
+/* Mientras el servidor termina de leer las carátulas, se vuelve a consultar */
+function programarSondeo(reiniciar) {
+  clearTimeout(sondeo);
+  if (reiniciar) sondeos = 0;
+  if (!sesion || !datos || !datos.analizando || sondeos >= 40) return;
+  sondeo = setTimeout(async () => {
+    sondeos += 1;
+    try {
+      const r = await fetch("/api/datos", { headers: { "X-Sesion": sesion } });
+      if (r.status === 401) { salir("Tu sesión terminó por seguridad. Ingresa de nuevo."); return; }
+      if (r.ok) {
+        const nuevo = await r.json();
+        const cambio = nuevo.analizando !== datos.analizando;
+        datos = nuevo;
+        if (cambio) pintar(true);
+      }
+    } catch (e) { /* se reintenta en el siguiente ciclo */ }
+    programarSondeo(false);
+  }, 6000);
+}
+
+/* ---------- descargas ---------- */
+async function descargar(doc, boton) {
+  const original = boton.lastChild.textContent;
+  boton.disabled = true; boton.lastChild.textContent = "Descargando…";
+  try {
+    const r = await fetch(`/api/documento/${doc.id}`, { headers: { "X-Sesion": sesion } });
+    if (r.status === 401) { salir("Tu sesión terminó por seguridad. Ingresa de nuevo."); return; }
+    if (!r.ok) throw new Error();
+    const url = URL.createObjectURL(await r.blob());
+    const a = h("a", { href: url, download: doc.nombre });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch (e) {
+    alert("No pudimos descargar el documento. Inténtalo de nuevo en un momento.");
+  } finally {
+    boton.disabled = false; boton.lastChild.textContent = original;
+  }
+}
+
+function botonDescarga(doc, textoBoton, clase) {
+  const boton = h("button", { type: "button", class: `boton ${clase || "secundario chico"}`, html: ICONO_BAJAR }, h("span", {}, textoBoton || "Descargar"));
+  boton.addEventListener("click", () => descargar(doc, boton));
+  return boton;
+}
+
+function filaCaratula(doc, conRamo) {
+  const detalle = doc.nombre.replace(/\.pdf$/i, "").split("-")
+    .filter((p) => !/^\d{4,8}$/.test(p) && !/^(car[aá]tula|nuevoseguro|renovaci[oó]n|modificaci[oó]n|endoso)$/i.test(p))
+    .join(" · ").replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, "$1 $2");
+  const titulo = [doc.operacion || "Carátula", doc.fecha && mesAnio(doc.fecha)].filter(Boolean).join(" · ");
+  const sub = [conRamo && doc.ramo, doc.grupo, detalle].filter(Boolean).join(" · ");
+  return h("div", { class: "fila" },
+    h("div", { class: "icono", html: ICONO_DOC }),
+    h("div", { class: "texto" },
+      h("div", { class: "titulo" }, titulo, doc.vigente ? [" ", h("span", { class: "chip verde" }, "Vigente")] : null,
+        doc.cancelada ? [" ", h("span", { class: "chip gris" }, "Cancelada")] : null),
+      sub ? h("div", { class: "sub" }, sub) : null),
+    botonDescarga(doc));
+}
+
+/* ---------- vista principal ---------- */
+function tarjetaSeguro(p) {
+  const filas = [
+    ["Póliza", p.poliza],
+    p.rol !== "Tomador" && ["Tu vínculo", p.rol],
+    p.fin && [p.fin_estimado ? "Próxima renovación" : "Vigente hasta", fechaCorta(p.fin)],
+    p.periodicidad && ["Forma de pago", p.periodicidad],
+  ].filter(Boolean);
+  return h("button", { type: "button", class: "seguro", onclick: () => { location.hash = `#/seguro/${p.id}`; } },
+    h("div", { class: "seguro-cabeza" }, logoAseg(p.aseguradora), chipEstado(p)),
+    h("div", {}, h("h3", {}, p.ramo), p.producto && p.producto !== p.ramo ? h("p", { class: "producto" }, p.producto) : null),
+    h("dl", { class: "datos" }, filas.map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
+    h("span", { class: "enlace" }, "Ver detalle, coberturas y carátula"));
+}
+
+function filaPago(p, hoy) {
+  const pp = p.proximo_pago;
+  return h("div", { class: "pago" },
+    cajaFecha(pp.fecha),
+    h("div", {}, h("div", { class: "pago-titulo" }, p.ramo, " ", chipPlazo(dias(pp.fecha, hoy))),
+      h("div", { class: "pago-sub" }, `Póliza ${p.poliza}${p.compania ? ` · ${p.compania}` : ""}${p.periodicidad ? ` · Pago ${p.periodicidad.toLowerCase()}` : ""}`)),
+    h("div", { class: "pago-valor" },
+      pp.valor ? h("div", { class: "monto" }, pesos(pp.valor)) : h("div", { class: "monto sin" }, "Valor por confirmar"),
+      TIPOS_VALOR[pp.tipo_valor] ? h("div", { class: "tipo" }, TIPOS_VALOR[pp.tipo_valor]) : null),
+    botonPagar(p, true));
+}
+
+function vistaPrincipal(c) {
+  const d = datos;
+  const vigentes = d.polizas.filter((p) => p.vigente);
+  const proximos = vigentes.filter((p) => p.proximo_pago).sort((a, b) => a.proximo_pago.fecha.localeCompare(b.proximo_pago.fecha));
+  const nombre = d.cliente.pila || d.cliente.nombre;
+
+  c.append(h("section", { class: "saludo" },
+    h("h1", {}, nombre ? `Hola, ${nombre}` : "Tus seguros"),
+    h("p", {}, `${d.cliente.tipo} ${d.cliente.documento}${d.cliente.pila && d.cliente.nombre ? ` · ${d.cliente.nombre}` : ""}`)));
+
+  // 1. Seguros vigentes
+  c.append(h("section", { class: "seccion" }, h("h2", {}, "Tus seguros vigentes"),
+    h("p", { class: "bajada" }, vigentes.length ? `${plural(vigentes.length, "seguro activo", "seguros activos")}. Entra a cada uno para ver coberturas, carátula y clausulado.` : ""),
+    vigentes.length ? h("div", { class: "rejilla" }, vigentes.map(tarjetaSeguro))
+      : h("div", { class: "panel" }, h("p", { class: "vacio" }, "No encontramos seguros vigentes a tu nombre. Si crees que es un error, comunícate con tu asesor."))));
+
+  // 2. Pagos
+  const pagos = h("section", { class: "seccion" }, h("h2", {}, "Fechas y valores de pago"),
+    h("p", { class: "bajada" }, "Tus próximos pagos, del más cercano al más lejano, con acceso al portal de pagos de cada compañía."));
+  if (d.pendientes.length) {
+    pagos.append(h("div", { class: "panel separado" }, d.pendientes.map((x) => {
+      const dd = x.fecha_max ? dias(x.fecha_max, d.hoy) : 0;
+      return h("div", { class: `pago${dd < 0 ? " vencido" : ""}` },
+        x.fecha_max ? cajaFecha(x.fecha_max) : h("div", {}),
+        h("div", {}, h("div", { class: "pago-titulo" }, x.ramo, " ", chipPlazo(dd)),
+          h("div", { class: "pago-sub" }, `Póliza ${x.poliza} · Fecha límite de pago${x.medio ? ` · ${x.medio}` : ""}`)),
+        h("div", { class: "pago-valor" }, h("div", { class: "monto" }, pesos(x.saldo)), h("div", { class: "tipo" }, "Saldo por pagar")));
+    })));
+  }
+  if (proximos.length) {
+    pagos.append(h("div", { class: "panel" }, proximos.map((p) => filaPago(p, d.hoy))));
+    pagos.append(h("p", { class: "aviso" }, "Las fechas se calculan según el inicio de vigencia y la forma de pago de cada póliza. El valor exacto puede variar; confírmalo en el portal de la compañía o con tu asesor."));
+  } else if (!d.pendientes.length) {
+    pagos.append(h("div", { class: "panel" }, h("p", { class: "vacio" }, "No tienes pagos programados en este momento.")));
+  }
+  c.append(pagos);
+
+  // 3. Histórico de seguros (todos)
+  const hist = h("section", { class: "seccion" }, h("h2", {}, "Histórico de seguros"),
+    h("p", { class: "bajada" }, "Todos tus seguros, vigentes y no vigentes. Entra a cada uno para descargar sus carátulas."));
+  hist.append(d.polizas.length
+    ? h("div", { class: "panel" }, d.polizas.map((p) => h("button", { type: "button", class: "fila", onclick: () => { location.hash = `#/seguro/${p.id}`; } },
+        logoAseg(p.aseguradora, "chica"),
+        h("div", { class: "texto" },
+          h("div", { class: "titulo" }, p.ramo, " ", chipEstado(p)),
+          h("div", { class: "sub" }, [`Póliza ${p.poliza}`, p.producto && p.producto !== p.ramo && p.producto,
+            p.fin && `${p.vigente ? "hasta" : "terminó"} ${fechaCorta(p.fin)}`, plural(p.caratulas.length, "carátula", "carátulas")].filter(Boolean).join(" · "))),
+        h("span", { class: "flecha" }))))
+    : h("div", { class: "panel" }, h("p", { class: "vacio" }, "Aún no tenemos seguros registrados a tu nombre.")));
+  if (d.otras.length) {
+    const cuerpo = h("div", { class: "cuerpo" });
+    let anio = null;
+    for (const x of d.otras) {
+      const a = x.fecha ? x.fecha.slice(0, 4) : "Sin fecha";
+      if (a !== anio) { anio = a; cuerpo.append(h("div", { class: "grupo-anio" }, a)); }
+      cuerpo.append(filaCaratula(x, true));
+    }
+    hist.append(h("details", { class: "plegable" },
+      h("summary", {}, h("span", {}, "Otras carátulas de tu archivo", h("span", { class: "cuenta" }, d.otras.length))), cuerpo));
+  }
+  if (d.analizando) hist.append(h("p", { class: "estado-analisis" }, `Estamos organizando ${plural(d.analizando, "carátula", "carátulas")} más de tu archivo; aparecerán en su seguro en unos momentos.`));
+  c.append(hist);
+}
+
+/* ---------- detalle de un seguro ---------- */
+function tablaCoberturas(resumen) {
+  const filas = resumen.coberturas;
+  const conDeducible = filas.some((f) => f.deducible);
+  const conValor = filas.some((f) => f.valor);
+  const columnas = 1 + (conValor ? 1 : 0) + (conDeducible ? 1 : 0);
+  const cuerpo = h("tbody", {});
+  let grupo = "";
+  for (const f of filas) {
+    if (f.grupo !== grupo && (f.grupo || grupo)) cuerpo.append(h("tr", { class: "grupo" }, h("td", { colspan: columnas }, f.grupo || "Otras coberturas")));
+    grupo = f.grupo;
+    cuerpo.append(h("tr", {}, h("td", {}, f.nombre), conValor ? h("td", { class: "num" }, f.valor || "—") : null, conDeducible ? h("td", {}, f.deducible || "—") : null));
+  }
+  const esBeneficio = !filas.some((f) => /\$/.test(f.valor));
+  return h("div", { class: "tabla-envoltura" }, h("table", { class: "coberturas" },
+    h("thead", {}, h("tr", {}, h("th", {}, "Cobertura"), conValor ? h("th", {}, esBeneficio ? "Beneficio" : "Valor asegurado") : null, conDeducible ? h("th", {}, "Deducible") : null)),
+    cuerpo));
+}
+
+function vistaSeguro(c, p) {
+  const d = datos;
+  const actual = p.caratulas.find((x) => x.vigente) || p.caratulas[0];
+  c.append(h("div", { class: "volver" }, h("a", { class: "enlace atras", href: "#/" }, "Volver a tus seguros")));
+  c.append(h("section", { class: "detalle-cabeza" },
+    logoAseg(p.aseguradora, "grande"),
+    h("div", {}, h("h1", {}, p.ramo), h("p", { class: "producto" }, [p.producto && p.producto !== p.ramo && p.producto, `Póliza ${p.poliza}`].filter(Boolean).join(" · "), " ", chipEstado(p)))));
+
+  // Datos + documentos
+  const filas = [
+    p.compania && ["Compañía", p.compania],
+    ["Número de póliza", p.poliza],
+    ["Tu vínculo", p.rol],
+    p.inicio && ["Inicio de vigencia", fechaCorta(p.inicio)],
+    p.fin && [p.vigente ? (p.fin_estimado ? "Próxima renovación (estimada)" : "Vigente hasta") : "Vigencia hasta", fechaCorta(p.fin)],
+    p.periodicidad && ["Forma de pago", p.periodicidad],
+  ].filter(Boolean);
+
+  const docs = h("div", { class: "bloque" }, h("h2", {}, "Documentos de tu seguro"));
+  const acciones = h("div", { class: "acciones" });
+  if (actual) acciones.append(botonDescarga(actual, actual.vigente ? "Descargar carátula vigente" : "Descargar última carátula", "primario"));
+  if (p.clausulados.length === 1) {
+    acciones.append(h("a", { class: "boton secundario", href: p.clausulados[0].url, target: "_blank", rel: "noopener noreferrer", html: ICONO_FUERA }, h("span", {}, "Descargar clausulado vigente")));
+  }
+  docs.append(acciones);
+  if (!actual) docs.append(h("p", { class: "aviso" }, d.analizando ? "Estamos organizando tus carátulas; aparecerán aquí en unos momentos." : "Aún no tenemos la carátula de este seguro disponible para descarga. Solicítala a tu asesor."));
+  if (p.clausulados.length > 1) {
+    docs.append(h("ul", { class: "lista-enlaces" }, p.clausulados.map((x) => h("li", {},
+      h("a", { class: "enlace", href: x.url, target: "_blank", rel: "noopener noreferrer" }, `Clausulado: ${x.titulo}`)))));
+  }
+  if (p.clausulados.length) {
+    const delaCaratula = p.clausulados.some((x) => x.origen === "caratula");
+    docs.append(h("p", { class: "aviso" }, delaCaratula
+      ? `El clausulado se abre en el sitio oficial de ${p.compania || "la compañía"}, desde el enlace que trae tu carátula.`
+      : `El clausulado se abre en el sitio oficial de ${p.compania || "la compañía"}; su código (${p.clausulados[0].codigo}) coincide con el que indica tu carátula.`));
+  } else if (p.proformas.length) {
+    docs.append(h("p", { class: "aviso" }, `Tu carátula indica el clausulado con código ${p.proformas.join(", ")}. Solicítalo a tu asesor mientras lo habilitamos para descarga directa.`));
+  } else if (actual) {
+    docs.append(h("p", { class: "aviso" }, "Las condiciones generales están descritas en tu carátula. Si necesitas el clausulado, solicítalo a tu asesor."));
+  }
+
+  const pago = h("div", { class: "bloque" }, h("h2", {}, "Pago"));
+  if (p.proximo_pago) {
+    const pp = p.proximo_pago;
+    pago.append(h("div", { class: "proximo" }, cajaFecha(pp.fecha),
+      h("div", {}, pp.valor ? h("div", { class: "monto" }, pesos(pp.valor)) : h("div", { class: "tipo" }, "Valor por confirmar"),
+        h("div", { class: "tipo" }, [TIPOS_VALOR[pp.tipo_valor], `Próximo pago · ${p.periodicidad.toLowerCase()}`].filter(Boolean).join(" · ")))));
+  } else {
+    pago.append(h("p", { class: "aviso sin-margen" }, p.vigente ? "No tenemos una fecha de pago programada para este seguro. Consúltala en el portal de la compañía o con tu asesor." : "Este seguro ya no está vigente."));
+  }
+  const bp = p.vigente ? botonPagar(p, false) : null;
+  if (bp) pago.append(h("div", { class: "acciones" }, bp));
+
+  c.append(h("div", { class: "detalle-rejilla" },
+    h("div", { class: "columna" }, docs, pago),
+    h("div", { class: "bloque" }, h("h2", {}, "Datos del seguro"), h("dl", { class: "datos" }, filas.map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])))));
+
+  // Coberturas
+  const cob = h("section", { class: "seccion" }, h("h2", {}, "Resumen de coberturas"));
+  if (p.resumen && p.resumen.coberturas.length) {
+    cob.append(h("p", { class: "bajada" }, "Valores asegurados y deducibles de tu seguro."));
+    cob.append(h("div", { class: "panel" }, tablaCoberturas(p.resumen)));
+    cob.append(h("p", { class: "aviso" }, `Resumen tomado automáticamente de tu carátula${p.resumen.fecha ? ` de ${mesAnio(p.resumen.fecha).toLowerCase()}` : ""}. Puede no incluir todas las coberturas: el documento oficial es la carátula.`));
+  } else {
+    cob.append(h("div", { class: "panel" }, h("p", { class: "vacio" }, actual
+      ? "Consulta los valores asegurados, deducibles y coberturas en tu carátula."
+      : "Cuando tengamos la carátula de este seguro verás aquí el resumen de coberturas.")));
+  }
+  c.append(cob);
+
+  // Histórico de carátulas del seguro
+  const hist = h("section", { class: "seccion" }, h("h2", {}, "Histórico de carátulas"),
+    h("p", { class: "bajada" }, "Todas las carátulas de este seguro, de la más reciente a la más antigua."));
+  if (p.caratulas.length) {
+    const panel = h("div", { class: "panel" });
+    let anio = null;
+    for (const x of p.caratulas) {
+      const a = x.fecha ? x.fecha.slice(0, 4) : "Sin fecha";
+      if (a !== anio) { anio = a; panel.append(h("div", { class: "grupo-anio" }, a)); }
+      panel.append(filaCaratula(x, false));
+    }
+    hist.append(panel);
+  } else {
+    hist.append(h("div", { class: "panel" }, h("p", { class: "vacio" }, "No hay carátulas de este seguro en tu archivo.")));
+  }
+  c.append(hist);
+}
+
+/* ---------- pintado y navegación ---------- */
+function pintar(conservarPosicion) {
+  if (!datos) return;
+  const y = window.scrollY;
+  const c = $("contenido");
+  c.replaceChildren();
+  const m = location.hash.match(/^#\/seguro\/(\d+)$/);
+  const p = m ? datos.polizas.find((x) => x.id === Number(m[1])) : null;
+  if (p) vistaSeguro(c, p); else vistaPrincipal(c);
+
+  $("pie-actualizado").textContent = datos.corte_base ? `Información actualizada al ${fechaLarga(datos.corte_base)}.` : "";
+  const contacto = $("pie-contacto");
+  contacto.replaceChildren();
+  if (config.whatsapp || config.correo) {
+    contacto.append("¿Necesitas ayuda? ");
+    if (config.whatsapp) contacto.append(h("a", { href: `https://wa.me/${config.whatsapp.replace(/\D/g, "")}`, target: "_blank", rel: "noopener" }, "Escríbenos por WhatsApp"));
+    if (config.whatsapp && config.correo) contacto.append(" · ");
+    if (config.correo) contacto.append(h("a", { href: `mailto:${config.correo}` }, config.correo));
+  }
+  window.scrollTo(0, conservarPosicion ? y : 0);
+}
+
+$("form-ingreso").addEventListener("submit", consultar);
+$("boton-salir").addEventListener("click", () => salir());
+$("documento").addEventListener("input", () => { $("bloque-verificacion").hidden = true; $("verificacion").value = ""; $("boton-ingreso").textContent = "Enviar código"; });
+window.addEventListener("hashchange", () => pintar());
+$("otro-codigo").addEventListener("click", () => { $("bloque-verificacion").hidden = true; $("verificacion").value = ""; $("form-ingreso").requestSubmit(); });

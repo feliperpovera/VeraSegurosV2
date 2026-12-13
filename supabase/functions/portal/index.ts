@@ -1,0 +1,112 @@
+// Portal de clientes (veraseguros.com/portal-clientes): el cliente escribe su cédula o NIT, recibe un código de 6 dígitos
+// en el correo que tiene registrado en el CRM y ve sus seguros como tomador y como asegurado. Sin contraseñas.
+// POST { accion: "codigo", documento } | { accion: "entrar", documento, codigo } | { accion: "datos" | "salir", sesion }
+// Secretos: RESEND_API_KEY. Tablas portal_codigo y portal_sesion (solo service role). Datos: función SQL portal_datos.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+const LLAVE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const db = createClient(Deno.env.get("SUPABASE_URL")!, LLAVE);
+const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
+const MIN_CODIGO = 10, MIN_SESION = 15, INTENTOS = 5;
+const TOPE = { doc15min: 3, docDia: 8, ipHora: 20 }; // códigos pedidos
+const GENERICO = "Si tu documento está registrado, te enviamos un código al correo que tenemos de ti. Revisa también la carpeta de correo no deseado.";
+
+// Aseguradoras: nombre comercial, logo y portal de pagos (los mismos de veraseguros.com/companias).
+const ASEG: Record<string, [string, string, string]> = {
+  sura: ["SURA", "sura.png", "https://pagos.segurossura.com.co/"], bolivar: ["Seguros Bolívar", "bolivar.png", "https://www.segurosbolivar.com/medios-de-pago/pago-en-linea"],
+  allianz: ["Allianz", "allianz.png", "https://www.allianz.co/clientes/todos-los-clientes/pagos.html"], axa: ["AXA Colpatria", "axa-colpatria.png", "https://www.axacolpatria.co/pagosenlinea/opcionespago"],
+  hdi: ["HDI Seguros", "hdi.png", "https://portal.cliente.hdiseguros.com.co/"], sbs: ["SBS Seguros", "sbs.png", "https://www.sbseguros.co/servicio-al-cliente/alternativas-pagos"],
+  solidaria: ["Aseguradora Solidaria", "solidaria.png", "https://aseguradorasolidaria.com.co/realiza-tus-pagos"], assist: ["Assist Card", "assist-card.png", "https://www.assistcard.com/co"],
+  mapfre: ["Mapfre", "mapfre.png", "https://cotiza.mapfre.com.co/pagosWeb/"], zurich: ["Zurich", "zurich.png", "https://web.zurichseguros.com.co/zcc-pp-web-app/"],
+  estado: ["Seguros del Estado", "estado.png", "https://portaldepago.segurosdelestado.com/seleccionar-recibo"], qualitas: ["Seguros Qualitas", "qualitas-v2.png", "https://www.qualitascolombia.com.co/pago-de-poliza"],
+  mundial: ["Seguros Mundial", "mundial.png", "https://www.segurosmundial.com.co/pagos/"], colmena: ["Colmena Seguros", "colmena.png", "https://www.colmenaseguros.com/"],
+  previsora: ["Previsora", "previsora.png", "https://previsora.gov.co/previpagos"],
+};
+function aseguradora(nombre: string) {
+  const c = (nombre ?? "").normalize("NFKD").toLowerCase().replace(/[^a-z]/g, "");
+  const k = Object.keys(ASEG).find((x) => c.includes(x));
+  return k ? { clave: k, nombre: ASEG[k][0], logo: `logos/${ASEG[k][1]}`, pago: ASEG[k][2] } : { clave: "", nombre: nombre ?? "", logo: "", pago: "" };
+}
+
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+const sha = async (t: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+async function hmac(t: string) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(LLAVE), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(t)));
+}
+const hace = (min: number) => new Date(Date.now() - min * 60000).toISOString();
+const en = (min: number) => new Date(Date.now() + min * 60000).toISOString();
+const cuantos = async (col: "doc" | "ip", v: string, min: number) =>
+  (await db.from("portal_codigo").select("id", { count: "exact", head: true }).eq(col, v).gte("creado", hace(min))).count ?? 0;
+
+async function correoCodigo(para: string, codigo: string) {
+  const html = `<div style="background:#f5f5f7;padding:24px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:480px;margin:0 auto;background:#fff;border:1px solid #e2e3e8;border-radius:22px;padding:28px;color:#1d2433;font-size:15px;line-height:1.5">
+  <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="120" style="display:block;margin:0 0 18px">
+  <p style="margin:0 0 8px">Tu código para entrar al portal de clientes:</p>
+  <p style="font-size:34px;font-weight:700;letter-spacing:8px;margin:8px 0 14px">${codigo}</p>
+  <p style="margin:0;color:#646a78">Vence en ${MIN_CODIGO} minutos y sirve una sola vez. Si no lo pediste, ignora este correo: nadie puede entrar sin él. Vera Seguros nunca te pedirá este código por teléfono ni por WhatsApp.</p>
+  <p style="font-size:12px;color:#646a78;margin-top:24px;border-top:1px solid #e2e3e8;padding-top:14px">Vera Asesores Ltda., NIT 901.039.892-0, Medellín.</p></div></div>`;
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "content-type": "application/json" },
+    body: JSON.stringify({ from: "Vera Seguros <cotizaciones@veraseguros.com>", to: [para], subject: `${codigo} es tu código de Vera Seguros`, html }) });
+  if (!r.ok) console.error("resend", r.status, (await r.text()).slice(0, 200));
+}
+
+async function datos(doc: string) {
+  const { data, error } = await db.rpc("portal_datos", { p_doc: doc });
+  if (error || !data) throw new Error(error?.message ?? "sin datos");
+  for (const p of data.polizas) { p.aseguradora = aseguradora(p.compania); p.compania = p.aseguradora.nombre; if (p.tomador) p.producto = [p.producto, `Tomador: ${p.tomador}`].filter(Boolean).join(" · "); }
+  return data;
+}
+async function sesionDe(token: unknown) {
+  if (typeof token !== "string" || token.length < 40) return null;
+  const s = (await db.from("portal_sesion").select("hash,doc,vence").eq("hash", await sha(token)).maybeSingle()).data;
+  return s && s.vence > new Date().toISOString() ? s : null;
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") ?? "";
+  const cors = { "Access-Control-Allow-Origin": ORIGENES.includes(origin) ? origin : ORIGENES[0], "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info", "Content-Type": "application/json", "Cache-Control": "no-store", Vary: "Origin" };
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  const res = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: cors });
+  if (req.method !== "POST" || !ORIGENES.includes(origin)) return res({ error: "No permitido" }, 403);
+  const b = await req.json().catch(() => ({}));
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "?";
+  const doc = String(b.documento ?? "").replace(/\D/g, "");
+  try {
+    if (b.accion === "codigo") {
+      if (!/^\d{5,12}$/.test(doc)) return res({ error: "Escribe tu número de documento completo, solo números." }, 400);
+      if (await cuantos("ip", ip, 60) >= TOPE.ipHora || await cuantos("doc", doc, 15) >= TOPE.doc15min || await cuantos("doc", doc, 1440) >= TOPE.docDia)
+        return res({ error: "Ya pediste varios códigos. Espera unos minutos e inténtalo de nuevo." }, 429);
+      const correo = (await db.rpc("portal_correo", { p_doc: doc })).data as string | null;
+      const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+      // Se registra el intento aunque el documento no exista: así el tope aplica igual y la respuesta no revela quién es cliente.
+      await db.from("portal_codigo").update({ usado: true }).eq("doc", doc).eq("usado", false);
+      await db.from("portal_codigo").insert({ doc, hash: correo ? await hmac(`${doc}:${codigo}`) : "-", vence: en(MIN_CODIGO), ip, usado: !correo });
+      // El envío va en segundo plano: la respuesta tarda lo mismo exista o no el documento.
+      if (correo) { const envio = correoCodigo(correo, codigo), er = (globalThis as any).EdgeRuntime; if (er?.waitUntil) er.waitUntil(envio); else await envio; }
+      return res({ ok: true, mensaje: GENERICO, minutos: MIN_CODIGO });
+    }
+    if (b.accion === "entrar") {
+      const mal = () => res({ error: "El código no es correcto o ya venció. Pide uno nuevo." }, 401);
+      if (!/^\d{5,12}$/.test(doc) || !/^\d{6}$/.test(String(b.codigo ?? ""))) return mal();
+      const c = (await db.from("portal_codigo").select("id,hash,intentos").eq("doc", doc).eq("usado", false).gt("vence", new Date().toISOString()).order("creado", { ascending: false }).limit(1).maybeSingle()).data;
+      if (!c) return mal();
+      if (c.intentos >= INTENTOS) { await db.from("portal_codigo").update({ usado: true }).eq("id", c.id); return mal(); }
+      if (c.hash !== await hmac(`${doc}:${b.codigo}`)) { await db.from("portal_codigo").update({ intentos: c.intentos + 1 }).eq("id", c.id); return mal(); }
+      await db.from("portal_codigo").update({ usado: true }).eq("id", c.id);
+      const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+      await db.from("portal_sesion").insert({ hash: await sha(token), doc, vence: en(MIN_SESION), ip });
+      return res({ ...(await datos(doc)), sesion: token, minutos_sesion: MIN_SESION });
+    }
+    if (b.accion === "datos" || b.accion === "salir") {
+      const s = await sesionDe(b.sesion);
+      if (!s) return res({ error: "Tu sesión terminó." }, 401);
+      if (b.accion === "salir") { await db.from("portal_sesion").update({ vence: new Date().toISOString() }).eq("hash", s.hash); return res({ ok: true }); }
+      return res(await datos(s.doc));
+    }
+    return res({ error: "No permitido" }, 400);
+  } catch (e) {
+    console.error("portal", (e as Error).message);
+    return res({ error: "No pudimos completar la consulta. Inténtalo de nuevo en un momento." }, 500);
+  }
+});

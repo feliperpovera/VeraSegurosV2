@@ -1,0 +1,4 @@
+-- 13-dic-2026. Aplicado en Supabase con las migraciones colectivas_cobro_mensual, colectivas_cobro_mensual_tipo y portal_clientes.
+-- 1) colectiva_cobro_mes y produccion_tablero: las colectivas de cobro mensual cuentan en Producción por lo cobrado cada mes.
+-- 2) portal_codigo, portal_sesion, portal_personas(), portal_correo(), portal_datos(): portal de clientes con código al correo.
+-- El SQL completo está en el historial de migraciones del proyecto (supabase_migrations.schema_migrations).
