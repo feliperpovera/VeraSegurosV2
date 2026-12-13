@@ -94,20 +94,24 @@ async function consultar(evento) {
     }
     const { ok, d } = await api({ accion: "entrar", documento, codigo: $("verificacion").value.replace(/\D/g, "") });
     if (!ok) { error.textContent = d.error || "No pudimos completar la consulta."; error.hidden = false; return; }
-    sesion = d.sesion;
-    datos = d;
-    clearTimeout(temporizador);
-    temporizador = setTimeout(() => salir("Tu sesión terminó por seguridad. Ingresa de nuevo."), (d.minutos_sesion || config.minutos_sesion) * 60000);
-    $("vista-ingreso").hidden = true;
-    $("vista-portal").hidden = false;
-    if (location.hash && location.hash !== "#/") history.replaceState(null, "", "#/");
-    pintar();
+    abrir(d.sesion, d);
   } catch (e) {
     error.textContent = "No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo.";
     error.hidden = false;
   } finally {
     boton.disabled = false; boton.textContent = $("bloque-verificacion").hidden ? "Enviar código" : "Entrar";
   }
+}
+
+function abrir(token, d) {
+  sesion = token;
+  datos = d;
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => salir("Tu sesión terminó por seguridad. Ingresa de nuevo."), (d.minutos_sesion || config.minutos_sesion) * 60000);
+  $("vista-ingreso").hidden = true;
+  $("vista-portal").hidden = false;
+  if (location.hash && location.hash !== "#/") history.replaceState(null, "", "#/");
+  pintar();
 }
 
 function salir(mensaje) {
@@ -464,3 +468,8 @@ $("boton-salir").addEventListener("click", () => salir());
 $("documento").addEventListener("input", () => { $("bloque-verificacion").hidden = true; $("verificacion").value = ""; $("boton-ingreso").textContent = "Enviar código"; });
 window.addEventListener("hashchange", () => pintar());
 $("otro-codigo").addEventListener("click", () => { $("bloque-verificacion").hidden = true; $("verificacion").value = ""; $("form-ingreso").requestSubmit(); });
+// El usuario maestro del CRM abre el portal de un cliente con una sesión ya creada (#m=…): se usa y se borra de la dirección.
+{
+  const m = location.hash.match(/^#m=([0-9a-f]{64})$/);
+  if (m) { history.replaceState(null, "", location.pathname); api({ accion: "datos", sesion: m[1] }).then(({ ok, d }) => { if (ok) abrir(m[1], d); }).catch(() => {}); }
+}

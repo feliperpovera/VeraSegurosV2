@@ -210,7 +210,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const cop = (n) => '$' + Math.round(n || 0).toLocaleString('es-CO');
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); // YYYY-MM-DD
 const fecha = (d) => d ? new Date(d).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' }) : '';
-let yo = null, equipo = [], vista = null, saliendo = false;
+let yo = null, equipo = [], vista = null, saliendo = false, soyMaestro = false;
 // Íconos de línea, el mismo trazo del sitio.
 const trazo = (d, t = 18) => `<svg class="ico" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I = { buscar: trazo('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>', 21), campana: trazo('<path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15.500 6 9"/><path d="M10.300 20.200a2 2 0 0 0 3.400 0"/>', 21),
@@ -263,12 +263,15 @@ async function inicio() {
     document.getElementById('otra').onclick = inicio;
     return;
   }
+  // El usuario maestro no ve nada hasta escribir el código que le llega al correo (lo exige la base de datos, no solo esta pantalla).
+  if (!data?.id && (await llamar('portal', { accion: 'maestro_estado' })).maestro) return pantallaMaestro();
   if (!data?.id) {
     app.innerHTML = `<div class="login card"><h2>Sin acceso</h2><p>${esc(session.user.email)} no está registrado como empleado. Pídele al gerente que te agregue.</p><button class="b" id="salir">Salir</button></div>`;
     document.getElementById('salir').onclick = salir;
     return;
   }
-  yo = data;
+  yo = data; soyMaestro = false;
+  if (yo.rol === 'gerente') llamar('portal', { accion: 'maestro_estado' }).then((r) => { soyMaestro = !!r.maestro; });
   // Primera entrada (o tras un cambio de gerencia): cada quien crea su propia contraseña. La junta es compartida y no la cambia.
   if (yo.rol !== 'junta' && session.user.user_metadata?.clave_propia !== true) return pantallaClave(false);
   equipo = (await sb.from('empleado').select('*').order('nombre')).data ?? [];
@@ -386,6 +389,31 @@ function pantallaLogin(msg = '') {
     if (error) document.getElementById('msg').textContent = /invalid/i.test(error.message) ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar. Revisa tu internet e intenta de nuevo.';
     // al entrar, onAuthStateChange abre el CRM
   };
+}
+function pantallaMaestro() {
+  app.innerHTML = `<form class="login card" id="f"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"><h2>Código de usuario maestro</h2>
+    <p class="muted" id="donde">Enviando el código a tu correo…</p>
+    <label for="cod">Código de 6 dígitos</label><input id="cod" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code">
+    <button class="b">Entrar</button><p id="msg" class="vencida" role="alert"></p>
+    <p><a href="#" id="otro">Enviar otro código</a> · <a href="#" id="fuera">Salir</a></p></form>`;
+  const msg = (t) => document.getElementById('msg').textContent = t;
+  const pedir = async () => { const r = await llamar('portal', { accion: 'maestro_codigo' }); document.getElementById('donde').textContent = r.ok ? `Te enviamos un código a ${r.correo}. Vence en 10 minutos.` : ''; msg(r.ok ? '' : r.error); };
+  pedir(); document.getElementById('cod').focus();
+  document.getElementById('otro').onclick = (e) => { e.preventDefault(); pedir(); };
+  document.getElementById('fuera').onclick = (e) => { e.preventDefault(); salir(); };
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    const r = await llamar('portal', { accion: 'maestro_verificar', codigo: document.getElementById('cod').value.replace(/\D/g, '') });
+    btn.disabled = false;
+    if (r.ok) inicio(); else msg(r.error);
+  };
+}
+// Solo el maestro: abre el portal del cliente en otra pestaña, sin código. Queda anotado en portal_cambio.
+async function verPortal(cedula) {
+  const w = window.open('about:blank');
+  const r = await llamar('portal', { accion: 'maestro_entrar', documento: cedula });
+  if (r.sesion) w.location = '/portal-clientes/#m=' + r.sesion; else { w.close(); aviso(r.error, { error: true }); }
 }
 function pantallaClave(desdeCrm = false) {
   app.innerHTML = `<form class="login card" id="f"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"><h2>${desdeCrm ? 'Cambiar contraseña' : 'Crea tu contraseña'}</h2>
@@ -1775,7 +1803,7 @@ async function ficha(m, id) {
     <div class="card"><div class="perfil"><div class="avatar" aria-hidden="true">${esc(iniciales)}</div>
         <div style="flex:1;min-width:200px"><h1 style="margin:0">${esc(p.nombre)}</h1>${resumen?.segmento ? chipSegmento(resumen.segmento) : ""} ${chipSiniestro(casos.abiertos)}
           <p class="muted" style="margin:2px 0 0">${esc(p.tipo_doc || 'CC')} ${esc(p.cedula || '—')} · Asesor <b>${esc(nombreDe(p.asesor_id))}</b> · Operativo <b>${p.operativo_id ? esc(nombreDe(p.operativo_id)) : 'sin asignar'}</b></p></div>
-        <div class="fila" style="gap:6px"><button class="s" id="editar">Editar datos</button>${yo.rol !== 'junta' && !p.archivado ? '<button class="s" id="archivar">Archivar cliente</button>' : ''}</div></div>
+        <div class="fila" style="gap:6px"><button class="s" id="editar">Editar datos</button>${soyMaestro && p.cedula ? '<button class="s" id="portal">Ver su portal</button>' : ''}${yo.rol !== 'junta' && !p.archivado ? '<button class="s" id="archivar">Archivar cliente</button>' : ''}</div></div>
       ${p.archivado ? `<p class="aviso">Cliente archivado el ${fechaLarga(p.archivado.slice(0, 10))}${p.archivado_motivo ? ` · ${esc(p.archivado_motivo)}` : ''}. No aparece en Clientes ni en plan caída. ${yo.rol !== 'junta' ? '<button class="s" id="desarchivar">Restaurar cliente</button>' : ''}</p>` : ''}
       <div class="datos"><div class="dato"><small>Celular</small><b>${cel ? esc(cel) : '—'}</b>${p.telefono && p.telefono2 ? `<br><span class="muted">${esc(p.telefono2)}</span>` : ''}</div>
         <div class="dato"><small>Correo</small><b>${esc(p.email || '—')}</b>${p.email2 ? `<br><span class="muted">${esc(p.email2)}</span>` : ''}</div>
@@ -1800,6 +1828,7 @@ async function ficha(m, id) {
   m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ir('clientes'); };
   enlazarPdf(m); enlazar(m);
   m.querySelector('#editar').onclick = () => formCliente(m, p);
+  m.querySelector('#portal')?.addEventListener('click', () => verPortal(p.cedula));
   m.querySelector('#archivar')?.addEventListener('click', () => archivarCliente(m, p, vig));
   m.querySelector('#desarchivar')?.addEventListener('click', async () => {
     if (!(await guardo(sb.from('persona').update({ archivado: null, archivado_motivo: null, archivado_por: null, actualizado: new Date().toISOString() }).eq('id', p.id)))) return;

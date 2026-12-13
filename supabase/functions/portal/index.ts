@@ -3,12 +3,14 @@
 // POST { accion: "codigo", documento } | { accion: "entrar", documento, codigo } | { accion: "datos" | "salir", sesion }
 //    | { accion: "celular", sesion, celular } | { accion: "correo_codigo", sesion, correo } | { accion: "correo_confirmar", sesion, correo, codigo }
 // Cambiar el correo exige un código enviado al correo NUEVO (prueba que es suyo) y avisa al anterior.
+// Maestro (empleado en la tabla "maestro", con su sesión del CRM en Authorization): { accion: "maestro_estado" | "maestro_codigo" } | { accion: "maestro_verificar", codigo }
+//    | { accion: "maestro_entrar", documento } abre el portal de ese cliente sin código y lo deja anotado en portal_cambio.
 // Secretos: RESEND_API_KEY. Tablas portal_codigo y portal_sesion (solo service role). Datos: función SQL portal_datos.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const LLAVE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, LLAVE);
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
-const MIN_CODIGO = 10, MIN_SESION = 15, INTENTOS = 5;
+const MIN_CODIGO = 10, MIN_SESION = 15, INTENTOS = 5, MIN_MAESTRO = 720;
 const TOPE = { doc15min: 3, docDia: 8, ipHora: 20 }; // códigos pedidos
 const GENERICO = "Si tu documento está registrado, te enviamos un código al correo que tenemos de ti. Revisa también la carpeta de correo no deseado.";
 
@@ -46,10 +48,10 @@ async function aviso(para: string, asunto: string, texto: string) {
       html: `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:480px;margin:0 auto;padding:28px;color:#1d2433;font-size:15px;line-height:1.5"><img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="120" style="display:block;margin:0 0 18px"><p>${texto}</p><p style="color:#646a78">Si no fuiste tú, escríbenos de inmediato por WhatsApp al 315 670 5627.</p></div>` }) });
   if (!r.ok) console.error("resend aviso", r.status);
 }
-async function correoCodigo(para: string, codigo: string) {
+async function correoCodigo(para: string, codigo: string, uso = "entrar al portal de clientes") {
   const html = `<div style="background:#f5f5f7;padding:24px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:480px;margin:0 auto;background:#fff;border:1px solid #e2e3e8;border-radius:22px;padding:28px;color:#1d2433;font-size:15px;line-height:1.5">
   <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="120" style="display:block;margin:0 0 18px">
-  <p style="margin:0 0 8px">Tu código para entrar al portal de clientes:</p>
+  <p style="margin:0 0 8px">Tu código para ${uso}:</p>
   <p style="font-size:34px;font-weight:700;letter-spacing:8px;margin:8px 0 14px">${codigo}</p>
   <p style="margin:0;color:#646a78">Vence en ${MIN_CODIGO} minutos y sirve una sola vez. Si no lo pediste, ignora este correo: nadie puede entrar sin él. Vera Seguros nunca te pedirá este código por teléfono ni por WhatsApp.</p>
   <p style="font-size:12px;color:#646a78;margin-top:24px;border-top:1px solid #e2e3e8;padding-top:14px">Vera Asesores Ltda., NIT 901.039.892-0, Medellín.</p></div></div>`;
@@ -71,6 +73,19 @@ async function sesionDe(token: unknown) {
   return s && s.vence > new Date().toISOString() ? s : null;
 }
 
+// Quién es el maestro que llama: valida la sesión del CRM, que sea empleado activo y que esté en la tabla maestro.
+async function maestroDe(req: Request) {
+  const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const email = jwt.split(".").length === 3 ? (await db.auth.getUser(jwt)).data?.user?.email?.toLowerCase() : null;
+  if (!email) return null;
+  const e = (await db.from("empleado").select("id,email").eq("email", email).eq("activo", true).maybeSingle()).data;
+  if (!e || !(await db.from("maestro").select("empleado_id").eq("empleado_id", e.id).maybeSingle()).data) return null;
+  const sid = JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).session_id as string | undefined;
+  if (!sid) return null;
+  const verificado = !!(await db.from("maestro_sesion").select("hasta").eq("session_id", sid).gt("hasta", new Date().toISOString()).maybeSingle()).data;
+  return { id: e.id as string, email: e.email as string, sid, verificado };
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   const cors = { "Access-Control-Allow-Origin": ORIGENES.includes(origin) ? origin : ORIGENES[0], "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -82,6 +97,39 @@ Deno.serve(async (req) => {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "?";
   const doc = String(b.documento ?? "").replace(/\D/g, "");
   try {
+    if (String(b.accion ?? "").startsWith("maestro_")) {
+      const m = await maestroDe(req);
+      if (b.accion === "maestro_estado") return res({ maestro: !!m, verificado: !!m?.verificado });
+      if (!m) return res({ error: "No permitido" }, 403);
+      const clave = `maestro:${m.sid}`, mal = () => res({ error: "El código no es correcto o ya venció. Pide uno nuevo." }, 401);
+      if (b.accion === "maestro_codigo") {
+        if (await cuantos("doc", clave, 15) >= TOPE.doc15min || await cuantos("ip", ip, 60) >= TOPE.ipHora) return res({ error: "Ya pediste varios códigos. Espera unos minutos e inténtalo de nuevo." }, 429);
+        const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+        await db.from("portal_codigo").update({ usado: true }).eq("doc", clave).eq("usado", false);
+        await db.from("portal_codigo").insert({ doc: clave, hash: await hmac(`${clave}:${codigo}`), vence: en(MIN_CODIGO), ip });
+        await correoCodigo(m.email, codigo, "entrar al CRM como usuario maestro");
+        return res({ ok: true, correo: m.email.replace(/^(.).*(@.*)$/, "$1•••$2") });
+      }
+      if (b.accion === "maestro_verificar") {
+        const c = (await db.from("portal_codigo").select("id,hash,intentos").eq("doc", clave).eq("usado", false).gt("vence", new Date().toISOString()).order("creado", { ascending: false }).limit(1).maybeSingle()).data;
+        if (!c || !/^\d{6}$/.test(String(b.codigo ?? ""))) return mal();
+        if (c.intentos >= INTENTOS) { await db.from("portal_codigo").update({ usado: true }).eq("id", c.id); return mal(); }
+        if (c.hash !== await hmac(`${clave}:${b.codigo}`)) { await db.from("portal_codigo").update({ intentos: c.intentos + 1 }).eq("id", c.id); return mal(); }
+        await db.from("portal_codigo").update({ usado: true }).eq("id", c.id);
+        const { error } = await db.from("maestro_sesion").upsert({ session_id: m.sid, empleado_id: m.id, hasta: en(MIN_MAESTRO) });
+        if (error) throw new Error(error.message);
+        return res({ ok: true });
+      }
+      if (b.accion === "maestro_entrar") {
+        if (!m.verificado) return res({ error: "Confirma primero tu código de usuario maestro." }, 401);
+        if (!/^\d{5,12}$/.test(doc) || !((await db.rpc("portal_personas", { p_doc: doc })).data ?? []).length) return res({ error: "Ese documento no tiene portal: no aparece como tomador ni asegurado." }, 404);
+        const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+        await db.from("portal_sesion").insert({ hash: await sha(token), doc, vence: en(MIN_SESION), ip });
+        await db.from("portal_cambio").insert({ doc, campo: "ingreso_maestro", despues: m.email, ip });
+        return res({ ok: true, sesion: token });
+      }
+      return res({ error: "No permitido" }, 400);
+    }
     if (b.accion === "codigo") {
       if (!/^\d{5,12}$/.test(doc)) return res({ error: "Escribe tu número de documento completo, solo números." }, 400);
       if (await cuantos("ip", ip, 60) >= TOPE.ipHora || await cuantos("doc", doc, 15) >= TOPE.doc15min || await cuantos("doc", doc, 1440) >= TOPE.docDia)
