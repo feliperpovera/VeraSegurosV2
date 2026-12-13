@@ -148,7 +148,7 @@ async function enviar(b: any, emp: any) {
     const by = new Uint8Array(await f.arrayBuffer()); let s = ""; for (let i = 0; i < by.length; i += 32768) s += String.fromCharCode(...by.subarray(i, i + 32768));
     adjuntos = [{ filename: `Renovacion ${d.placa || "vehiculo"}.pdf`, content: btoa(s) }];
   }
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "content-type": "application/json" },
+  const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/correo`, { // Microsoft 365 (buzón felipec@); Resend solo de respaldo dentro de `correo` method: "POST", headers: { authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "content-type": "application/json" },
     body: JSON.stringify({ from: DE, reply_to: RESPUESTA, to: [d.email], cc: COPIA, bcc: OCULTA, subject: asunto(c), html: html(c, ren, otras, txt(b.mensaje, 1500), emp.nombre), ...(adjuntos.length ? { attachments: adjuntos } : {}) }) });
   if (!r.ok) { console.error(`renovacion ${r.status} ${(await r.text()).slice(0, 200)}`); return { status: 200, body: { ok: false, error: "El correo no salió. Intenta de nuevo." } }; }
   const fecha = new Date().toISOString();

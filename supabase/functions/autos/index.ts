@@ -45,6 +45,21 @@ async function verify(path: string, form: Record<string, string>) {
   return r.ok ? await r.json() : null;
 }
 const txt = (v: unknown, n = 80) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+// Código por correo (alternativa sin costo al SMS; receta del portal de clientes): 6 dígitos, solo se guarda su HMAC, 10 min, 5 intentos.
+const MIN_CODIGO = 10, INTENTOS = 5;
+async function hmac(t: string) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+const correoValido = (e: string) => /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e);
+async function codigoCorreoOk(correo: string, codigo: string) {
+  const { data: c } = await db.from("auto_codigo").select("id,hash,intentos").eq("correo", correo).eq("usado", false).gt("vence", new Date().toISOString()).order("creado", { ascending: false }).limit(1).maybeSingle();
+  if (!c || !/^\d{6}$/.test(codigo)) return false;
+  if (c.intentos >= INTENTOS) { await db.from("auto_codigo").update({ usado: true }).eq("id", c.id); return false; }
+  if (c.hash !== await hmac(`${correo}:${codigo}`)) { await db.from("auto_codigo").update({ intentos: c.intentos + 1 }).eq("id", c.id); return false; }
+  await db.from("auto_codigo").update({ usado: true }).eq("id", c.id);
+  return true;
+}
 // Empleado activo del CRM (sesión de Supabase Auth): cotiza sin SMS y sin límite por IP.
 async function empleado(req: Request) {
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -273,7 +288,8 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   }
   // Sin límite de cotizaciones (decisión de Felipe, 2026-12-09): toda persona con el celular verificado por SMS puede cotizar.
   const ip_hash = await sha(ip + new Date().toISOString().slice(0, 10));
-  if (!previo && !emp && !viaSura && (!codigo || (await verify("VerificationCheck", { To: "+57" + tel, Code: codigo }))?.status !== "approved"))
+  const porCorreo = b.via === "correo";
+  if (!previo && !emp && !viaSura && (!codigo || !(porCorreo ? await codigoCorreoOk(email.toLowerCase(), codigo) : (await verify("VerificationCheck", { To: "+57" + tel, Code: codigo }))?.status === "approved")))
     return { status: 200, body: { ok: false, error: "codigo" } };
 
   // El valor Fasecolda lo consulta el servidor (consulta sin costo), no se confía en el del navegador.
@@ -393,11 +409,19 @@ async function correo(para: string | string[], asunto: string, html: string, pdf
   if (!llave) return false; // sin proveedor de correo configurado: no se marca como enviado
   let adjunto = "";
   if (pdf) try { adjunto = (await (await fetch(pdf, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(25_000) })).json())?.pdfBase64 ?? ""; } catch (e) { console.error(`pdf ${e}`); }
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${llave}`, "content-type": "application/json" },
+  const r = await fetch(`${SUPA}/functions/v1/correo`, { method: "POST", headers: { authorization: `Bearer ${llave}`, "content-type": "application/json" }, // Microsoft 365 (buzón felipec@); Resend solo de respaldo dentro de `correo`
     body: JSON.stringify({ from: Deno.env.get("CORREO_DE") ?? "Vera Seguros <cotizaciones@veraseguros.com>", reply_to: "info@veraseguros.com", to: [para].flat(), subject: asunto, html,
       ...(adjunto || extra.length ? { attachments: [...(adjunto ? [{ filename: "Comparativo seguro todo riesgo - Vera Seguros.pdf", content: adjunto }] : []), ...extra] } : {}) }) });
   if (!r.ok) console.error(`correo ${r.status} ${(await r.text()).slice(0, 200)}`);
   return r.ok;
+}
+async function correo_(para: string, codigo: string) {
+  return correo(para, `${codigo} es tu código para ver tus precios · Vera Seguros`, `<div style="background:#f5f5f7;padding:24px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:480px;margin:0 auto;background:#fff;border:1px solid #e2e3e8;border-radius:22px;padding:28px;color:#1d2433;font-size:15px;line-height:1.5">
+  <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="120" style="display:block;margin:0 0 18px">
+  <p style="margin:0 0 8px">Tu código para ver los precios de tu seguro todo riesgo:</p>
+  <p style="font-size:34px;font-weight:700;letter-spacing:8px;margin:8px 0 14px">${codigo}</p>
+  <p style="margin:0;color:#646a78">Vence en ${MIN_CODIGO} minutos y sirve una sola vez. Si no lo pediste, ignora este correo. Vera Seguros nunca te pedirá este código por teléfono ni por WhatsApp.</p>
+  <p style="font-size:12px;color:#646a78;margin-top:24px;border-top:1px solid #e2e3e8;padding-top:14px">Vera Asesores Ltda., NIT 901.039.892-0, Medellín.</p></div></div>`);
 }
 // Correo al cliente: las 2 mejores Premium y la mejor Básica en tarjetas, y solo dos botones: WhatsApp o llamar a un asesor.
 const LOGOS_CIA: [RegExp, string][] = [[/allianz/i, "allianz"], [/qu[aá]litas/i, "qualitas"], [/sura/i, "sura"], [/bol[ií]var/i, "bolivar"], [/axa|colpatria/i, "axa-colpatria"],
@@ -875,6 +899,19 @@ Deno.serve(async (req) => {
         if ((mias ?? 0) >= 60 || (total ?? 0) >= 3000) return res({ ok: false, error: "limite" }, 429); // solo antifraude de SMS: en celular muchas personas comparten IP
         await db.from("auto_sms").insert({ ip_hash });
         return res({ ok: !!(await verify("Verifications", { To: "+57" + tel, Channel: "sms", Locale: "es" })) });
+      }
+      case "codigo_correo": { // código al correo (sin costo); mismos topes por IP que el SMS + 3 cada 15 min y 8 al día por correo
+        const correo = txt(b.correo, 120).toLowerCase();
+        if (!correoValido(correo)) return res({ ok: false, error: "correo" }, 400);
+        const ip_hash = await sha((req.headers.get("x-forwarded-for")?.split(",")[0] ?? "") + new Date().toISOString().slice(0, 10));
+        const cuenta = (col: string, v: string, min: number) => db.from("auto_codigo").select("id", { count: "exact", head: true }).eq(col, v).gte("creado", new Date(Date.now() - min * 60_000).toISOString());
+        const [{ count: ipH }, { count: c15 }, { count: cDia }] = await Promise.all([cuenta("ip_hash", ip_hash, 60), cuenta("correo", correo, 15), cuenta("correo", correo, 1440)]);
+        if ((ipH ?? 0) >= 60 || (c15 ?? 0) >= 3 || (cDia ?? 0) >= 8) return res({ ok: false, error: "limite" }, 429);
+        const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+        await db.from("auto_codigo").update({ usado: true }).eq("correo", correo).eq("usado", false);
+        await db.from("auto_codigo").insert({ correo, hash: await hmac(`${correo}:${codigo}`), ip_hash, vence: new Date(Date.now() + MIN_CODIGO * 60_000).toISOString() });
+        const ok = await correo_(correo, codigo);
+        return res({ ok });
       }
       case "auth": { await token(); return res({ ok: tok !== "" }); } // diagnóstico sin costo
       case "cotizar": { const r = await cotizar(b, req.headers.get("x-forwarded-for")?.split(",")[0] ?? "", await empleado(req)); return res(r.body, r.status); }

@@ -309,8 +309,10 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     <div class="todo"><label for="email">Correo</label><input id="email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="email" enterkeyhint="done"></div>
   </div>
   <label class="chk"><input type="checkbox" id="acepta"> <span>Autorizo a Vera Asesores Ltda. a tratar mis datos para cotizar mi seguro y a contactarme por correo o WhatsApp sobre esta cotización, según la <a href="/politica-tratamiento-datos.html" target="_top">política de datos</a>.</span></label>
+  <div id="via-b"><label id="via-l">¿Dónde quieres recibir el código de confirmación?</label>
+    <div class="seg" role="group" aria-labelledby="via-l" id="via"><button type="button" data-v="correo" aria-pressed="true">Por correo</button><button type="button" data-v="sms" aria-pressed="false">Por SMS</button></div></div>
   <div id="paso-sms" class="oculto">
-    <label for="codigo">Código que te enviamos por SMS</label>
+    <label for="codigo" id="codigo-l">Código que te enviamos por correo</label>
     <input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="text-align:center;font-size:22px;letter-spacing:6px">
     <p class="hint"><button type="button" id="reenviar" style="border:0;background:none;color:#218166;font:inherit;font-weight:700;cursor:pointer">Reenviar código</button></p>
   </div>
@@ -622,8 +624,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     if (reUso && !completar) d.completar = reUso; // reintento con el uso del vehículo: sin otro SMS
     if (!completar && !reUso && !CRM) {
       if ($('paso-sms').classList.contains('oculto')) return enviarSms(d.telefono);
-      d.codigo = $('codigo').value.replace(/\D/g, '');
-      if (d.codigo.length < 4) return mal('codigo', 'Escribe el código del SMS.');
+      d.codigo = $('codigo').value.replace(/\D/g, ''); d.via = VIA;
+      if (d.codigo.length < 4) return mal('codigo', VIA === 'correo' ? 'Escribe el código que te llegó al correo.' : 'Escribe el código del SMS.');
     }
     var q = new URLSearchParams(location.search); try { if (parent !== window) q = new URLSearchParams(parent.location.search); } catch (e) {} // las UTM llegan a la página padre, no al iframe
     d.utm = { source:q.get('utm_source') || (q.get('gclid') ? 'google' : null), medium:q.get('utm_medium') || (q.get('gclid') ? 'cpc' : null), campaign:q.get('utm_campaign'), gclid:q.get('gclid') };
@@ -653,19 +655,28 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     }).catch(function(){ $('enviar').disabled = false; $('enviar').textContent = 'Ver precios'; err.textContent = 'Sin conexión. Intenta de nuevo.'; });
   });
 
+  // Código de confirmación: por correo (sin costo, por defecto) o por SMS (Twilio). Lo elige el cliente.
+  var VIA = 'correo';
+  function ponVia(v){ VIA = v; [].forEach.call(document.querySelectorAll('#via button'), function(x){ x.setAttribute('aria-pressed', String(x.dataset.v === v)); });
+    $('codigo-l').textContent = v === 'correo' ? 'Código que te enviamos por correo' : 'Código que te enviamos por SMS'; }
+  [].forEach.call(document.querySelectorAll('#via button'), function(x){ x.addEventListener('click', function(){ if (VIA === x.dataset.v) return; ponVia(x.dataset.v); $('codigo').value = ''; $('paso-sms').classList.add('oculto'); $('enviar').textContent = 'Ver precios'; }); });
+  if (CRM) $('via-b').classList.add('oculto');
   function enviarSms(tel){
-    var err = $('err'), b = $('enviar');
-    b.disabled = true; b.textContent = 'Enviando SMS…';
-    api({ accion:'sms', telefono:tel }).then(function(r){
+    var err = $('err'), b = $('enviar'), porCorreo = VIA === 'correo', email = $('email').value.trim();
+    if (porCorreo && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return mal('email', 'Revisa el correo: ahí te llega el código.');
+    b.disabled = true; b.textContent = porCorreo ? 'Enviando código…' : 'Enviando SMS…';
+    api(porCorreo ? { accion:'codigo_correo', correo: email } : { accion:'sms', telefono:tel }).then(function(r){
       b.disabled = false;
-      if (!r.ok) { b.textContent = 'Ver precios'; err.textContent = 'No pudimos enviar el SMS. Revisa el celular.'; return; }
+      if (!r.ok) { b.textContent = 'Ver precios'; err.textContent = r.error === 'limite' ? 'Ya pediste varios códigos. Espera unos minutos.' : porCorreo ? 'No pudimos enviar el código. Revisa el correo o elige SMS.' : 'No pudimos enviar el SMS. Revisa el celular.'; return; }
+      err.textContent = porCorreo ? 'Te enviamos el código a ' + email + '. Si no lo ves, revisa correo no deseado.' : ''; err.style.color = porCorreo ? 'var(--accent)' : '';
       $('paso-sms').classList.remove('oculto'); b.textContent = 'Confirmar código'; $('codigo').focus();
       // Conversión de Google Ads (GTM en la página padre): primer formulario completo y válido. Una vez por visita.
       if (!enviarSms.medido && parent !== window) { enviarSms.medido = true; parent.postMessage({ veraCotizador:'autos_form', modo: modo }, location.origin); }
     }).catch(function(){ b.disabled = false; b.textContent = 'Ver precios'; err.textContent = 'Sin conexión. Intenta de nuevo.'; });
   }
   $('reenviar').addEventListener('click', function(){ enviarSms($('telefono').value); });
-  $('telefono').addEventListener('input', function(){ $('paso-sms').classList.add('oculto'); $('enviar').textContent = 'Ver precios'; });
+  $('telefono').addEventListener('input', function(){ if (VIA !== 'sms') return; $('paso-sms').classList.add('oculto'); $('enviar').textContent = 'Ver precios'; });
+  $('email').addEventListener('input', function(){ if (VIA !== 'correo') return; $('paso-sms').classList.add('oculto'); $('enviar').textContent = 'Ver precios'; });
 
   var Q = new URLSearchParams(location.search), EXP = (Q.get('exp') || '').slice(0, 20); var DET = /^\w{1,20}$/.test(Q.get('det') || '') ? Q.get('det') : '';
   // Enlaces para retomar: ?p= (cotización parcial de WhatsApp) y ?c= (placa no encontrada). Llenan el formulario con lo que ya nos dio.
