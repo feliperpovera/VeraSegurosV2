@@ -1,6 +1,8 @@
 // Portal de clientes (veraseguros.com/portal-clientes): el cliente escribe su cédula o NIT, recibe un código de 6 dígitos
 // en el correo que tiene registrado en el CRM y ve sus seguros como tomador y como asegurado. Sin contraseñas.
 // POST { accion: "codigo", documento } | { accion: "entrar", documento, codigo } | { accion: "datos" | "salir", sesion }
+//    | { accion: "celular", sesion, celular } | { accion: "correo_codigo", sesion, correo } | { accion: "correo_confirmar", sesion, correo, codigo }
+// Cambiar el correo exige un código enviado al correo NUEVO (prueba que es suyo) y avisa al anterior.
 // Secretos: RESEND_API_KEY. Tablas portal_codigo y portal_sesion (solo service role). Datos: función SQL portal_datos.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const LLAVE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -38,6 +40,12 @@ const en = (min: number) => new Date(Date.now() + min * 60000).toISOString();
 const cuantos = async (col: "doc" | "ip", v: string, min: number) =>
   (await db.from("portal_codigo").select("id", { count: "exact", head: true }).eq(col, v).gte("creado", hace(min))).count ?? 0;
 
+async function aviso(para: string, asunto: string, texto: string) {
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "content-type": "application/json" },
+    body: JSON.stringify({ from: "Vera Seguros <cotizaciones@veraseguros.com>", to: [para], subject: asunto,
+      html: `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:480px;margin:0 auto;padding:28px;color:#1d2433;font-size:15px;line-height:1.5"><img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="120" style="display:block;margin:0 0 18px"><p>${texto}</p><p style="color:#646a78">Si no fuiste tú, escríbenos de inmediato por WhatsApp al 315 670 5627.</p></div>` }) });
+  if (!r.ok) console.error("resend aviso", r.status);
+}
 async function correoCodigo(para: string, codigo: string) {
   const html = `<div style="background:#f5f5f7;padding:24px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:480px;margin:0 auto;background:#fff;border:1px solid #e2e3e8;border-radius:22px;padding:28px;color:#1d2433;font-size:15px;line-height:1.5">
   <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="120" style="display:block;margin:0 0 18px">
@@ -53,6 +61,7 @@ async function correoCodigo(para: string, codigo: string) {
 async function datos(doc: string) {
   const { data, error } = await db.rpc("portal_datos", { p_doc: doc });
   if (error || !data) throw new Error(error?.message ?? "sin datos");
+  data.contacto = (await db.rpc("portal_contacto", { p_doc: doc })).data ?? { correo: "", celular: "" };
   for (const p of data.polizas) { p.aseguradora = aseguradora(p.compania); p.compania = p.aseguradora.nombre; if (p.tomador) p.producto = [p.producto, `Tomador: ${p.tomador}`].filter(Boolean).join(" · "); }
   return data;
 }
@@ -98,9 +107,38 @@ Deno.serve(async (req) => {
       await db.from("portal_sesion").insert({ hash: await sha(token), doc, vence: en(MIN_SESION), ip });
       return res({ ...(await datos(doc)), sesion: token, minutos_sesion: MIN_SESION });
     }
-    if (b.accion === "datos" || b.accion === "salir") {
+    if (["datos", "salir", "celular", "correo_codigo", "correo_confirmar"].includes(b.accion)) {
       const s = await sesionDe(b.sesion);
       if (!s) return res({ error: "Tu sesión terminó." }, 401);
+      if (b.accion === "celular") {
+        const cel = String(b.celular ?? "").replace(/\D/g, "");
+        if (!/^3\d{9}$/.test(cel)) return res({ error: "Escribe un celular de 10 dígitos que empiece por 3." }, 400);
+        const { error } = await db.rpc("portal_actualizar", { p_doc: s.doc, p_campo: "telefono", p_valor: cel, p_ip: ip });
+        if (error) throw new Error(error.message);
+        return res({ ok: true, contacto: (await db.rpc("portal_contacto", { p_doc: s.doc })).data });
+      }
+      if (b.accion === "correo_codigo" || b.accion === "correo_confirmar") {
+        const nuevo = String(b.correo ?? "").trim().toLowerCase(), clave = `correo:${s.doc}`;
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(nuevo) || nuevo.length > 120) return res({ error: "Escribe un correo válido." }, 400);
+        if (b.accion === "correo_codigo") {
+          if (await cuantos("doc", clave, 60) >= TOPE.doc15min) return res({ error: "Ya pediste varios códigos. Espera unos minutos e inténtalo de nuevo." }, 429);
+          const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+          await db.from("portal_codigo").update({ usado: true }).eq("doc", clave).eq("usado", false);
+          await db.from("portal_codigo").insert({ doc: clave, hash: await hmac(`${clave}:${nuevo}:${codigo}`), vence: en(MIN_CODIGO), ip });
+          await correoCodigo(nuevo, codigo);
+          return res({ ok: true, mensaje: `Te enviamos un código a ${nuevo}. Escríbelo para confirmar el cambio.` });
+        }
+        const mal = () => res({ error: "El código no es correcto o ya venció. Pide uno nuevo." }, 401);
+        const c = (await db.from("portal_codigo").select("id,hash,intentos").eq("doc", clave).eq("usado", false).gt("vence", new Date().toISOString()).order("creado", { ascending: false }).limit(1).maybeSingle()).data;
+        if (!c || !/^\d{6}$/.test(String(b.codigo ?? ""))) return mal();
+        if (c.intentos >= INTENTOS) { await db.from("portal_codigo").update({ usado: true }).eq("id", c.id); return mal(); }
+        if (c.hash !== await hmac(`${clave}:${nuevo}:${b.codigo}`)) { await db.from("portal_codigo").update({ intentos: c.intentos + 1 }).eq("id", c.id); return mal(); }
+        await db.from("portal_codigo").update({ usado: true }).eq("id", c.id);
+        const { data: antes, error } = await db.rpc("portal_actualizar", { p_doc: s.doc, p_campo: "email", p_valor: nuevo, p_ip: ip });
+        if (error) throw new Error(error.message);
+        if (antes && String(antes).toLowerCase() !== nuevo && /@/.test(antes)) await aviso(antes, "Cambiaste tu correo en Vera Seguros", "El correo de tu portal de clientes de Vera Seguros se cambió. Desde ahora los códigos de ingreso llegan al correo nuevo.");
+        return res({ ok: true, contacto: (await db.rpc("portal_contacto", { p_doc: s.doc })).data });
+      }
       if (b.accion === "salir") { await db.from("portal_sesion").update({ vence: new Date().toISOString() }).eq("hash", s.hash); return res({ ok: true }); }
       return res(await datos(s.doc));
     }

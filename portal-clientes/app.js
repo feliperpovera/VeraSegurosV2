@@ -214,6 +214,56 @@ function filaPago(p, hoy) {
     botonPagar(p, true));
 }
 
+/* ---------- vinculaciones: las 4 protecciones principales ---------- */
+const VINCULOS = [["Salud", /salud/i, "tu salud y la de tu familia"], ["Vida", /vida/i, "el futuro de los tuyos"], ["Autos", /^auto/i, "tu carro o tu moto"], ["Hogar", /hogar/i, "tu casa y lo que hay en ella"]];
+const CHULO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+function tarjetaVinculaciones(vigentes) {
+  const estado = VINCULOS.map(([nombre, patron, que]) => ({ nombre, que, tiene: vigentes.some((p) => patron.test(p.ramo)) }));
+  const n = estado.filter((x) => x.tiene).length, largo = 2 * Math.PI * 52, falta = estado.filter((x) => !x.tiene);
+  const anillo = `<svg viewBox="0 0 120 120" role="img" aria-label="${n} de 4 vinculaciones"><circle cx="60" cy="60" r="52" class="anillo-fondo"/><circle cx="60" cy="60" r="52" class="anillo-avance${n === 4 ? " completo" : ""}" stroke-dasharray="${(largo * n / 4).toFixed(1)} ${largo.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="58" class="anillo-num">${n}/4</text><text x="60" y="78" class="anillo-sub">${n === 4 ? "completo" : "vinculaciones"}</text></svg>`;
+  const pedir = (x) => `https://wa.me/${config.whatsapp}?text=${encodeURIComponent(`Hola, soy cliente de Vera Seguros y quiero cotizar un seguro de ${x.nombre.toLowerCase()}.`)}`;
+  return h("section", { class: "seccion" }, h("h2", {}, "Tus vinculaciones"),
+    h("p", { class: "bajada" }, n === 4 ? "Tienes las cuatro protecciones principales con nosotros. Tu familia y tu patrimonio están cubiertos."
+      : `Tienes ${n} de las 4 protecciones principales. Te ${falta.length === 1 ? "falta" : "faltan"}: ${falta.map((x) => x.nombre.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " y $1")}.`),
+    h("div", { class: "panel vinculos" }, h("div", { class: "anillo", html: anillo }),
+      h("ul", { class: "vinculos-lista" }, estado.map((x) => h("li", { class: x.tiene ? "si" : "no" },
+        h("span", { class: "marca", html: x.tiene ? CHULO : "" }),
+        h("div", {}, h("strong", {}, x.nombre), h("span", {}, x.tiene ? "Protegido con Vera Seguros" : `Aún no proteges ${x.que}`)),
+        x.tiene ? null : h("a", { class: "boton pagar chico", href: pedir(x), target: "_blank", rel: "noopener noreferrer" }, "Cotizar"))))));
+}
+
+/* ---------- mis datos: el cliente actualiza su celular y su correo ---------- */
+function tarjetaDatos() {
+  const k = datos.contacto || {}, caja = h("div", { class: "panel misdatos" });
+  const fila = (titulo, valor, campo) => {
+    const zona = h("div", { class: "misdatos-form" }), msj = h("p", { class: "nota", role: "status" });
+    const abrir = () => {
+      const esCorreo = campo === "correo", entrada = h("input", { type: "text", inputmode: esCorreo ? "email" : "numeric", autocomplete: esCorreo ? "email" : "tel", maxlength: esCorreo ? "120" : "10", placeholder: esCorreo ? "tucorreo@ejemplo.com" : "3001234567", "aria-label": `Nuevo ${titulo.toLowerCase()}` });
+      const codigo = h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", placeholder: "Código de 6 dígitos", "aria-label": "Código de confirmación", hidden: true });
+      const boton = h("button", { type: "button", class: "boton primario chico" }, "Guardar");
+      boton.onclick = async () => {
+        boton.disabled = true; msj.className = "nota";
+        try {
+          const paso2 = esCorreo && !codigo.hidden;
+          const r = await api(esCorreo ? { accion: paso2 ? "correo_confirmar" : "correo_codigo", sesion, correo: entrada.value, codigo: codigo.value.replace(/\D/g, "") } : { accion: "celular", sesion, celular: entrada.value });
+          if (r.estado === 401 && !paso2) { salir("Tu sesión terminó por seguridad. Ingresa de nuevo."); return; }
+          if (!r.ok) { msj.textContent = r.d.error || "No pudimos guardar el cambio."; msj.className = "error"; return; }
+          if (esCorreo && !paso2) { codigo.hidden = false; entrada.readOnly = true; boton.textContent = "Confirmar"; msj.textContent = r.d.mensaje; codigo.focus(); return; }
+          datos.contacto = r.d.contacto; pintar(true);
+        } catch (e) { msj.textContent = "No pudimos conectarnos. Inténtalo de nuevo."; msj.className = "error"; }
+        finally { boton.disabled = false; }
+      };
+      zona.replaceChildren(entrada, codigo, boton, h("button", { type: "button", class: "boton secundario chico", onclick: () => zona.replaceChildren() }, "Cancelar"), msj);
+      entrada.focus();
+    };
+    return h("div", { class: "misdatos-fila" }, h("div", {}, h("span", { class: "misdatos-titulo" }, titulo), h("strong", {}, valor || "Sin registrar")),
+      h("button", { type: "button", class: "boton secundario chico", onclick: abrir }, valor ? "Cambiar" : "Agregar"), zona);
+  };
+  caja.append(fila("Celular", k.celular, "celular"), fila("Correo", k.correo, "correo"));
+  return h("section", { class: "seccion" }, h("h2", {}, "Tus datos de contacto"),
+    h("p", { class: "bajada" }, "Mantén tu celular y tu correo al día: ahí te avisamos de renovaciones y pagos, y a tu correo llega el código para entrar."), caja);
+}
+
 function vistaPrincipal(c) {
   const d = datos;
   const vigentes = d.polizas.filter((p) => p.vigente);
@@ -223,6 +273,8 @@ function vistaPrincipal(c) {
   c.append(h("section", { class: "saludo" },
     h("h1", {}, nombre ? `Hola, ${nombre}` : "Tus seguros"),
     h("p", {}, `${d.cliente.tipo} ${d.cliente.documento}${d.cliente.pila && d.cliente.nombre ? ` · ${d.cliente.nombre}` : ""}`)));
+
+  c.append(tarjetaVinculaciones(vigentes));
 
   // 1. Seguros vigentes
   c.append(h("section", { class: "seccion" }, h("h2", {}, "Tus seguros vigentes"),
@@ -393,7 +445,7 @@ function pintar(conservarPosicion) {
   c.replaceChildren();
   const m = location.hash.match(/^#\/seguro\/(\d+)$/);
   const p = m ? datos.polizas.find((x) => x.id === Number(m[1])) : null;
-  if (p) vistaSeguro(c, p); else vistaPrincipal(c);
+  if (p) vistaSeguro(c, p); else { vistaPrincipal(c); c.append(tarjetaDatos()); }
 
   $("pie-actualizado").textContent = datos.corte_base ? `Información actualizada al ${fechaLarga(datos.corte_base)}.` : "";
   const contacto = $("pie-contacto");

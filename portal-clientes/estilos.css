@@ -214,3 +214,30 @@ table.coberturas tr.grupo td { font-size: 13px; font-weight: 600; color: var(--a
   .bloque { padding: 20px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Vinculaciones y datos de contacto */
+.vinculos { display: grid; grid-template-columns: 200px 1fr; gap: 28px; align-items: center; padding: 26px 28px; }
+.anillo svg { width: 100%; max-width: 200px; display: block; margin: 0 auto; }
+.anillo-fondo { fill: none; stroke: var(--parchment); stroke-width: 11; }
+.anillo-avance { fill: none; stroke: var(--link); stroke-width: 11; stroke-linecap: round; }
+.anillo-avance.completo { stroke: var(--accent); }
+.anillo-num { font: 700 30px var(--font-display); fill: var(--ink); text-anchor: middle; letter-spacing: -.02em; }
+.anillo-sub { font: 500 10.5px var(--font); fill: var(--ink-3); text-anchor: middle; }
+.vinculos-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.vinculos-lista li { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: 14px; min-height: 72px; }
+.vinculos-lista li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.vinculos-lista li span { font-size: 13.5px; color: var(--ink-3); }
+.vinculos-lista .marca { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px dashed #b9bdc7; }
+.vinculos-lista .si { background: var(--accent-soft); border-color: transparent; }
+.vinculos-lista .si .marca { background: var(--accent); border: 0; color: #fff; }
+.vinculos-lista .si .marca svg { width: 17px; height: 17px; }
+.misdatos { padding: 6px 28px; }
+.misdatos-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; }
+.misdatos-fila + .misdatos-fila { border-top: 1px solid var(--hairline); }
+.misdatos-fila > div:first-child { display: flex; flex-direction: column; }
+.misdatos-titulo { font-size: 13.5px; color: var(--ink-3); }
+.misdatos-form { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.misdatos-form:empty { display: none; }
+.misdatos-form input[type="text"] { flex: 1 1 220px; font-size: 17px; padding: 10px 14px; }
+.misdatos-form .nota, .misdatos-form .error { flex-basis: 100%; margin: 0; }
+@media (max-width: 820px) { .vinculos { grid-template-columns: 1fr; padding: 22px 18px; } .vinculos-lista { grid-template-columns: 1fr; } .anillo svg { max-width: 160px; } .misdatos { padding: 4px 18px; } }
