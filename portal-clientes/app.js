@@ -242,14 +242,15 @@ function tarjetaDatos() {
   const fila = (titulo, valor, campo) => {
     const zona = h("div", { class: "misdatos-form" }), msj = h("p", { class: "nota", role: "status" });
     const abrir = () => {
-      const esCorreo = campo === "correo", entrada = h("input", { type: "text", inputmode: esCorreo ? "email" : "numeric", autocomplete: esCorreo ? "email" : "tel", maxlength: esCorreo ? "120" : "10", placeholder: esCorreo ? "tucorreo@ejemplo.com" : "3001234567", "aria-label": `Nuevo ${titulo.toLowerCase()}` });
+      const esCorreo = campo === "correo", [modo, auto, largo, ejemplo] = { correo: ["email", "email", "120", "tucorreo@ejemplo.com"], celular: ["numeric", "tel", "10", "3001234567"], direccion: ["text", "street-address", "120", "Calle 10 # 20-30, apto 401"], ciudad: ["text", "address-level2", "60", "Medellín"] }[campo];
+      const entrada = h("input", { type: "text", inputmode: modo, autocomplete: auto, maxlength: largo, placeholder: ejemplo, "aria-label": `${titulo}: nuevo dato` });
       const codigo = h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", placeholder: "Código de 6 dígitos", "aria-label": "Código de confirmación", hidden: true });
       const boton = h("button", { type: "button", class: "boton primario chico" }, "Guardar");
       boton.onclick = async () => {
         boton.disabled = true; msj.className = "nota";
         try {
           const paso2 = esCorreo && !codigo.hidden;
-          const r = await api(esCorreo ? { accion: paso2 ? "correo_confirmar" : "correo_codigo", sesion, correo: entrada.value, codigo: codigo.value.replace(/\D/g, "") } : { accion: "celular", sesion, celular: entrada.value });
+          const r = await api(esCorreo ? { accion: paso2 ? "correo_confirmar" : "correo_codigo", sesion, correo: entrada.value, codigo: codigo.value.replace(/\D/g, "") } : campo === "celular" ? { accion: "celular", sesion, celular: entrada.value } : { accion: "dato", sesion, campo, valor: entrada.value });
           if (r.estado === 401 && !paso2) { salir("Tu sesión terminó por seguridad. Ingresa de nuevo."); return; }
           if (!r.ok) { msj.textContent = r.d.error || "No pudimos guardar el cambio."; msj.className = "error"; return; }
           if (esCorreo && !paso2) { codigo.hidden = false; entrada.readOnly = true; boton.textContent = "Confirmar"; msj.textContent = r.d.mensaje; codigo.focus(); return; }
@@ -263,9 +264,9 @@ function tarjetaDatos() {
     return h("div", { class: "misdatos-fila" }, h("div", {}, h("span", { class: "misdatos-titulo" }, titulo), h("strong", {}, valor || "Sin registrar")),
       h("button", { type: "button", class: "boton secundario chico", onclick: abrir }, valor ? "Cambiar" : "Agregar"), zona);
   };
-  caja.append(fila("Celular", k.celular, "celular"), fila("Correo", k.correo, "correo"));
-  return h("section", { class: "seccion" }, h("h2", {}, "Tus datos de contacto"),
-    h("p", { class: "bajada" }, "Mantén tu celular y tu correo al día: ahí te avisamos de renovaciones y pagos, y a tu correo llega el código para entrar."), caja);
+  caja.append(fila("Celular", k.celular, "celular"), fila("Correo", k.correo, "correo"), fila("Dirección", k.direccion, "direccion"), fila("Ciudad", k.ciudad, "ciudad"));
+  return h("section", { class: "seccion" }, h("h2", {}, "Actualiza tus datos"),
+    h("p", { class: "bajada" }, "Lo que cambies aquí queda de inmediato en Vera Seguros: ahí te avisamos de renovaciones y pagos, y a tu correo llega el código para entrar."), caja);
 }
 
 function vistaPrincipal(c) {
@@ -449,7 +450,9 @@ function pintar(conservarPosicion) {
   c.replaceChildren();
   const m = location.hash.match(/^#\/seguro\/(\d+)$/);
   const p = m ? datos.polizas.find((x) => x.id === Number(m[1])) : null;
-  if (p) vistaSeguro(c, p); else { vistaPrincipal(c); c.append(tarjetaDatos()); }
+  const enDatos = location.hash === "#/datos";
+  if (p) vistaSeguro(c, p); else if (enDatos) c.append(tarjetaDatos()); else vistaPrincipal(c);
+  for (const [id, activa] of [["tab-seguros", !enDatos], ["tab-datos", enDatos]]) activa ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
 
   $("pie-actualizado").textContent = datos.corte_base ? `Información actualizada al ${fechaLarga(datos.corte_base)}.` : "";
   const contacto = $("pie-contacto");

@@ -1,7 +1,7 @@
 // Portal de clientes (veraseguros.com/portal-clientes): el cliente escribe su cédula o NIT, recibe un código de 6 dígitos
 // en el correo que tiene registrado en el CRM y ve sus seguros como tomador y como asegurado. Sin contraseñas.
 // POST { accion: "codigo", documento } | { accion: "entrar", documento, codigo } | { accion: "datos" | "salir", sesion }
-//    | { accion: "celular", sesion, celular } | { accion: "correo_codigo", sesion, correo } | { accion: "correo_confirmar", sesion, correo, codigo }
+//    | { accion: "celular", sesion, celular } | { accion: "dato", sesion, campo: "direccion" | "ciudad", valor } | { accion: "correo_codigo", sesion, correo } | { accion: "correo_confirmar", sesion, correo, codigo }
 // Cambiar el correo exige un código enviado al correo NUEVO (prueba que es suyo) y avisa al anterior.
 // Maestro (empleado en la tabla "maestro", con su sesión del CRM en Authorization): { accion: "maestro_estado" | "maestro_codigo" } | { accion: "maestro_verificar", codigo }
 //    | { accion: "maestro_entrar", documento } abre el portal de ese cliente sin código y lo deja anotado en portal_cambio.
@@ -155,13 +155,20 @@ Deno.serve(async (req) => {
       await db.from("portal_sesion").insert({ hash: await sha(token), doc, vence: en(MIN_SESION), ip });
       return res({ ...(await datos(doc)), sesion: token, minutos_sesion: MIN_SESION });
     }
-    if (["datos", "salir", "celular", "correo_codigo", "correo_confirmar"].includes(b.accion)) {
+    if (["datos", "salir", "celular", "dato", "correo_codigo", "correo_confirmar"].includes(b.accion)) {
       const s = await sesionDe(b.sesion);
       if (!s) return res({ error: "Tu sesión terminó." }, 401);
       if (b.accion === "celular") {
         const cel = String(b.celular ?? "").replace(/\D/g, "");
         if (!/^3\d{9}$/.test(cel)) return res({ error: "Escribe un celular de 10 dígitos que empiece por 3." }, 400);
         const { error } = await db.rpc("portal_actualizar", { p_doc: s.doc, p_campo: "telefono", p_valor: cel, p_ip: ip });
+        if (error) throw new Error(error.message);
+        return res({ ok: true, contacto: (await db.rpc("portal_contacto", { p_doc: s.doc })).data });
+      }
+      if (b.accion === "dato") {
+        const valor = String(b.valor ?? "").replace(/\s+/g, " ").trim();
+        if (!["direccion", "ciudad"].includes(b.campo) || valor.length < 3 || valor.length > 120 || /[<>]/.test(valor)) return res({ error: "Escribe un dato válido (entre 3 y 120 caracteres)." }, 400);
+        const { error } = await db.rpc("portal_actualizar", { p_doc: s.doc, p_campo: b.campo, p_valor: valor, p_ip: ip });
         if (error) throw new Error(error.message);
         return res({ ok: true, contacto: (await db.rpc("portal_contacto", { p_doc: s.doc })).data });
       }
