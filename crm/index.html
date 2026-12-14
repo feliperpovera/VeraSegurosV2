@@ -2129,8 +2129,9 @@ async function revisar(m) {
   const [{ data }, { data: ult }] = await Promise.all([
     sb.from('poliza').select('*').eq('revision', 'pendiente').order('creado'),
     sb.from('caratula').select('creado,de,asunto,nombre,estado,error').order('creado', { ascending: false }).limit(15)]);
+  const { data: vig } = await sb.from('vigia_hallazgo').select('regla,texto,urgente,persona_id,abierto').is('cerrado', null).order('urgente', { ascending: false }).order('abierto', { ascending: false });
   const ESTADO = { poliza: 'Póliza', no_es_poliza: 'No es póliza', error: 'Error', recibida: 'Leyendo…' };
-  m.innerHTML = `<div class="cab"><h1>Por revisar</h1><button class="b" id="subir">Subir pólizas PDF</button></div><div id="cajaSubir"></div><div id="faltan"><div class="cargando" style="margin-bottom:18px"><i></i></div></div><div class="card"><h2>Carátulas con dudas · ${data?.length ?? 0}</h2><p class="muted">La IA no estuvo segura de estos datos. Compáralos con el PDF y corrige si hace falta.</p>
+  m.innerHTML = `<div class="cab"><h1>Por revisar</h1><button class="b" id="subir">Subir pólizas PDF</button></div><div id="cajaSubir"></div>${tarjetaVigia(vig ?? [])}<div id="faltan"><div class="cargando" style="margin-bottom:18px"><i></i></div></div><div class="card"><h2>Carátulas con dudas · ${data?.length ?? 0}</h2><p class="muted">La IA no estuvo segura de estos datos. Compáralos con el PDF y corrige si hace falta.</p>
     ${data?.length ? data.slice(0, 40).map((x) => `<form data-id="${x.id}" style="padding:14px 0;border-top:1px solid var(--hairline)"><div class="fila" style="align-items:end">
       <label class="campo">Aseguradora<input name="aseguradora" value="${esc(x.aseguradora)}" size="12"></label><label class="campo">Ramo<input name="ramo" value="${esc(x.ramo)}" size="12"></label>
       <label class="campo">N.º de póliza<input name="numero" value="${esc(x.numero)}" size="13"></label><label class="campo">Prima neta<input name="prima_neta" value="${esc(x.prima_neta)}" inputmode="decimal" size="12"></label>
@@ -2151,6 +2152,18 @@ async function revisar(m) {
     revisar(m);
   });
   enlazarPdf(m);
+  enlazar(m);
+}
+// Vigía (función vigia_revisar, cada 15 min): hallazgos abiertos por regla. Se cierran solos cuando el dato se corrige.
+const VIGIA = { vence_sin_renovar: 'Vencen en 3 días sin renovar', renovada_sin_periodo: 'Renovadas sin periodo nuevo', prima_caratula: 'Prima distinta a la carátula',
+  prima_maestro: 'Prima menor a lo que reporta la aseguradora', comision_pct: 'Comisiones que no cuadran con el %', pagada_sin_poliza: 'Pagadas por la aseguradora y no están en el CRM',
+  sin_cliente: 'Pólizas sin cliente', sin_vigencia: 'Sin fecha de fin', prima_cero: 'Con prima $0', sin_contacto: 'Clientes sin celular ni correo' };
+function tarjetaVigia(v) {
+  const grupos = Object.keys(VIGIA).map((r) => [r, v.filter((x) => x.regla === r)]).filter(([, l]) => l.length);
+  return `<div class="card"><h2>Vigía de pólizas y cifras · ${v.length}</h2><p class="muted">Se revisa solo cada 15 minutos. Al corregir el dato, el caso desaparece en la siguiente revisión.</p>
+    ${grupos.length ? grupos.map(([r, l]) => `<details${l.some((x) => x.urgente) ? ' open' : ''}><summary><b>${VIGIA[r]}</b> · ${l.length}</summary><ul class="lt">${l.slice(0, 100).map((x) =>
+      `<li>${x.persona_id ? `<a href="#" data-p="${x.persona_id}">${esc(x.texto)}</a>` : esc(x.texto)}</li>`).join('')}</ul>${l.length > 100 ? `<p class="muted">Se muestran 100 de ${l.length}.</p>` : ''}</details>`).join('')
+      : '<p class="vacio">Todo en orden.</p>'}</div>`;
 }
 
 // ───────── Importación CSV (acceso total) ─────────
