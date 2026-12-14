@@ -1482,6 +1482,7 @@ async function cartera(m, filtro = recordado.cartera ?? 'hoy') {
         <p class="zona-total"><strong>${cop(suma(xs))}</strong> <span class="muted">${xs.length} pólizas</span></p>
         ${xs.slice(0, 6).map((x) => { const p = gente[x.persona_id]; return `<div class="zona-fila"><div>${p ? `<a href="#" data-p="${p.id}">${esc(p.nombre)}</a>` : 'Sin cliente'}<br><span class="muted">${esc(x.aseguradora)} ${esc(x.ramo)} · ${diasMora(x)} días</span></div><span>${cop(valor(x))}</span></div>`; }).join('') || '<p class="vacio">Nadie en esta zona.</p>'}
         <div class="fila">${xs.length > 6 ? `<button class="s" data-f="${k}">Ver las ${xs.length}</button>` : ''}${xs.length && yo.rol !== 'junta' ? `<button class="b" data-zona="${k}">Enviar mensaje</button>` : ''}</div><p class="muted" data-zmsg="${k}" style="margin:0"></p></section>`; }).join('')}</div>
+    ${yo.rol === 'gerente' ? '<div id="cobroAuto"></div>' : ''}
     ${yo.rol === 'gerente' ? `<div class="card"><h2>Archivo semanal de la aseguradora</h2>
       <p class="muted">Sube el estado de cartera (Excel o CSV) que envía cada aseguradora. El CRM une cada fila por número de póliza: saldo 0 = pagada; si pasó la fecha límite queda vencida.</p>
       <div class="fila"><input type="file" id="carArchivo" accept=".xlsx,.xls,.csv"><input id="carFuente" placeholder="Aseguradora (ej. SURA)" style="width:200px"></div>
@@ -1490,6 +1491,7 @@ async function cartera(m, filtro = recordado.cartera ?? 'hoy') {
       ${lista.slice(0, 300).map(fila).join('')}</table>${lista.length > 300 ? `<p class="muted">Se muestran 300 de ${lista.length}.</p>` : ''}`
       : `<p class="vacio">${filtro === 'hoy' ? 'Nadie para cobrar hoy.' : 'Nada por aquí.'}</p>`}</div>`;
   m.querySelector('#filtro').onchange = (e) => cartera(m, e.target.value);
+  if (m.querySelector('#cobroAuto')) cobroAuto(m.querySelector('#cobroAuto'));
   m.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => cartera(m, b.dataset.f === filtro ? 'abiertas' : b.dataset.f));
   const guardar = async (id, contacto) => {
     const sal = aNumero(m.querySelector(`[data-sal="${id}"]`).value), estado = m.querySelector(`[data-car="${id}"]`).value, com = m.querySelector(`[data-com="${id}"]`).value || null;
@@ -2164,6 +2166,23 @@ function tarjetaVigia(v) {
     ${grupos.length ? grupos.map(([r, l]) => `<details${l.some((x) => x.urgente) ? ' open' : ''}><summary><b>${VIGIA[r]}</b> · ${l.length}</summary><ul class="lt">${l.slice(0, 100).map((x) =>
       `<li>${x.persona_id ? `<a href="#" data-p="${x.persona_id}">${esc(x.texto)}</a>` : esc(x.texto)}</li>`).join('')}</ul>${l.length > 100 ? `<p class="muted">Se muestran 100 de ${l.length}.</p>` : ''}</details>`).join('')
       : '<p class="vacio">Todo en orden.</p>'}</div>`;
+}
+
+// Cobro automático por etapas (función cobro): cada etapa se enciende aparte; la prueba llega solo al correo del gerente, con datos ficticios.
+async function cobroAuto(caja) {
+  const [{ data: et }, { data: cola }] = await Promise.all([sb.from('cobro_etapa').select('*').order('orden'), sb.from('cobro_cola').select('etapa,email')]);
+  if (!et) return;
+  caja.innerHTML = `<div class="card scroll"><h2>Cobro automático por etapas</h2><p class="muted">Cada correo va con el nombre del cliente, el seguro, el número de póliza, el valor y la fecha límite. Una etapa encendida envía sola cada mañana; apagada no envía nada.</p>
+    <table><tr><th>Etapa</th><th>Estilo</th><th>Plantilla</th><th class="n">Hoy</th><th>Encendida</th><th></th></tr>
+    ${et.map((e) => `<tr><td><b>${esc(e.nombre)}</b></td><td>${esc(e.estilo)}</td><td>${esc(e.plantilla)}</td><td class="n">${(cola ?? []).filter((x) => x.etapa === e.clave && /@/.test(x.email ?? '')).length}</td>
+      <td><input type="checkbox" data-etapa="${e.clave}" aria-label="Encender ${esc(e.nombre)}"${e.activa ? ' checked' : ''}></td><td><button class="s" data-prueba="${e.clave}">Enviarme prueba</button></td></tr>`).join('')}</table><p class="muted" id="cobroMsg" role="status"></p></div>`;
+  const msg = (t) => caja.querySelector('#cobroMsg').textContent = t;
+  caja.querySelectorAll('[data-prueba]').forEach((b) => b.onclick = async () => { b.disabled = true; const r = await llamar('cobro', { accion: 'prueba', etapa: b.dataset.prueba }); b.disabled = false; msg(r.ok ? `Prueba enviada a ${r.para}.` : r.error); });
+  caja.querySelectorAll('[data-etapa]').forEach((c) => c.onchange = async () => {
+    const e = et.find((x) => x.clave === c.dataset.etapa);
+    if (c.checked && !(await preguntar(`¿Encender "${e.nombre}"?`, { texto: 'Desde mañana se enviará sola a los clientes que estén en esta etapa. Mándate antes una prueba para revisar el texto.', si: 'Encender' }))) { c.checked = false; return; }
+    if (!(await guardo(sb.from('cobro_etapa').update({ activa: c.checked }).eq('clave', e.clave)))) c.checked = !c.checked; else msg(c.checked ? `"${e.nombre}" encendida.` : `"${e.nombre}" apagada.`);
+  });
 }
 
 // ───────── Importación CSV (acceso total) ─────────
