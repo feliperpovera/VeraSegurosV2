@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GUIAS_EN, preciosHubEn } from './guias-salud-en.mjs';
 
-export function paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR, IFRAME_JS, SEO_EN, PRODUCTOS }) {
+export function paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR, IFRAME_JS, SEO_EN, PRODUCTOS, AUTO_EN }) {
   const SELLO = '<p class="sello-sura"><img src="/assets/lg/sura.png" alt="Seguros SURA" width="111" height="37"><span>Official partners of <strong>Seguros SURA</strong></span></p>';
   const faqSec = (titulo, pares) => `
   <section class="block faq" aria-labelledby="h-faq"><div class="wrap" style="max-width:860px">
@@ -70,7 +70,7 @@ export function paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR
       <p class="v-lead">We compare your health, car, life, home and business insurance with the country’s leading insurers.</p>
       <div class="v-ctas">
         <a class="v-btn btn-wa btn-wa-hero" id="btn-wa-hero" href="${WA_COT}" target="_blank" rel="noopener">${ICON_WA}Get a quote on WhatsApp</a>
-        <a class="v-link" href="#insurance">See insurance</a>
+        <a class="v-link" href="/en/insurance/">See insurance</a>
       </div>
       <ul class="v-facts">
         <li>${CHECK}More than 20 years of experience</li>
@@ -109,7 +109,7 @@ export function paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR
       <div class="v-cat">
         <div class="v-cat-head">
           <div><h3>For individuals</h3><p>Protect your day to day: your health, your vehicle and your family.</p></div>
-          <a class="v-link" href="#insurance">See all</a>
+          <a class="v-link" href="/en/insurance/">See all</a>
         </div>
         <div class="v-cards">
           ${tarjeta('Health', 'Individuals and families', 'salud', '#E7ECF8', '/en/health-insurance/', LG('sura', 'bolivar', 'allianz', 'axa-colpatria'))}
@@ -120,7 +120,7 @@ export function paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR
       <div class="v-cat">
         <div class="v-cat-head">
           <div><h3>For businesses</h3><p>Look after your company’s assets, operations and people.</p></div>
-          <a class="v-link" href="#insurance">See all</a>
+          <a class="v-link" href="/en/insurance/">See all</a>
         </div>
         <div class="v-cards">
           ${tarjeta('All-risk business', 'Companies', 'empresa', '#E7ECF8', '/en/insurance/business-insurance/', LG('sura', 'bolivar', 'allianz', 'axa-colpatria'))}
@@ -206,10 +206,6 @@ export function paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR
       </ul>
     </div>
   </section>
-  ${productos.length ? `<section class="v-tile" id="insurance" aria-labelledby="h-ins"><div class="v-wrap">
-    <div class="v-head"><h2 class="v-h2" id="h-ins">All our insurance</h2></div>
-    <ul class="relacionados">${productos.map((p) => `<li><a href="/en/insurance/${SEO_EN[p.slug].slug_en}/">${esc(SEO_EN[p.slug].nombre_en)}</a></li>`).join('')}</ul>
-  </div></section>` : ''}
   <section class="v-tile">
     <div class="v-wrap">
       <div class="v-head"><h2 class="v-h2">Frequently asked questions</h2></div>
@@ -340,19 +336,21 @@ ${cta('Want help choosing a health plan?', 'Hi Vera Seguros! (English, please) I
     <p class="nota">For guidance only: coverage is governed by each policy’s terms.</p>
   </div></section>` : '';
     return {
-      ruta, alt: p.slug === 'moto' ? null : `/seguros/${p.slug}/`, activo: 'seguros', slug: p.slug,
+      ruta, alt: p.slug === 'moto' ? null : `/seguros/${p.slug}/`, activo: /^(auto|moto|soat)$/.test(p.slug) ? 'auto' : 'seguros', slug: p.slug,
       title: e.title, description: e.description,
       ld: [{ '@context': 'https://schema.org', '@type': 'Service', '@id': url + '#service', name: `${e.nombre_en} in Colombia`, serviceType: e.nombre_en,
         description: e.intro, url, areaServed: { '@type': 'Country', name: 'Colombia' }, provider: org,
         ...(comp ? { brand: comp.companias.map((c) => ({ '@type': 'Brand', name: c.name })) } : {}) },
         { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/en/` },
-          { '@type': 'ListItem', position: 2, name: 'Insurance', item: `${SITE}/en/#insurance` },
+          { '@type': 'ListItem', position: 2, name: 'Insurance', item: `${SITE}/en/insurance/` },
           { '@type': 'ListItem', position: 3, name: e.nombre_en, item: url }] },
         ...(faq.length ? [faqLd(faq)] : [])],
+      ...(p.slug === 'auto' && AUTO_EN ? { extraJs: AUTO_EN.js } : {}),
       body: `
+${p.slug === 'auto' && AUTO_EN ? AUTO_EN.html : `
   <section class="hero"><div class="wrap">
-    <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/en/">Home</a></li><li><a href="/en/#insurance">Insurance</a></li><li aria-current="page">${esc(e.nombre_en)}</li></ol></nav>
+    <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/en/">Home</a></li><li><a href="/en/insurance/">Insurance</a></li><li aria-current="page">${esc(e.nombre_en)}</li></ol></nav>
     <h1>${esc(e.h1)}</h1>
     <p class="lead">${esc(e.intro)}</p>
     <div class="ctas">${e.slug_en === 'soat' ? `
@@ -360,7 +358,7 @@ ${cta('Want help choosing a health plan?', 'Hi Vera Seguros! (English, please) I
       <a class="btn-wa boton-grande btn-wa-producto" data-seguro="${esc(p.t)}" href="${WA(`Hi Vera Seguros! (English, please) I would like a quote: ${e.nombre_en}.`)}" target="_blank" rel="noopener">${ICON_WA} Get a quote on WhatsApp</a>
       <a class="btn-tel" href="tel:+573156705627">Call: +57 315 670 5627</a>
     </div>
-  </div></section>
+  </div></section>`}
 ${tabla}
   <section class="block alt"><div class="wrap grid-2">
     <div>
@@ -383,6 +381,120 @@ ${cta(`Interested in ${e.nombre_en.toLowerCase()}?`, `Hi Vera Seguros! (English,
 `,
     };
   });
+
+  // ================= SEGUROS (catálogo) =================
+  // Igual que /Seguros.dc.html: mismo CSS (se lee de ese archivo), buscador, filtros y tarjetas; textos en inglés.
+  const SEG = fs.readFileSync(path.join(ROOT, 'Seguros.dc.html'), 'utf8');
+  const cssSeg = (SEG.match(/<helmet>[\s\S]*?(<style>[\s\S]*?<\/style>)/) || [])[1] || '';
+  const slugify = (x) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'y').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  const LGS = { sura: 'sura', bolivar: 'bolivar', allianz: 'allianz', axa: 'axa-colpatria', hdi: 'hdi', sbs: 'sbs', solidaria: 'solidaria', emi: 'emi', assist: 'assist-card', mapfre: 'mapfre', chubb: 'chubb', zurich: 'zurich', estado: 'estado', qualitas: 'qualitas-v2', mundial: 'mundial' };
+  // Mismas compañías que Seguros.dc.html (BYS), primeras 6.
+  const BYS = Function('return ' + ((SEG.match(/const BYS = (\{[\s\S]*?\n\s*\});/) || [])[1] || '{}'))();
+  const ICO_SEG = (es) => { const n = es.toLowerCase(); const P = (f) => `/assets/icons/${f}.svg`;
+    if (n.includes('soat')) return P('soat'); if (n.includes('moto')) return P('moto'); if (n.includes('auto')) return P('auto');
+    if (n.includes('hogar')) return P('hogar'); if (n.includes('arrend')) return P('arrendamiento'); if (n.includes('vida grupo')) return P('acompanamiento');
+    if (n.includes('vida') || n.includes('exequias')) return P('vida'); if (n.includes('salud')) return P('salud'); if (n.includes('accidentes')) return P('rc');
+    if (n.includes('viaje')) return P('viaje'); if (n.includes('cyber')) return P('cyber'); if (n.includes('transporte')) return P('transporte');
+    if (/cumplimiento|cauciones|garant|manejo/.test(n)) return P('cumplimiento'); if (/resp|civil|d&o/.test(n)) return P('rc'); if (n.includes('pyme')) return P('pyme');
+    return P('empresa'); };
+  const item = (es, t, d, para) => { const sl = slugify(es), e2 = SEO_EN[sl] || (sl === 'salud' ? { slug_en: null } : null);
+    const href = sl === 'salud' ? '/en/health-insurance/' : e2 ? `/en/insurance/${e2.slug_en}/` : `/seguros/${sl}/`;
+    const logos = (BYS[sl] || ['sura', 'allianz', 'axa', 'chubb']).slice(0, 6).map((k) => `<img src="/assets/lg/${LGS[k]}.png" alt="" loading="lazy">`).join('');
+    return { t, d, para, href, logos, ico: ICO_SEG(es), wa: WA(`Hi Vera Seguros! (English, please) I would like a quote: ${t}.`) }; };
+  const GRUPOS = [
+    ['personas', 'Personal insurance', [
+      item('Auto', 'Car', 'Protect your vehicle against damage, total loss, theft and third-party liability.', 'Drivers'),
+      item('Moto', 'Motorcycle', 'Coverage for your motorcycle and third-party liability.', 'Riders'),
+      item('SOAT', 'SOAT', 'The mandatory insurance to drive, issued quickly.', 'Every vehicle'),
+      item('Hogar', 'Home', 'Covers your home and belongings against fire, damage and theft.', 'Families and owners'),
+      item('Arrendamiento', 'Rent guarantee', 'Protects rent payments and the rented property.', 'Landlords and agencies'),
+      item('Salud', 'Health', 'Health insurance and prepaid health plans for your needs.', 'Individuals and families'),
+      item('Vida individual', 'Life', 'Financial support for you and your family.', 'Individuals'),
+      item('Accidentes personales', 'Personal accident', 'Compensation for accidents and disability.', 'Individuals'),
+      item('Exequias', 'Funeral', 'Covers your family’s funeral expenses.', 'Families'),
+      item('Viajes y asistencia', 'Travel and assistance', 'Medical assistance and coverage while you travel.', 'Travelers')]],
+    ['empresas', 'Business insurance', [
+      item('Todo riesgo empresarial', 'All-risk business', 'Comprehensive protection of assets and operations against multiple risks.', 'Companies'),
+      item('Pyme', 'Small business', 'Packaged, affordable coverage for small and medium businesses.', 'SMEs'),
+      item('Incendio y terremoto', 'Fire and earthquake', 'Protects facilities and property against catastrophic events.', 'Companies'),
+      item('Rotura de maquinaria', 'Machinery breakdown', 'Covers damage to machinery and production equipment.', 'Industry'),
+      item('Equipo electrónico', 'Electronic equipment', 'Protects electronic equipment and systems.', 'Companies'),
+      item('Lucro cesante', 'Business interruption', 'Compensates lost income after a claim.', 'Companies'),
+      item('RC extracontractual', 'General liability', 'Covers damage caused to third parties.', 'Companies'),
+      item('RC profesional', 'Professional liability', 'Covers errors or omissions in professional practice.', 'Professionals'),
+      item('D&O', 'D&O', 'Protects directors and officers in their decisions.', 'Executives'),
+      item('Cumplimiento', 'Surety bonds', 'Guarantees the fulfillment of contracts and obligations.', 'Contractors'),
+      item('Manejo', 'Employee dishonesty', 'Covers losses from employee dishonesty or mismanagement.', 'Companies'),
+      item('Transporte de mercancías', 'Cargo', 'Protects goods while in transit.', 'Logistics and trade'),
+      item('Maquinaria de contratista', 'Contractor’s equipment', 'Coverage for machinery on site.', 'Construction'),
+      item('Construcción y montaje', 'Construction and erection', 'Protects projects while they are built.', 'Builders'),
+      item('Cyber', 'Cyber', 'Protects your company against digital risks and cyberattacks.', 'Companies'),
+      item('Vida grupo', 'Group life', 'Life coverage for your team.', 'Companies')]],
+    ['patrimoniales', 'Property and specialty insurance', [
+      item('Responsabilidad civil', 'Liability', 'Coverage against third-party claims.', 'Companies and individuals'),
+      item('Cumplimiento', 'Surety bonds', 'Guarantees and policies for public and private contracts.', 'Contractors'),
+      item('D&O', 'D&O', 'Financial protection for directors and officers.', 'Executives'),
+      item('Cyber', 'Cyber', 'Digital risk management and data protection.', 'Companies'),
+      item('Transporte', 'Transit', 'Coverage for goods and valuables in transit.', 'Logistics'),
+      item('Todo riesgo construcción', 'Construction all-risk', 'Protects the site for the whole project.', 'Builders'),
+      item('Cauciones y garantías', 'Bonds and guarantees', 'Guarantee policies according to the contract.', 'Contractors')]],
+  ];
+  const ICON_LUPA = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
+  const seguros = {
+    ruta: '/en/insurance/', alt: '/Seguros.dc.html', activo: 'seguros',
+    title: 'Health, car, life and business insurance | Vera Seguros',
+    description: 'All the insurance we handle in Colombia: car, SOAT, home, health, life, travel and business. Compare insurers and get a quote on WhatsApp.',
+    ld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'All our insurance', url: `${SITE}/en/insurance/`, inLanguage: 'en', about: org }],
+    body: `
+  ${cssSeg}
+  <div class="v-page">
+  <section class="v-page-hero">
+    <div class="v-wrap v-head">
+      <h1 class="v-h1">All our insurance</h1>
+      <p class="v-sub">Find the right protection for you, your family or your business. Filter by category or search.</p>
+      <div class="v-search">${ICON_LUPA}<input type="search" id="seg-q" placeholder="Search insurance" aria-label="Search insurance"></div>
+    </div>
+  </section>
+  <div class="v-chips-bar">
+    <div class="v-wrap" role="group" aria-label="Filter by category">
+      ${[['todos', 'All'], ['personas', 'Personal'], ['empresas', 'Business'], ['patrimoniales', 'Property']].map(([k, l], i) => `<button type="button" class="v-chip" data-cat="${k}" aria-pressed="${i ? 'false' : 'true'}">${l}</button>`).join('')}
+    </div>
+  </div>
+  <section class="v-tile alt">
+    <div class="v-wrap">
+      ${GRUPOS.map(([k, titulo, its]) => `<div class="seg-grupo" data-cat="${k}">
+        <h2 class="seg-grupo-t">${titulo}</h2>
+        <div class="v-cards">
+          ${its.map((it) => `<article class="v-card">
+            <span class="v-card-ico" style="background:${k === 'empresas' ? '#d2eae8' : '#E7ECF8'}"><img src="${it.ico}" alt="" loading="lazy"></span>
+            <h3>${esc(it.t)}</h3>
+            <p class="v-card-desc">${esc(it.d)}</p>
+            <p>For: ${esc(it.para)}</p>
+            <span class="v-card-logos">${it.logos}</span>
+            <div class="v-card-actions">
+              <a class="v-btn btn-wa btn-wa-card" data-seguro="${esc(it.t)}" href="${it.wa}" target="_blank" rel="noopener">Get a quote</a>
+              <a class="v-link" href="${it.href}"${it.href.startsWith('/seguros/') ? ' hreflang="es"' : ''}>See more</a>
+            </div>
+          </article>`).join('\n          ')}
+        </div>
+      </div>`).join('\n      ')}
+      <p class="seg-vacio" id="seg-vacio" hidden>We found no insurance for your search. Write to us on WhatsApp and we will help you find what you need.</p>
+    </div>
+  </section>
+  <section class="v-tile dark v-cta">
+    <div class="v-wrap">
+      <h2 class="v-h2">Need help choosing?</h2>
+      <p class="v-sub">We guide you with no commitment and compare options for you.</p>
+      <a class="v-btn btn-wa btn-wa-cta" id="btn-wa-cta" href="${WA('Hi Vera Seguros! (English, please) I would like an insurance quote.')}" target="_blank" rel="noopener">${ICON_WA}Talk to an advisor</a>
+      <p class="v-note" style="margin-top:36px">Coverage, premiums, deductibles and conditions depend on each insurer’s review and underwriting rules. This information is for guidance only and does not replace the general or specific terms of each policy.</p>
+    </div>
+  </section>
+  </div>
+  <script>(function(){var cat='todos',q=document.getElementById('seg-q'),chips=document.querySelectorAll('.v-chip[data-cat]');
+  function pinta(){var t=(q.value||'').trim().toLowerCase(),hay=0;document.querySelectorAll('.seg-grupo').forEach(function(g){var n=0,ok=cat==='todos'||g.dataset.cat===cat;g.querySelectorAll('.v-card').forEach(function(c){var v=ok&&(!t||c.textContent.toLowerCase().indexOf(t)>=0);c.hidden=!v;if(v)n++;});g.hidden=!n;hay+=n;});document.getElementById('seg-vacio').hidden=!!hay;}
+  chips.forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;chips.forEach(function(x){x.setAttribute('aria-pressed',x===b);});pinta();});});q.addEventListener('input',pinta);})();</script>
+`,
+  };
 
   // ================= COMPAÑÍAS y NOSOTROS =================
   // Mismas aseguradoras y portales de pago que /Companias.dc.html.
@@ -449,5 +561,5 @@ ${cta('Let’s talk about your insurance', 'Hi Vera Seguros! (English, please) I
 `,
   };
 
-  return [inicio, salud, ...productosEn, companias, nosotros];
+  return [inicio, seguros, salud, ...productosEn, companias, nosotros];
 }

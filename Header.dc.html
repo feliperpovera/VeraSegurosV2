@@ -64,7 +64,7 @@ class Component extends DCLogic {
     const open = this.state.menuOpen;
     const cur = (k) => (a === k ? 'page' : 'false');
     return {
-      enLink: ({ companias: '/en/insurers/', nosotros: '/en/about/' })[a] || '/en/',
+      enLink: ({ companias: '/en/insurers/', nosotros: '/en/about/', seguros: '/en/insurance/' })[a] || '/en/',
       waLink: 'https://wa.me/573156705627?text=' + encodeURIComponent('Hola Vera Seguros, quiero cotizar un seguro.'),
       curInicio: cur('inicio'),
       curSeguros: cur('seguros'),

@@ -15,7 +15,7 @@ import { guiasAuto, GUIAS_AUTO } from './guias-auto.mjs';
 import { blog, blogEn } from './blog.mjs';
 import { datosMercados, paginasMercados } from './mercados.mjs';
 import { SEO } from './seo-productos.mjs';
-import { comparadorAutosHTML, nivelesAutosHTML, tablaValorHTML, metodoAutos, pesoA, PRECIOS_AUTOS } from './precios-autos.mjs';
+import { comparadorAutosHTML, comparadorAutosHTMLEn, nivelesAutosHTML, tablaValorHTML, metodoAutos, pesoA, PRECIOS_AUTOS } from './precios-autos.mjs';
 import { SEO_EN } from './seo-productos-en.mjs';
 import { paginasEn } from './paginas-en.mjs';
 import { guiasSaludEn, GUIAS_EN } from './guias-salud-en.mjs';
@@ -268,8 +268,9 @@ const headerEn = (activo, alt) => `<header class="v-nav">
     <a class="v-nav-logo" href="/en/" aria-label="Vera Seguros, go to home"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="153" height="96"></a>
     <nav class="v-nav-links" aria-label="Main">
       <a href="/en/"${activo === 'inicio' ? ' aria-current="page"' : ''}>Home</a>
-      <a href="/en/health-insurance/"${activo === 'salud' ? ' aria-current="page"' : ''}>Health insurance</a>
-      <a href="/en/#insurance">Insurance</a>
+      <a href="/en/insurance/"${activo === 'seguros' ? ' aria-current="page"' : ''}>Insurance</a>
+      <a href="/en/health-insurance/"${activo === 'salud' ? ' aria-current="page"' : ''}>Health</a>
+      <a href="/en/insurance/car-insurance/"${activo === 'auto' ? ' aria-current="page"' : ''}>Cars and motorcycles</a>
       <a href="/en/insurers/"${activo === 'companias' ? ' aria-current="page"' : ''}>Insurers</a>
       <a href="/en/about/"${activo === 'nosotros' ? ' aria-current="page"' : ''}>About</a>
     </nav>
@@ -278,7 +279,7 @@ const headerEn = (activo, alt) => `<header class="v-nav">
     <button class="v-nav-menu" type="button" aria-expanded="false" aria-controls="m-menu" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
   </div>
   <nav class="v-nav-panel" id="m-menu" aria-label="Menu">
-    <a href="/en/">Home</a><a href="/en/health-insurance/">Health insurance</a><a href="/en/#insurance">Insurance</a><a href="/en/insurers/">Insurers</a><a href="/en/about/">About</a><a href="${alt || '/'}" hreflang="es" lang="es">Español</a>
+    <a href="/en/">Home</a><a href="/en/health-insurance/">Health insurance</a><a href="/en/insurance/">Insurance</a><a href="/en/insurers/">Insurers</a><a href="/en/about/">About</a><a href="${alt || '/'}" hreflang="es" lang="es">Español</a>
     <a class="v-btn btn-wa btn-wa-menu-movil" id="btn-wa-menu-movil" href="${WA('Hi Vera Seguros! (English, please) I would like an insurance quote.')}" target="_blank" rel="noopener">${ICON_WA} Get a quote on WhatsApp</a>
   </nav>
 </header>`;
@@ -592,6 +593,26 @@ const autoCotizador = (wa, nombre) => `${AUTO_CSS}
     <nav aria-label="Ruta de navegación"><ol class="crumbs"><li><a href="/">Inicio</a></li><li><a href="/Seguros.dc.html">Seguros</a></li><li aria-current="page">${esc(nombre)}</li></ol></nav>
   </div></section>`;
 
+// El mismo cotizador de autos, en inglés (/en/insurance/car-insurance/): mismo marcado y clases; el iframe con ?lang=en.
+const autoCotizadorEn = () => autoCotizador(WA('Hi Vera Seguros! (English, please) I would like a car insurance quote.'), 'Car insurance')
+  .replace(comparadorAutosHTML(), comparadorAutosHTMLEn())
+  .replace(`/cotizador-de-autos/?v=${VERSION_AUTOS}`, `/cotizador-de-autos/?v=${VERSION_AUTOS}&lang=en`)
+  .replace('Compara tu seguro de autos en Colombia', 'Compare your car insurance in Colombia')
+  .replace('Todo riesgo para carro y moto. Escribe tu placa y compara 9 aseguradoras.', 'All-risk insurance for cars and motorcycles. Enter your plate and compare 9 insurers.')
+  .replace('aria-label="Qué quieres cotizar"', 'aria-label="What do you want to quote"')
+  .replace('>Todo riesgo</button>', '>All-risk</button>')
+  .replace('title="Comparador de seguro todo riesgo para carro y moto"', 'title="All-risk car and motorcycle insurance comparison"')
+  .replace('title="Compra de SOAT"', 'title="Buy SOAT (in Spanish)"')
+  .replace(' Prefiero WhatsApp</a>', ' I prefer WhatsApp</a>')
+  .replace(/<details class="legal-box">[\s\S]*?<\/details>/, `<details class="legal-box">
+      <summary>Legal information</summary>
+      <p><strong>Nature of the information.</strong> Prices are provided by the insurers for the details you enter and are subject to the insurer’s inspection, verification and acceptance. They are not an issued policy.</p>
+      <p><strong>Our role.</strong> Vera Asesores Ltda., NIT 901.039.892-0, acts solely as an insurance intermediary. Quotes are processed with the Agentemotor platform.</p>
+      <p style="margin:0"><strong>Personal data.</strong> Law 1581 of 2012 and Decree 1377 of 2013. Write to <a href="mailto:info@veraseguros.com">info@veraseguros.com</a> to access, update or delete your data. See the <a href="/politica-tratamiento-datos.html">data processing policy</a> (in Spanish).</p>
+    </details>`)
+  .replace(/<nav aria-label="Ruta de navegación">[\s\S]*?<\/nav>/, '<nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/en/">Home</a></li><li><a href="/en/insurance/">Insurance</a></li><li aria-current="page">Car insurance</li></ol></nav>');
+const AUTO_JS = () => IFRAME_JS.replace('Math.max(d.alto,500)', 'Math.max(d.alto,300)') + TABS_VEH_JS + WA_OCULTO_JS + AUTO_VISTA_JS;
+
 // Preguntas frecuentes plegadas (se indexan sin llenar la página de texto) + marcado FAQPage.
 const faqSec = (pares, titulo) => `
   <section class="block faq" aria-labelledby="h-faq"><div class="wrap" style="max-width:860px">
@@ -841,7 +862,7 @@ escribir(path.join(ROOT, 'comprar-soat', 'index.html'), shell({
 ${faqSec(SOAT_FAQ, 'Preguntas frecuentes sobre el SOAT')}` }));
 
 // ---------- páginas en inglés ----------
-const EN = [...paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR, IFRAME_JS, SEO_EN, PRODUCTOS }),
+const EN = [...paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR, IFRAME_JS, SEO_EN, PRODUCTOS, AUTO_EN: AUTOS_ACTIVO ? { html: autoCotizadorEn(), js: AUTO_JS() } : null }),
   ...guiasSaludEn({ ROOT, SITE, HOY, esc, WA, ICON_WA }),
   ...blogEn({ ROOT, SITE, HOY, esc, WA, ICON_WA })];
 for (const pg of EN) {

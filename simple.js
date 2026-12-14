@@ -34,7 +34,7 @@
       ['/seguros/salud/', 'Salud', '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>'], ['/seguros/auto/', 'Autos', '<path d="M5 17h14M3 13l2-6h14l2 6v4H3zM7 17v2M17 17v2"/>']];
     if (en) {
       TABS[0][0] = '/en/'; TABS[0][1] = 'Home';
-      TABS[1][0] = '/en/#insurance'; TABS[1][1] = 'Insurance';
+      TABS[1][0] = '/en/insurance/'; TABS[1][1] = 'Insurance';
       TABS[2][0] = '/en/health-insurance/'; TABS[2][1] = 'Health';
       TABS[3][0] = '/en/insurance/car-insurance/'; TABS[3][1] = 'Cars';
     }
