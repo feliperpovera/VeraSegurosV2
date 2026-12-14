@@ -2170,18 +2170,34 @@ function tarjetaVigia(v) {
 
 // Cobro automático por etapas (función cobro): cada etapa se enciende aparte; la prueba llega solo al correo del gerente, con datos ficticios.
 async function cobroAuto(caja) {
-  const [{ data: et }, { data: cola }] = await Promise.all([sb.from('cobro_etapa').select('*').order('orden'), sb.from('cobro_cola').select('etapa,email')]);
+  const [{ data: et }, { data: cola }, { data: pl }] = await Promise.all([sb.from('cobro_etapa').select('*').order('orden'), sb.from('cobro_cola').select('etapa,email'),
+    sb.from('plantilla').select('nombre').eq('canal', 'correo').eq('activa', true).order('nombre')]);
   if (!et) return;
-  caja.innerHTML = `<div class="card scroll"><h2>Cobro automático por etapas</h2><p class="muted">Cada correo va con el nombre del cliente, el seguro, el número de póliza, el valor y la fecha límite. Una etapa encendida envía sola cada mañana; apagada no envía nada.</p>
-    <table><tr><th>Etapa</th><th>Estilo</th><th>Plantilla</th><th class="n">Hoy</th><th>Encendida</th><th></th></tr>
-    ${et.map((e) => `<tr><td><b>${esc(e.nombre)}</b></td><td>${esc(e.estilo)}</td><td>${esc(e.plantilla)}</td><td class="n">${(cola ?? []).filter((x) => x.etapa === e.clave && /@/.test(x.email ?? '')).length}</td>
-      <td><input type="checkbox" data-etapa="${e.clave}" aria-label="Encender ${esc(e.nombre)}"${e.activa ? ' checked' : ''}></td><td><button class="s" data-prueba="${e.clave}">Enviarme prueba</button></td></tr>`).join('')}</table><p class="muted" id="cobroMsg" role="status"></p></div>`;
+  const nombres = [...new Set((pl ?? []).map((x) => x.nombre))], num = (n, v, w = 62) => `<input name="${n}" type="number" value="${v}" required style="width:${w}px" aria-label="${n}">`;
+  const fila = (e, nueva) => `<tr data-clave="${esc(e.clave)}"><td><input name="nombre" value="${esc(e.nombre)}" required size="18" placeholder="Nombre de la etapa" aria-label="Nombre"></td>
+      <td>${num('dias_desde', e.dias_desde)} a ${num('dias_hasta', e.dias_hasta)}</td><td><input name="estilo" value="${esc(e.estilo)}" size="30" placeholder="Tono del mensaje" aria-label="Estilo"></td>
+      <td><select name="plantilla" aria-label="Plantilla">${[...new Set([e.plantilla, ...nombres].filter(Boolean))].map((n) => `<option${n === e.plantilla ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></td>
+      <td>${num('repetir_dias', e.repetir_dias, 54)}</td><td class="n">${nueva ? '' : (cola ?? []).filter((x) => x.etapa === e.clave && /@/.test(x.email ?? '')).length}</td>
+      <td>${nueva ? '' : `<input type="checkbox" data-etapa="${esc(e.clave)}" aria-label="Encender ${esc(e.nombre)}"${e.activa ? ' checked' : ''}>`}</td>
+      <td class="fila" style="gap:6px"><button class="s" data-guardar>${nueva ? 'Crear' : 'Guardar'}</button>${nueva ? '' : '<button class="s" data-prueba>Enviarme prueba</button><button class="s" data-borrar>Borrar</button>'}</td></tr>`;
+  caja.innerHTML = `<div class="card scroll"><h2>Cobro automático por etapas</h2><p class="muted">Cada correo va con el nombre del cliente, el seguro, el número de póliza, el valor y la fecha límite. Los días se cuentan desde la fecha límite de pago (negativo = antes). Una etapa encendida envía sola cada mañana; apagada no envía nada. Los textos se cambian en Ajustes → Plantillas (admiten HTML y las variables {{nombre}}, {{poliza}}, {{ramo}}, {{aseguradora}}, {{saldo}}, {{fecha_limite}}, {{plazo}}, {{mensaje}}).</p>
+    <table><tr><th>Etapa</th><th>Días</th><th>Estilo</th><th>Plantilla</th><th>Repetir (días)</th><th class="n">Hoy</th><th>Encendida</th><th></th></tr>
+    ${et.map((e) => fila(e)).join('')}${fila({ clave: '', nombre: '', dias_desde: 1, dias_hasta: 15, estilo: '', plantilla: nombres[0] ?? '', repetir_dias: 7 }, true)}</table><p class="muted" id="cobroMsg" role="status"></p></div>`;
   const msg = (t) => caja.querySelector('#cobroMsg').textContent = t;
-  caja.querySelectorAll('[data-prueba]').forEach((b) => b.onclick = async () => { b.disabled = true; const r = await llamar('cobro', { accion: 'prueba', etapa: b.dataset.prueba }); b.disabled = false; msg(r.ok ? `Prueba enviada a ${r.para}.` : r.error); });
-  caja.querySelectorAll('[data-etapa]').forEach((c) => c.onchange = async () => {
-    const e = et.find((x) => x.clave === c.dataset.etapa);
-    if (c.checked && !(await preguntar(`¿Encender "${e.nombre}"?`, { texto: 'Desde mañana se enviará sola a los clientes que estén en esta etapa. Mándate antes una prueba para revisar el texto.', si: 'Encender' }))) { c.checked = false; return; }
-    if (!(await guardo(sb.from('cobro_etapa').update({ activa: c.checked }).eq('clave', e.clave)))) c.checked = !c.checked; else msg(c.checked ? `"${e.nombre}" encendida.` : `"${e.nombre}" apagada.`);
+  caja.querySelectorAll('tr[data-clave]').forEach((tr) => {
+    const clave = tr.dataset.clave, e = et.find((x) => x.clave === clave);
+    tr.querySelector('[data-guardar]').onclick = async () => {
+      const d = Object.fromEntries([...tr.querySelectorAll('[name]')].map((i) => [i.name, i.type === 'number' ? Number(i.value) : i.value.trim()]));
+      if (!d.nombre || !d.plantilla || d.dias_desde > d.dias_hasta || d.repetir_dias < 1) return msg('Revisa el nombre, la plantilla y que los días vayan de menor a mayor.');
+      const q = clave ? sb.from('cobro_etapa').update(d).eq('clave', clave)
+        : sb.from('cobro_etapa').insert({ ...d, clave: 'e' + Date.now().toString(36), orden: Math.max(0, ...et.map((x) => x.orden)) + 1 });
+      if (await guardo(q)) cobroAuto(caja);
+    };
+    tr.querySelector('[data-prueba]')?.addEventListener('click', async (ev) => { const b = ev.currentTarget; b.disabled = true; const r = await llamar('cobro', { accion: 'prueba', etapa: clave }); b.disabled = false; msg(r.ok ? `Prueba enviada a ${r.para}. Si cambiaste algo, guarda antes de probar.` : r.error); });
+    tr.querySelector('[data-borrar]')?.addEventListener('click', async () => { if (await preguntar(`¿Borrar la etapa "${e.nombre}"?`, { texto: 'Deja de enviarse. El historial de avisos ya enviados se conserva.', si: 'Borrar', peligro: true }) && await guardo(sb.from('cobro_etapa').delete().eq('clave', clave))) cobroAuto(caja); });
+    tr.querySelector('[data-etapa]')?.addEventListener('change', async (ev) => { const c = ev.currentTarget;
+      if (c.checked && !(await preguntar(`¿Encender "${e.nombre}"?`, { texto: 'Desde mañana se enviará sola a los clientes que estén en esta etapa. Mándate antes una prueba para revisar el texto.', si: 'Encender' }))) { c.checked = false; return; }
+      if (!(await guardo(sb.from('cobro_etapa').update({ activa: c.checked }).eq('clave', clave)))) c.checked = !c.checked; else msg(c.checked ? `"${e.nombre}" encendida.` : `"${e.nombre}" apagada.`); });
   });
 }
 
