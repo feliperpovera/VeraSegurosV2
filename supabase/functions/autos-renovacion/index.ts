@@ -148,14 +148,18 @@ async function enviar(b: any, emp: any) {
     const by = new Uint8Array(await f.arrayBuffer()); let s = ""; for (let i = 0; i < by.length; i += 32768) s += String.fromCharCode(...by.subarray(i, i + 32768));
     adjuntos = [{ filename: `Renovacion ${d.placa || "vehiculo"}.pdf`, content: btoa(s) }];
   }
-  const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/correo`, { // Microsoft 365 (buzón felipec@); Resend solo de respaldo dentro de `correo` method: "POST", headers: { authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: DE, reply_to: RESPUESTA, to: [d.email], cc: COPIA, bcc: OCULTA, subject: asunto(c), html: html(c, ren, otras, txt(b.mensaje, 1500), emp.nombre), ...(adjuntos.length ? { attachments: adjuntos } : {}) }) });
+  // Copia opcional que escribe el asesor (p. ej. la secretaria del dueño): hasta 3 correos separados por coma.
+  const extra = String(b.cc ?? "").split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (extra.length > 3 || extra.some((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(x))) return { status: 200, body: { ok: false, error: "Revisa el correo de copia." } };
+  // Por Microsoft 365 (función correo, buzón felipec@); Resend solo de respaldo dentro de `correo`.
+  const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/correo`, { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "content-type": "application/json" },
+    body: JSON.stringify({ from: DE, reply_to: RESPUESTA, to: [d.email], cc: [...new Set([...extra, ...COPIA])], bcc: OCULTA, subject: asunto(c), html: html(c, ren, otras, txt(b.mensaje, 1500), emp.nombre), ...(adjuntos.length ? { attachments: adjuntos } : {}) }) });
   if (!r.ok) { console.error(`renovacion ${r.status} ${(await r.text()).slice(0, 200)}`); return { status: 200, body: { ok: false, error: "El correo no salió. Intenta de nuevo." } }; }
   const fecha = new Date().toISOString();
   await db.from("auto_cotizacion").update({ datos: { ...d, renovacion_enviada: fecha, renovacion_enviada_por: emp.email } }).eq("id", c.id);
   const { data: p } = await db.from("persona").select("id").or(`cedula.eq.${String(d.doc).replace(/\D/g, "")},telefono.eq.${String(d.tel).replace(/\D/g, "").slice(-10)}`).limit(1).maybeSingle();
-  if (p) await db.from("evento").insert({ persona_id: p.id, canal: "correo", texto: `Renovación autos enviada: ${cia(d.renovacion.aseguradora)} ${precioRen(d.renovacion)} y ${otras.length} opciones · ${d.placa || ""}`, empleado_id: emp.id });
-  return { status: 200, body: { ok: true, para: d.email, enviada: fecha } };
+  if (p) await db.from("evento").insert({ persona_id: p.id, canal: "correo", texto: `Renovación autos enviada: ${cia(d.renovacion.aseguradora)} ${precioRen(d.renovacion)} y ${otras.length} opciones · ${d.placa || ""}${extra.length ? " · copia a " + extra.join(", ") : ""}`, empleado_id: emp.id });
+  return { status: 200, body: { ok: true, para: d.email, cc: extra, enviada: fecha } };
 }
 async function prima(b: any) {
   const c = await buscar(b);
