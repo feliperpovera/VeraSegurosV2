@@ -372,3 +372,4 @@ body .hero p.en-badge{color:#1d6b45}
 body ul.relacionados.v-grid>li{border:0}
 body ul.relacionados.v-grid a.v-app{text-decoration:none;min-height:0;justify-content:flex-start;color:#1d2433}
 body ul.relacionados.v-grid a.v-app::after{content:none}
+body .v-hero .en-badge{display:none}
