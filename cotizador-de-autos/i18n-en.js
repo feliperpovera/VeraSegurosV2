@@ -309,6 +309,38 @@
     'Día': 'Day', 'Mes': 'Month', 'Año': 'Year', 'Elige': 'Choose',
     'Enero': 'January', 'Febrero': 'February', 'Marzo': 'March', 'Abril': 'April', 'Mayo': 'May', 'Junio': 'June',
     'Julio': 'July', 'Agosto': 'August', 'Septiembre': 'September', 'Octubre': 'October', 'Noviembre': 'November', 'Diciembre': 'December',
+    // Ficha del vehículo y ofertas
+    'Escríbenos': 'Write to us', 'Tipo': 'Type', 'Cilindraje': 'Engine size', 'Combustible': 'Fuel', 'Caja': 'Transmission', 'Servicio': 'Use',
+    'Incluido': 'Included', 'Incluida': 'Included', 'todas las': 'all', 'Sin deducible': 'No deductible', 'Sin Deducible': 'No deductible',
+    'Valor asegurado del vehículo': 'Vehicle insured value', 'Sin límite de eventos': 'Unlimited events', 'Límite único': 'Single limit',
+    'Si no lo ves, revisa correo no deseado.': 'If you don’t see it, check your spam folder.',
+    // Coberturas que entregan las aseguradoras (las más comunes)
+    'Responsabilidad Civil Extracontractual (Limite global)': 'Third-party liability (overall limit)',
+    'Deducible Pérdida Total Daños': 'Deductible: total loss from damage', 'Deducible Pérdida Total Hurto': 'Deductible: total loss from theft',
+    'Deducible Pérdida Parcial Daños': 'Deductible: partial damage', 'Deducible Pérdida Parcial Hurto': 'Deductible: partial theft',
+    'Deducible ante pago de Responsabilidad Civil': 'Deductible on liability payments',
+    'Deducible ante eventos de la naturaleza como temblor, terremoto': 'Deductible for natural events such as earthquakes',
+    'Gastos de Transporte por Pérdidas Totales': 'Transport expenses for total losses', 'Gastos de Transporte por Pérdidas Parciales': 'Transport expenses for partial losses',
+    'Vehículo de reemplazo ante Pérdidas Totales': 'Replacement car for total losses', 'Vehículo de reemplazo ante Pérdidas Parciales': 'Replacement car for partial losses',
+    'Límite para daños a bienes de terceros': 'Limit for third-party property damage', 'Límite para lesiones o muerte a una persona': 'Limit for injury or death of one person',
+    'Límite para lesiones o muerte a dos o más personas': 'Limit for injury or death of two or more people',
+    'Asistencia jurídica procesos penales/civiles': 'Legal assistance in criminal/civil proceedings', 'Reposición del vehículo por pérdida total': 'Vehicle replacement for total loss',
+    'Pequeños accesorios (Tapa gasolina, Boceles, Lunas, Emblemas, etc.)': 'Small accessories (fuel cap, trims, mirrors, emblems, etc.)', 'Pérdida de llaves': 'Lost keys',
+    'Conciliación de lesiones y daños en el lugar del accidente': 'On-site settlement of injuries and damage',
+    'Servicio de grúa en caso de avería': 'Tow truck for breakdowns', 'Servicio de grúa en caso de accidente o varada': 'Tow truck for accidents or breakdowns',
+    'Servicio de carro taller (Pinchazo, varada por gasolina)': 'Roadside mechanic (flat tire, out of fuel)',
+    'Depósito o custodia del vehículo después de reparado': 'Storage of the vehicle after repair',
+    'Asistencia jurídica telefónica en caso de accidente': 'Legal phone assistance after an accident',
+    'Asesoría legal telefónica en trámites o procedimientos de tránsito': 'Legal phone advice on traffic procedures',
+    'App de asistencia en tu Smartphone': 'Assistance app on your smartphone', 'Traslado al punto de recarga más cercano': 'Transfer to the nearest charging point',
+    'Revisión antes de viaje': 'Pre-trip check', 'Descuento con proveedores para compra de vehiculo nuevo': 'Supplier discount when buying a new vehicle',
+    'Accidentes personales en accidentes de tránsito': 'Personal accident cover in traffic accidents', 'Tramites De Transito': 'Traffic paperwork',
+    'Responsabilidad Civil Familiar': 'Family liability', 'Rotura de vidrios': 'Glass breakage',
+    'Gastos exequiales por accidente de tránsito': 'Funeral expenses from a traffic accident', 'Gastos Médicos por accidente de tránsito': 'Medical expenses from a traffic accident',
+    'Asistencia Odontológica': 'Dental assistance', 'Asistencia Jurídica para liberación de vehículo': 'Legal assistance to release the vehicle',
+    'Asistencia ante unidad Judicial de tránsito o centro conciliador': 'Assistance before traffic court or mediation center', 'Asistencia al hogar': 'Home assistance',
+    'Informe del estado de las vías': 'Road condition reports', 'Gastos médicos por accidente - Mascota': 'Pet medical expenses from an accident',
+    'Reparación en Concesionario': 'Repair at the dealership', 'Transporte o Custodia del Vehículo reparado o recuperado': 'Transport or storage of the repaired or recovered vehicle',
     'Sí': 'Yes',
     'No': 'No',
     'Cotiza tu seguro todo riesgo | Vera Seguros': 'Get an all-risk car insurance quote | Vera Seguros'
@@ -322,7 +354,11 @@
     [/^(\d+)% menos que Fasecolda$/, '$1% less than Fasecolda'],
     [/^\$ ?([\d.]+) al año$/, '$$$1 per year'],
     [/al año/g, 'per year'],
-    [/^Paso (\d) de (\d)$/, 'Step $1 of $2']
+    [/^Paso (\d) de (\d)$/, 'Step $1 of $2'],
+    [/^de (.+)$/, 'by $1'],
+    [/^Hasta (\d+) días$/, 'Up to $1 days'],
+    [/^Hasta (\d+) eventos por vigencia$/, 'Up to $1 events per policy year'],
+    [/^(\d+) eventos por vigencia$/, '$1 events per policy year']
   ];
   // Frases que llegan pegadas a cifras o nombres: se reemplazan dentro del texto (de la más larga a la más corta).
   var FRASES = Object.keys(UI).filter(function (k) { return k.length > 7 && k.indexOf(' ') > 0; }).sort(function (a, b) { return b.length - a.length; });
@@ -334,6 +370,7 @@
       var y = k;
       for (var j = 0; j < FRASES.length; j++) if (y.indexOf(FRASES[j]) >= 0) y = y.split(FRASES[j]).join(UI[FRASES[j]]);
       y = y.replace(/\bal año\b/g, 'per year');
+      if (/\d/.test(y)) y = y.replace(/\bHasta\b/g, 'Up to').replace(/\bpor vigencia\b/g, 'per policy year').replace(/\bpor evento\b/g, 'per event').replace(/\bpor avería\b/g, 'per breakdown').replace(/\bpor accidente\b/g, 'per accident').replace(/\bpor\s+mes\b/g, 'per month').replace(/\beventos\b/g, 'events').replace(/\bevento\b/g, 'event').replace(/\bdías\b/g, 'days').replace(/\bveces\b/g, 'times').replace(/\bmínimo\b/g, 'minimum').replace(/\bSin límite de eventos\b/g, 'Unlimited events');
       if (y !== k) r = y;
     }
     return r == null ? x : x.replace(k, r);
