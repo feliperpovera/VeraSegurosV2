@@ -348,6 +348,9 @@
   // Textos con cifras o partes variables.
   var RX = [
     [/^(\d+) ofertas para tu vehículo$/, '$1 offers for your vehicle'],
+    [/^(\d+) ofertas · seguimos consultando…$/, '$1 offers · still checking…'],
+    [/^(\d+) ofertas$/, '$1 offers'],
+    [/^1 oferta$/, '1 offer'],
     [/^(\d+) días$/, '$1 days'],
     [/^(\d+)%, mínimo (\d) SMMLV$/, '$1%, minimum $2 monthly minimum wages'],
     [/^(\d+) % menos que Fasecolda$/, '$1% less than Fasecolda'],
@@ -368,9 +371,9 @@
     if (r == null) for (var i = 0; i < RX.length && r == null; i++) if (RX[i][0].test(k) && !RX[i][0].global) r = k.replace(RX[i][0], RX[i][1]);
     if (r == null) {
       var y = k;
-      for (var j = 0; j < FRASES.length; j++) if (y.indexOf(FRASES[j]) >= 0) y = y.split(FRASES[j]).join(UI[FRASES[j]]);
+      if (k.length < 160) for (var j = 0; j < FRASES.length; j++) if (y.indexOf(FRASES[j]) >= 0) y = y.split(FRASES[j]).join(UI[FRASES[j]]);
       y = y.replace(/\bal año\b/g, 'per year');
-      if (/\d/.test(y)) y = y.replace(/\bHasta\b/g, 'Up to').replace(/\bpor vigencia\b/g, 'per policy year').replace(/\bpor evento\b/g, 'per event').replace(/\bpor avería\b/g, 'per breakdown').replace(/\bpor accidente\b/g, 'per accident').replace(/\bpor\s+mes\b/g, 'per month').replace(/\beventos\b/g, 'events').replace(/\bevento\b/g, 'event').replace(/\bdías\b/g, 'days').replace(/\bveces\b/g, 'times').replace(/\bmínimo\b/g, 'minimum').replace(/\bSin límite de eventos\b/g, 'Unlimited events');
+      // Los textos libres de las aseguradoras se dejan como vienen (en español) para no mezclar idiomas.
       if (y !== k) r = y;
     }
     return r == null ? x : x.replace(k, r);

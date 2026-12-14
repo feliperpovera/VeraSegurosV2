@@ -604,6 +604,7 @@ const autoCotizadorEn = () => autoCotizador(WA('Hi Vera Seguros! (English, pleas
   .replace('title="Comparador de seguro todo riesgo para carro y moto"', 'title="All-risk car and motorcycle insurance comparison"')
   .replace('title="Compra de SOAT"', 'title="Buy SOAT (in Spanish)"')
   .replace(' Prefiero WhatsApp</a>', ' I prefer WhatsApp</a>')
+  .replace('</a></p>\n      </div>\n      <section class="cot-c"', '</a></p>\n        <p class="cmp-f" style="text-align:center;margin:4px 0 0">Coverage details are shown as each insurer provides them, some in Spanish. An advisor explains them in English.</p>\n      </div>\n      <section class="cot-c"')
   .replace(/<details class="legal-box">[\s\S]*?<\/details>/, `<details class="legal-box">
       <summary>Legal information</summary>
       <p><strong>Nature of the information.</strong> Prices are provided by the insurers for the details you enter and are subject to the insurer’s inspection, verification and acceptance. They are not an issued policy.</p>
