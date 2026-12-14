@@ -2155,7 +2155,7 @@ async function revisar(m) {
   enlazar(m);
 }
 // Vigía (función vigia_revisar, cada 15 min): hallazgos abiertos por regla. Se cierran solos cuando el dato se corrige.
-const VIGIA = { vence_sin_renovar: 'Vencen en 3 días sin renovar', renovada_sin_periodo: 'Renovadas sin periodo nuevo', prima_caratula: 'Prima distinta a la carátula',
+const VIGIA = { vence_sin_renovar: 'Vencen en 3 días sin renovar', renovada_sin_periodo: 'Renovadas sin periodo nuevo', renovada_sin_pago: 'Renovadas sin pago de la aseguradora', prima_caratula: 'Prima distinta a la carátula',
   prima_maestro: 'Prima menor a lo que reporta la aseguradora', comision_pct: 'Comisiones que no cuadran con el %', pagada_sin_poliza: 'Pagadas por la aseguradora y no están en el CRM',
   sin_cliente: 'Pólizas sin cliente', sin_vigencia: 'Sin fecha de fin', prima_cero: 'Con prima $0', sin_contacto: 'Clientes sin celular ni correo' };
 function tarjetaVigia(v) {
