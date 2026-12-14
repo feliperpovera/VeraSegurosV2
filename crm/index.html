@@ -278,8 +278,8 @@ async function inicio() {
   // Acceso total (gerente) ve todo; limitado (asesor) solo su trabajo diario.
   document.body.classList.toggle('solo-lectura', yo.rol === 'junta');
   const tabs = yo.rol === 'junta' ? [['inicio', 'Hoy'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['produccion', 'Producción'], ['financiero', 'Financiero']]
-    : [['inicio', 'Hoy'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['cotizaciones', 'Cotizaciones'],
-      ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero']] : []), ['estrategia', 'Estrategia digital'], ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['correos', 'Correos'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
+    : [['inicio', 'Hoy'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
+      ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero'], ['conciliacion', 'Conciliación']] : []), ['estrategia', 'Estrategia digital'], ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['correos', 'Correos'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
   misTabs = tabs;
   const junta = yo.rol === 'junta', inicialesYo = yo.nombre.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   app.innerHTML = `<header><div class="bar"><button class="marca" data-v="inicio" aria-label="Ir a Hoy"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"></button><nav aria-label="Principal">${menu(tabs)}</nav>
@@ -331,7 +331,7 @@ function menu(tabs) {
     return `<span class="grupo"><button type="button" class="abre" aria-expanded="false">${g} <i>▾</i></button><div class="sub" hidden>${b.map(boton).join('')}</div></span>`; };
   return [['inicio'], ['agenda'], ['clientes'], ['cotizar', 'Cotizar']].filter(([k]) => puede(k)).map(boton).join('')
     + grupo('Pólizas', [['renovaciones'], ['cartera'], ['endosos'], ['siniestros']])
-    + grupo('Gerencia', [['produccion'], ['ventas'], ['financiero'], ['estrategia'], ['correos']]);
+    + grupo('Gerencia', [['produccion'], ['ventas'], ['cruzada'], ['financiero'], ['conciliacion'], ['estrategia'], ['correos']]);
 }
 // Cada pilar tiene dos vistas del mismo dato: la lista de siempre y su tablero.
 const PILARES = { renovaciones: 'renovaciones', cartera: 'cartera', siniestros: 'siniestros', produccion: 'ventas', endosos: 'endosos' };
@@ -442,7 +442,7 @@ function marcarMenu(v) {
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
 }
 const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'produccion')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
-const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion, cancelaciones, financiero, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
+const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion, cancelaciones, financiero, conciliacion, cruzada, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
 const recordado = {}; // últimos filtros de cada lista: al volver de una ficha se conservan; al entrar por el menú se limpian
 // Ruta: "renovaciones", "cliente/<id>"… Cada navegación estrena su <main>, así una carga vieja nunca pinta encima de la nueva.
 function ir(ruta) {
@@ -1221,7 +1221,11 @@ const gestionar = (x, cambios) => sb.rpc('gestionar_poliza', { p_id: x.id, p_ren
 async function renovaciones(m, anio, estado = '', mes, ramo = '', cia = '') {
   if (!anio) [anio, estado, mes, ramo, cia] = recordado.renovaciones ?? [Number(hoy().slice(0, 4)), '', Number(hoy().slice(5, 7)), '', ''];
   recordado.renovaciones = [anio, estado, mes, ramo, cia];
-  const filas = await todas(() => sb.from('produccion').select('*').gte('vigencia_hasta', `${anio}-01-01`).lte('vigencia_hasta', `${anio}-12-31`).neq('tipo', 'modificacion').neq('estado', 'no_vigente').order('vigencia_hasta'));
+  // La lista no trae las no vigentes ni la fecha de cancelación: los indicadores del año salen de poliza_activa.
+  const [filas, delAnio] = await Promise.all([todas(() => sb.from('produccion').select('*').gte('vigencia_hasta', `${anio}-01-01`).lte('vigencia_hasta', `${anio}-12-31`).neq('tipo', 'modificacion').neq('estado', 'no_vigente').order('vigencia_hasta')),
+    todas(() => sb.from('poliza_activa').select('id,estado,renovacion,prima_neta,vigencia_hasta,cancelada_el,ramo,aseguradora').gte('vigencia_hasta', `${anio}-01-01`).lte('vigencia_hasta', `${anio}-12-31`))]);
+  const esperadas = delAnio.filter((x) => (!ramo || x.ramo === ramo) && (!cia || x.aseguradora === cia)), canceladaAntes = (x) => x.estado === 'cancelada' && !!x.cancelada_el && x.cancelada_el < x.vigencia_hasta;
+  const porRenovar = esperadas.filter((x) => !canceladaAntes(x)), renovadas = porRenovar.filter((x) => x.renovacion === 'renovada'), primaDe = (xs) => xs.reduce((a, x) => a + (+x.prima_neta || 0), 0), parte = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
   const opciones = (k) => [...new Set(filas.map((x) => x[k]).filter(Boolean))].sort();
   const elegidas = filas.filter((x) => (!ramo || x.ramo === ramo) && (!cia || x.aseguradora === cia));
   const mesDe = (x) => Number(x.vigencia_hasta.slice(5, 7)), delMes = elegidas.filter((x) => mesDe(x) === mes);
@@ -1236,6 +1240,12 @@ async function renovaciones(m, anio, estado = '', mes, ramo = '', cia = '') {
       <select id="estado"><option value="">Todos los estados</option>${Object.entries(ESTADO_REN).map(([k, t]) => `<option value="${k}"${k === estado ? ' selected' : ''}>${t}</option>`).join('')}</select>
       <button class="b" id="subir">Subir pólizas PDF</button></div></div>
     <div id="cajaSubir"></div>
+    <div class="kpis"><div class="kpi"><small>Esperadas en ${anio}</small><strong>${esperadas.length}</strong><small>Pólizas que vencen en el año</small></div>
+      <div class="kpi"><small>Canceladas antes de su fecha</small><strong>${esperadas.length - porRenovar.length}</strong></div>
+      <div class="kpi"><small>Por renovar</small><strong>${porRenovar.length}</strong><small>Esperadas − canceladas antes</small></div>
+      <div class="kpi"><small>Renovadas</small><strong class="up">${renovadas.length}</strong></div>
+      <div class="kpi"><small>% renovadas</small><strong>${parte(renovadas.length, porRenovar.length)}</strong><small>Renovadas ÷ por renovar</small></div>
+      <div class="kpi"><small>% de prima renovada</small><strong>${parte(primaDe(renovadas), primaDe(porRenovar))}</strong><small>${cop(primaDe(renovadas))} de ${cop(primaDe(porRenovar))}</small></div></div>
     <div class="segmento" style="margin-bottom:12px">${MESES.map((t, i) => `<button data-mes="${i + 1}" aria-pressed="${i + 1 === mes}">${t} · ${elegidas.filter((x) => mesDe(x) === i + 1).length}</button>`).join('')}</div>
     <div class="kpis"><div class="kpi"><small>Vencen en el mes</small><strong>${delMes.length}</strong></div>
       <div class="kpi"><small>Renovadas</small><strong class="up">${cuenta('renovada')}</strong></div>
@@ -1258,6 +1268,64 @@ async function renovaciones(m, anio, estado = '', mes, ramo = '', cia = '') {
   m.querySelectorAll('[data-mes]').forEach((b) => b.onclick = () => renovaciones(m, anio, estado, Number(b.dataset.mes), ramo, cia));
   m.querySelectorAll('[data-endoso]').forEach((b) => b.onclick = () => { const x = filas.find((y) => y.id === b.dataset.endoso); endosos(m, { poliza: { ...x, cliente: nombres[x.persona_id] } }); });
   m.querySelectorAll('[data-ren]').forEach((s) => s.onchange = async () => { if (await guardo(gestionar(filas.find((x) => x.id === s.dataset.ren), { renovacion: s.value }))) aviso('Estado actualizado.'); renovaciones(m, anio, estado, mes, ramo, cia); });
+  enlazar(m);
+}
+
+// ───────── Conciliación de comisiones: lo que la aseguradora debía pagar contra lo que pagó (vista conciliacion_comision) ─────────
+const ESTADOS_CONC = { Revisar: 'mal', 'En proceso': 'alerta', Cartera: 'alerta', Pagado: 'ok', 'Pendiente futuro': '', 'Sin informe': '' };
+async function conciliacion(m, estado, cia) {
+  if (estado == null) [estado, cia] = recordado.conciliacion ?? ['Revisar', ''];
+  recordado.conciliacion = [estado, cia];
+  const filas = await todas(() => sb.from('conciliacion_comision').select('*'));
+  const de = filas.filter((x) => !cia || x.aseguradora === cia), suma = (xs, k) => xs.reduce((a, x) => a + (+x[k] || 0), 0);
+  const rev = de.filter((x) => x.estado === 'Revisar'), sinCruce = rev.filter((x) => !x.en_informes);
+  const lista = de.filter((x) => !estado || x.estado === estado).sort((a, b) => (b.diferencia ?? -Infinity) - (a.diferencia ?? -Infinity));
+  const plata = (n) => n == null ? '—' : cop(n);
+  m.innerHTML = `<div class="cab"><h1>Conciliación de comisiones</h1>
+      <select id="cia"><option value="">Aseguradora: todas</option>${[...new Set(filas.map((x) => x.aseguradora).filter(Boolean))].sort().map((c) => `<option${c === cia ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="kpis"><div class="kpi"><small>Comisión esperada</small><strong>${cop(suma(de, 'comision_esperada'))}</strong><small>A hoy: ${cop(suma(de, 'esperada_hoy'))} · ${de.length} pólizas</small></div>
+      <div class="kpi"><small>Comisión pagada</small><strong class="up">${cop(suma(de, 'comision_pagada'))}</strong><small>Según los informes de las aseguradoras</small></div>
+      <div class="kpi"><small>Por reclamar (Revisar)</small><strong class="down">${cop(suma(rev, 'diferencia'))}</strong><small>${rev.length} pólizas${sinCruce.length ? ` · ${cop(suma(sinCruce, 'diferencia'))} en ${sinCruce.length} cuyo número no aparece en los informes` : ''}</small></div></div>
+    <div class="segmento" style="margin-bottom:12px">${['', ...Object.keys(ESTADOS_CONC)].map((e) => `<button data-est="${e}" aria-pressed="${e === estado}">${e || 'Todas'} · ${e ? de.filter((x) => x.estado === e).length : de.length}</button>`).join('')}</div>
+    ${lista.length ? `<div class="card scroll"><table>
+      <tr><th>Cliente</th><th>Póliza</th><th>Vigencia</th><th class="n">Prima</th><th class="n">Prima pagada</th><th class="n">Tasa</th><th class="n">Esperada</th><th class="n">Pagada</th><th class="n">Diferencia</th><th>Estado</th></tr>
+      ${lista.slice(0, 300).map((x) => `<tr><td>${x.persona_id ? `<a href="#" data-p="${x.persona_id}">${esc(x.cliente ?? 'Ver cliente')}</a>` : '<span class="muted">Sin cliente</span>'}</td>
+        <td>${esc(x.aseguradora)} ${esc(x.ramo)}<br><span class="muted">N.º ${esc(x.numero)}${x.colectiva ? ' · colectiva' : ''}</span></td>
+        <td>${esc(fechaLarga(x.vigencia_desde))}<br><span class="muted">a ${esc(fechaLarga(x.vigencia_hasta))}</span></td>
+        <td class="n">${plata(x.prima)}${x.forma_pago ? `<br><span class="muted">${esc(x.forma_pago)}</span>` : ''}</td><td class="n">${plata(x.prima_pagada)}${x.ultimo_pago ? `<br><span class="muted">último ${esc(fechaLarga(x.ultimo_pago))}</span>` : ''}</td>
+        <td class="n">${x.tasa_esperada == null ? '—' : (x.tasa_esperada * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + '%'}</td><td class="n">${plata(x.esperada_hoy)}</td><td class="n">${plata(x.comision_pagada)}</td>
+        <td class="n ${x.diferencia > 0 ? 'vencida' : ''}">${plata(x.diferencia)}</td>
+        <td><span class="chip ${ESTADOS_CONC[x.estado] ?? ''}">${esc(x.estado)}</span>${x.en_informes ? '' : '<br><span class="muted">No aparece en informes</span>'}</td></tr>`).join('')}</table></div>
+      ${lista.length > 300 ? `<p class="muted">Se muestran las 300 de mayor diferencia, de ${lista.length}.</p>` : ''}`
+      : '<div class="card"><p class="vacio">No hay pólizas con ese filtro.</p></div>'}
+    <p class="muted">Pólizas con vigencia iniciada este año o el anterior. La tasa esperada es la mediana de lo que esa aseguradora ha pagado en ese ramo. La esperada es prima × tasa (proporcional al tiempo corrido si se paga por cuotas; en colectivas, sobre lo cobrado). Revisar: inició hace más de 60 días, sin cartera pendiente, y le han pagado menos de la mitad. Si el número no aparece en los informes, puede estar pagada bajo otra póliza (la madre de una colectiva).</p>`;
+  m.querySelector('#cia').onchange = (e) => conciliacion(m, estado, e.target.value);
+  m.querySelectorAll('[data-est]').forEach((b) => b.onclick = () => conciliacion(m, b.dataset.est, cia));
+  enlazar(m);
+}
+
+// ───────── Venta cruzada: clientes con seguro vigente a los que les falta Salud, Vida, Autos u Hogar (vista venta_cruzada) ─────────
+async function cruzada(m, falta, asesor) {
+  if (falta == null) [falta, asesor] = recordado.cruzada ?? ['', ''];
+  recordado.cruzada = [falta, asesor];
+  const filas = await todas(() => sb.from('venta_cruzada').select('*')), RAMOS = ['Salud', 'Vida', 'Autos', 'Hogar'];
+  const de = filas.filter((x) => !asesor || x.asesor_id === asesor), lista = de.filter((x) => !falta || x.falta.includes(falta)).sort((a, b) => (+b.prima || 0) - (+a.prima || 0));
+  m.innerHTML = `<div class="cab"><h1>Venta cruzada</h1>
+      <div class="fila"><select id="falta"><option value="">Le falta: cualquiera</option>${RAMOS.map((r) => `<option${r === falta ? ' selected' : ''}>${r}</option>`).join('')}</select>
+      <select id="asesor"><option value="">Asesor: todos</option>${equipo.filter((e) => filas.some((x) => x.asesor_id === e.id)).map((e) => `<option value="${e.id}"${e.id === asesor ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></div></div>
+    <div class="kpis"><div class="kpi"><small>Clientes con oportunidad</small><strong>${de.length}</strong></div>
+      <div class="kpi"><small>Monoproducto</small><strong>${de.filter((x) => !String(x.tiene).includes(', ')).length}</strong><small>Tienen un solo ramo</small></div>
+      ${RAMOS.map((r) => `<div class="kpi"><small>Sin ${r}</small><strong>${de.filter((x) => x.falta.includes(r)).length}</strong></div>`).join('')}</div>
+    ${lista.length ? `<div class="card scroll"><table>
+      <tr><th>Cliente</th><th>Tiene</th><th>Le falta</th><th class="n">Prima</th><th>Celular</th></tr>
+      ${lista.slice(0, 300).map((x) => `<tr><td><a href="#" data-p="${x.id}"><b>${esc(x.nombre)}</b></a><br><span class="muted">${esc(nombreDe(x.asesor_id))}</span></td>
+        <td>${esc(x.tiene)}<br><span class="muted">${x.polizas} ${x.polizas === 1 ? 'póliza' : 'pólizas'}</span></td><td>${x.falta.map((r) => `<span class="chip alerta">${r}</span>`).join(' ')}</td>
+        <td class="n">${cop(x.prima)}</td><td>${esc(x.telefono ?? '—')}</td></tr>`).join('')}</table></div>
+      ${lista.length > 300 ? `<p class="muted">Se muestran los 300 de mayor prima, de ${lista.length}.</p>` : ''}`
+      : '<div class="card"><p class="vacio">No hay clientes con ese filtro.</p></div>'}
+    <p class="muted">Personas con al menos un seguro vigente. No incluye empresas, clientes archivados ni los que pidieron no ser contactados.</p>`;
+  m.querySelector('#falta').onchange = (e) => cruzada(m, e.target.value, asesor);
+  m.querySelector('#asesor').onchange = (e) => cruzada(m, falta, e.target.value);
   enlazar(m);
 }
 
