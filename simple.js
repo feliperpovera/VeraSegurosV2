@@ -9,14 +9,14 @@
   // Íconos de trazo (24×24) elegidos por palabras del título; el último es el de siempre.
   var IC = [
     [/precio|cuest|\bvale\b|valor|\bpag(ar|o|os)\b|tarifa|price|cost|\bpay/i, '<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>'],
-    [/cubr|cobertura|incluy|protec|cover|exclu|siniestro|acompa/i, '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'],
-    [/compañ|aseguradora|empresa|hogar|casa|arrend|sura|coomeva|colsanitas|allianz|bol[ií]var|compan|insurer/i, '<path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M3 21h18"/>'],
-    [/edad|mayor|niñ|hij|famil|\bvida\b|embaraz|mujer|age|family|child|senior/i, '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4 4 0 0 1 7-2.6"/>'],
+    [/cubr|cobertura|incluy|protec|cover|exclu|siniestro|acompa|liability|claim|legal|protection/i, '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'],
+    [/compañ|aseguradora|empresa|hogar|casa|arrend|home|rent|business|bond|cargo|transit|construction|\bsura\b|coomeva|colsanitas|allianz|bol[ií]var|compan|insurer/i, '<path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M3 21h18"/>'],
+    [/edad|mayor|niñ|hij|famil|\bvida\b|life|funeral|pension|accident|education|pet\b|embaraz|mujer|age|family|child|senior/i, '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4 4 0 0 1 7-2.6"/>'],
     [/c[oó]mo|paso|contrat|tr[aá]mite|solicit|how|step|apply/i, '<path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10"/>'],
     [/diferencia|compar|mejor|vs|elegir|cu[aá]l|better|best|choose/i, '<path d="M12 3v18M5 8l-3 6h6zM19 8l-3 6h6zM5 8h14"/>'],
     [/pregunta|duda|qu[eé] es|faq|what is/i, '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>'],
-    [/m[eé]dic|cl[ií]nica|hospital|salud|doctor|health|clinic/i, '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/><path d="M12 10v4M10 12h4"/>'],
-    [/auto|carro|moto|veh[ií]c|soat|car/i, '<path d="M5 17h14M3 13l2-6h14l2 6v4H3zM7 17v2M17 17v2"/>'],
+    [/m[eé]dic|cl[ií]nica|hospital|salud|doctor|health|clinic|illness|malpractice/i, '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/><path d="M12 10v4M10 12h4"/>'],
+    [/auto|carro|moto|veh[ií]c|soat|\bcar\b|bicycle|bicic|travel|viaje/i, '<path d="M5 17h14M3 13l2-6h14l2 6v4H3zM7 17v2M17 17v2"/>'],
     [/fuente|dato|metodolog|source|explic|clausul/i, '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>'],
     [/renov|revis|actualiz/i, '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>'],
     [/./, '<path d="M4 5h16M4 12h16M4 19h10"/>']
@@ -29,12 +29,18 @@
 
   var abierta = null;
   // Barra inferior tipo app (solo celular; el estilo está en diseno.css).
-  if (!en) {
+  {
     var TABS = [['/', 'Inicio', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'], ['/Seguros.dc.html', 'Seguros', '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>'],
       ['/seguros/salud/', 'Salud', '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>'], ['/seguros/auto/', 'Autos', '<path d="M5 17h14M3 13l2-6h14l2 6v4H3zM7 17v2M17 17v2"/>']];
+    if (en) {
+      TABS[0][0] = '/en/'; TABS[0][1] = 'Home';
+      TABS[1][0] = '/en/#insurance'; TABS[1][1] = 'Insurance';
+      TABS[2][0] = '/en/health-insurance/'; TABS[2][1] = 'Health';
+      TABS[3][0] = '/en/insurance/car-insurance/'; TABS[3][1] = 'Cars';
+    }
     var bar = document.createElement('nav'), ruta = location.pathname, mejor = -1;
-    bar.className = 'v-tabbar'; bar.setAttribute('aria-label', 'Accesos rápidos');
-    TABS.forEach(function (t, i) { if (t[0] === '/' ? ruta === '/' : ruta.indexOf(t[0]) === 0 || (i === 1 && /^\/seguros\//.test(ruta) && mejor < 0)) mejor = i; });
+    bar.className = 'v-tabbar'; bar.setAttribute('aria-label', en ? 'Quick access' : 'Accesos rápidos');
+    TABS.forEach(function (t, i) { if (/^\/(en\/)?$/.test(t[0]) ? ruta === t[0] : ruta.indexOf(t[0]) === 0 || (i === 1 && /^\/(seguros|en\/insurance)\//.test(ruta) && mejor < 0)) mejor = i; });
     TABS.forEach(function (t, i) {
       var a = document.createElement('a'); a.href = t[0];
       a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t[2] + '</svg><span>' + t[1] + '</span>';
@@ -42,9 +48,9 @@
       bar.appendChild(a);
     });
     var wa = document.createElement('a');
-    wa.href = 'https://wa.me/573156705627?text=' + encodeURIComponent('Hola Vera Seguros, quiero cotizar un seguro.');
-    wa.className = 'v-tab-wa btn-wa btn-wa-barra'; wa.target = '_blank'; wa.rel = 'noopener'; wa.setAttribute('aria-label', 'Cotizar por WhatsApp');
-    wa.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4.2A8 8 0 1 1 8.6 19z"/></svg><span>Cotizar</span>';
+    wa.href = 'https://wa.me/573156705627?text=' + encodeURIComponent(en ? 'Hello Vera Seguros, I would like an insurance quote.' : 'Hola Vera Seguros, quiero cotizar un seguro.');
+    wa.className = 'v-tab-wa btn-wa btn-wa-barra'; wa.target = '_blank'; wa.rel = 'noopener'; wa.setAttribute('aria-label', en ? 'Get a quote on WhatsApp' : 'Cotizar por WhatsApp');
+    wa.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4.2A8 8 0 1 1 8.6 19z"/></svg><span>' + (en ? 'Quote' : 'Cotizar') + '</span>';
     bar.appendChild(wa);
     document.body.appendChild(bar);
   }
@@ -76,6 +82,15 @@
   }
   // Listas de texto del inicio y de las páginas .dc → rejilla de íconos; el texto de cada ítem va a su hoja.
   function rejillas() {
+    document.querySelectorAll('ul.relacionados:not(.v-grid)').forEach(function (ul) {
+      var as = ul.querySelectorAll(':scope > li > a');
+      if (as.length < 6 || as.length !== ul.children.length) return;
+      ul.classList.add('v-grid');
+      [].forEach.call(as, function (a) {
+        var t = a.textContent.trim();
+        a.classList.add('v-app'); a.innerHTML = icono(t) + '<span></span>'; a.lastChild.textContent = t;
+      });
+    });
   document.querySelectorAll('main ul.v-cols, .v-tile ul:not([class]), ul.v-cols').forEach(function (ul) {
     var lis = [].slice.call(ul.children);
     if (ul.classList.contains('v-grid') || !lis.length || !lis.every(function (li) { return li.querySelector('h3, strong'); })) return;

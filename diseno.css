@@ -367,3 +367,8 @@ body main>section:last-of-type{margin-bottom:8px}
   html body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion:reduce){.v-sec,.v-app .v-ic,.v-tarjeta,.v-tabbar a,.v-cerrar,body .v-card{transition:none}}
+/* Inglés igual que español: insignia legible y listas de enlaces como rejilla de íconos */
+body .hero p.en-badge{color:#1d6b45}
+body ul.relacionados.v-grid>li{border:0}
+body ul.relacionados.v-grid a.v-app{text-decoration:none;min-height:0;justify-content:flex-start;color:#1d2433}
+body ul.relacionados.v-grid a.v-app::after{content:none}
