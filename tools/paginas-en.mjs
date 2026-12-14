@@ -41,7 +41,7 @@ export function paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR
     ruta: '/en/', alt: '/', activo: 'inicio',
     title: 'Insurance agency in Colombia | Vera Seguros',
     description: 'Insurance agency in Colombia: we compare health insurance, prepaid health plans, car, life and business insurance. Free advice on WhatsApp.',
-    ld: [{ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Vera Seguros — Insurance agency in Colombia', url: `${SITE}/en/`, inLanguage: 'en', about: org }, faqLd(faqInicio)],
+    ld: [{ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Vera Seguros — Insurance agency in Colombia', url: `${SITE}/en/`, inLanguage: 'en', about: { ...org, '@type': ['Organization', 'InsuranceAgency'], logo: `${SITE}/assets/logo-vera.jpg` } }, faqLd(faqInicio)],
     body: `
   <section class="hero"><div class="wrap">
     <h1>Insurance agency in Colombia</h1>
@@ -112,6 +112,11 @@ ${cta('Not sure which insurance you need?', 'Hi Vera Seguros! (English, please) 
       { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/en/` },
         { '@type': 'ListItem', position: 2, name: 'Health insurance', item: `${SITE}/en/health-insurance/` }] },
+      { '@context': 'https://schema.org', '@type': 'Article', headline: 'Health insurance in Colombia for expats and residents', description: 'Expat health insurance in Colombia: 2026 monthly prices by age from SURA, Coomeva, Allianz, Bolívar and AXA, plus EPS and visa rules. Advice in English.',
+        url: `${SITE}/en/health-insurance/`, mainEntityOfPage: `${SITE}/en/health-insurance/`, inLanguage: 'en',
+        datePublished: '2026-09-24', dateModified: '2026-12-08', // fechas reales de git log del archivo; súbelas a mano cuando cambie el contenido
+        author: { '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Vera Seguros' },
+        publisher: { '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Vera Seguros', logo: { '@type': 'ImageObject', url: `${SITE}/assets/logo-vera.jpg` } } },
       faqLd(faqSalud)],
     extraJs: IFRAME_JS,
     body: `
