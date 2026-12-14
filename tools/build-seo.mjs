@@ -15,6 +15,7 @@ import { guiasAuto, GUIAS_AUTO } from './guias-auto.mjs';
 import { blog, blogEn } from './blog.mjs';
 import { datosMercados, paginasMercados } from './mercados.mjs';
 import { SEO } from './seo-productos.mjs';
+import { GOOGLE_RESENAS, GOOGLE_CALIFICACION } from './resenas-google.mjs';
 import { comparadorAutosHTML, comparadorAutosHTMLEn, nivelesAutosHTML, tablaValorHTML, metodoAutos, pesoA, PRECIOS_AUTOS } from './precios-autos.mjs';
 import { SEO_EN } from './seo-productos-en.mjs';
 import { paginasEn } from './paginas-en.mjs';
@@ -716,7 +717,7 @@ function pagina(p) {
       <a class="btn-wa boton-grande btn-wa-producto" data-seguro="${esc(p.t)}" href="${wa}" target="_blank" rel="noopener">${ICON_WA} Cotizar por WhatsApp</a>
       <a class="btn-tel" href="tel:+573156705627">Llamar: 315 670 5627</a>
     </div>
-    ${esSalud ? '<p class="calif-google"><a href="https://maps.google.com/?cid=8693140535604075894" target="_blank" rel="noopener"><span aria-hidden="true">★</span> 4,9 en Google · 119 reseñas</a></p>' : ''}
+    ${esSalud ? '<p class="calif-google"><a href="https://maps.google.com/?cid=8693140535604075894" target="_blank" rel="noopener"><span aria-hidden="true">★</span> ' + GOOGLE_CALIFICACION + ' en Google · ' + GOOGLE_RESENAS + ' reseñas</a></p>' : ''}
     ${esSalud ? SELLO_SURA + '<p class="no-eps"><strong>No somos una EPS.</strong> No damos citas, autorizaciones, afiliaciones ni certificados: para eso, comunícate con tu EPS.</p>' : ''}
   </div></section>`;
   const alt = esSalud ? '/en/health-insurance/' : SEO_EN[p.slug] ? `/en/insurance/${SEO_EN[p.slug].slug_en}/` : null;

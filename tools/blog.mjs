@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { cargarCotizador } from './guias-salud.mjs';
+import { GOOGLE_RESENAS, GOOGLE_CALIFICACION } from './resenas-google.mjs';
 
 export function blog({ ROOT, SITE, HOY, esc, WA, ICON_WA, PRODUCTOS, NOMBRE }) {
   const { DATA, cotizar, fmt, PREPAGADA } = cargarCotizador(ROOT);
@@ -226,7 +227,7 @@ ${cta('Hola Vera Seguros, busco medicina prepagada o seguro de salud para un adu
 <li><strong>En la página de cada aseguradora</strong>: varias publican su red de oficinas y asesores autorizados.</li>
 </ul>
 <h2>Vera Seguros: agencia con atención en toda Colombia</h2>
-<p>Somos Vera Asesores Ltda. (NIT 901.039.892-0). Nuestra oficina queda en la Carrera 25 # 1 A Sur 155, oficina 1540, Edificio Platinum Superior, y atendemos en toda Colombia por WhatsApp. Tenemos <a href="https://maps.google.com/?cid=8693140535604075894" target="_blank" rel="noopener">4,9 en Google con más de 100 reseñas</a>.</p>
+<p>Somos Vera Asesores Ltda. (NIT 901.039.892-0). Nuestra oficina queda en la Carrera 25 # 1 A Sur 155, oficina 1540, Edificio Platinum Superior, y atendemos en toda Colombia por WhatsApp. Tenemos <a href="https://maps.google.com/?cid=8693140535604075894" target="_blank" rel="noopener">${GOOGLE_CALIFICACION} en Google con ${GOOGLE_RESENAS} reseñas</a>.</p>
 <ul>
 <li><strong>Comparamos</strong> SURA, Seguros Bolívar, Allianz, AXA Colpatria, MAPFRE, Seguros Mundial y Coomeva.</li>
 <li><strong>Explicamos el clausulado</strong>: exclusiones, carencias y edades, en palabras simples.</li>
