@@ -95,12 +95,12 @@ button.kpi{cursor:pointer;transition:box-shadow .15s,transform .15s}button.kpi:h
 .kpi small{color:var(--ink-3);display:block;font-size:13px;line-height:1.4;overflow-wrap:anywhere}.kpi small .chip{margin:3px 0 0}.kpi .pie{margin-top:auto;padding-top:6px}.kpi .chispa+.pie{margin-top:0;padding-top:0}
 .kpi strong{font-family:var(--font-display);font-size:clamp(16px,10.6cqi,28px);font-weight:600;overflow-wrap:anywhere;line-height:1.2;letter-spacing:-.022em;display:block;margin:4px 0;font-variant-numeric:tabular-nums}
 /* tarjeta héroe: la cifra principal de cada tablero, en el gradiente azul de Vera */
-main>.kpis:not(.kpis~.kpis)>.kpi:first-child,.kpi.hl{--foco:#8fd8bf;background:var(--heroe);color:#fff;overflow:hidden;box-shadow:0 0 0 1px rgba(143,178,245,.22),0 20px 36px -20px rgba(32,49,82,.75)}
-main>.kpis:not(.kpis~.kpis)>.kpi:first-child::after,.kpi.hl::after{content:"";position:absolute;right:-34px;bottom:-46px;width:130px;height:130px;border-radius:50%;border:18px solid rgba(255,255,255,.07);pointer-events:none}
-main>.kpis:not(.kpis~.kpis)>.kpi:first-child small,.kpi.hl small{color:var(--on-dark-2)}
-main>.kpis:not(.kpis~.kpis)>.kpi:first-child strong,.kpi.hl strong{font-size:clamp(17px,11cqi,32px)}
-main>.kpis:not(.kpis~.kpis)>.kpi:first-child .up,.kpi.hl .up{color:var(--link-dark)}main>.kpis:not(.kpis~.kpis)>.kpi:first-child .down,.kpi.hl .down{color:#ffb3c0}
-.chispa{display:block;flex:none;width:100%;height:26px;margin:auto 0 2px;padding-top:8px;box-sizing:content-box;color:var(--marca-viva);overflow:visible}main>.kpis:not(.kpis~.kpis)>.kpi:first-child .chispa,.kpi.hl .chispa{color:#fff}
+:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child,.kpi.hl{--foco:#8fd8bf;background:var(--heroe);color:#fff;overflow:hidden;box-shadow:0 0 0 1px rgba(143,178,245,.22),0 20px 36px -20px rgba(32,49,82,.75)}
+:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child::after,.kpi.hl::after{content:"";position:absolute;right:-34px;bottom:-46px;width:130px;height:130px;border-radius:50%;border:18px solid rgba(255,255,255,.07);pointer-events:none}
+:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child small,.kpi.hl small{color:var(--on-dark-2)}
+:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child strong,.kpi.hl strong{font-size:clamp(17px,11cqi,32px)}
+:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child .up,.kpi.hl .up{color:var(--link-dark)}:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child .down,.kpi.hl .down{color:#ffb3c0}
+.chispa{display:block;flex:none;width:100%;height:26px;margin:auto 0 2px;padding-top:8px;box-sizing:content-box;color:var(--marca-viva);overflow:visible}:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child .chispa,.kpi.hl .chispa{color:#fff}
 .kpiline{display:none;margin:0 0 14px;color:var(--ink-2);font-size:14px}
 .card .kpi{box-shadow:none;background:var(--parchment)}
 /* anillo grueso con el porcentaje al centro */
@@ -221,7 +221,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cotizador{width:100%;border:0;display:block;min-height:900px;border-radius:18px;background:#fff}
 .vista{width:100%;height:520px;border:1px solid var(--hairline);border-radius:16px;background:var(--parchment);margin-top:12px}
 .punto{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;flex:none}
-.kpi .barra-pista{display:block;margin-top:10px}main>.kpis:not(.kpis~.kpis)>.kpi:first-child .barra-pista{background:rgba(255,255,255,.2)}main>.kpis:not(.kpis~.kpis)>.kpi:first-child .barra-pista i{background:#fff!important}main>.kpis:not(.kpis~.kpis)>.kpi:first-child .punto{box-shadow:0 0 0 2px rgba(255,255,255,.75)}
+.kpi .barra-pista{display:block;margin-top:10px}:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child .barra-pista{background:rgba(255,255,255,.2)}:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child .barra-pista i{background:#fff!important}:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child .punto{box-shadow:0 0 0 2px rgba(255,255,255,.75)}
 .anillo.grande{width:176px;height:176px}.anillo.grande circle{stroke-width:4.6}.anillo.grande .pista{stroke:var(--ambar)}.anillo.grande b{display:grid;justify-items:center;font-size:24px}.anillo b small{font:400 12px var(--font);letter-spacing:0;color:var(--ink-3)}
 .dona{display:grid;justify-items:center;gap:14px}.dona>div{width:100%}.dona .barra-nombre{display:flex;align-items:center}
 /* ── avisos, ventanas y carga ── */
@@ -243,7 +243,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:700px){#app>header{top:6px;width:calc(100% - 16px);margin-top:6px;border-radius:20px}#app>main{width:calc(100% - 16px);margin:10px auto 28px;padding:18px 12px 48px;border-radius:24px}#pilar{width:calc(100% - 16px);margin-top:10px;padding:0}.bar{padding:4px 12px}.bar nav{width:calc(100% + 24px);margin:0 -12px;padding:0 12px 6px}h1{font-size:27px}.card{padding:18px 16px}.cab .fila,.cab .segmento,.cab select{width:100%}.cab .segmento{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.cab .segmento::-webkit-scrollbar{display:none}.segmento button{white-space:nowrap}
   /* en celular el selector de tema es un solo botón de 44 px que pasa al tema siguiente (muestra el que sigue al activo) */
   .tema{padding:0;background:none}.tema button{display:none;width:44px;height:44px}.tema button[aria-pressed=true]+button,.tema:has(button:last-child[aria-pressed=true]) button:first-child{display:grid}#temaFijo .tema{border-radius:50%}
-  #hoyKpis{display:none}.kpiline{display:block}.kpis{grid-template-columns:1fr 1fr;gap:10px;grid-auto-flow:dense}.kpi{padding:14px}.kpi strong,main>.kpis:not(.kpis~.kpis)>.kpi:first-child strong,.kpi.hl strong{font-size:clamp(15px,10.6cqi,21px)}.kpi.con-anillo,main>.kpis:not(.kpis~.kpis)>.kpi:first-child{grid-column:1/-1}
+  #hoyKpis{display:none}.kpiline{display:block}.kpis{grid-template-columns:1fr 1fr;gap:10px;grid-auto-flow:dense}.kpi{padding:14px}.kpi strong,:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child strong,.kpi.hl strong{font-size:clamp(15px,10.6cqi,21px)}.kpi.con-anillo,:is(main,#finDentro)>.kpis:not(.kpis~.kpis)>.kpi:first-child{grid-column:1/-1}
   .lt .acc{padding:12px 16px;flex-wrap:wrap}.acc>.fila{width:100%;padding-left:48px;flex-wrap:wrap}.acc>.fila:empty{display:none}.acc>.fila>select{flex:1;min-width:0}.grid2,.grid3,.cols.tres,.zonas{grid-template-columns:minmax(0,1fr)}input[type=search]{width:100%}.barras{gap:3px}.mesbar span{display:none}#filtro{width:100%}.nueva-tarea>*{flex:1 1 130px}}
 @media (max-width:430px){.kpis{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
