@@ -864,7 +864,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       $('barra').style.width = (r.segundos < 600 ? r.segundos / 600 * 90 : Math.min(100, 90 + (r.segundos - 600) / (MAX - 600) * 10)) + '%'; // 90% en 10 min, el resto despacio
       var resp = {}; ofertas.concat(sin).forEach(function(x){ resp[String(x.aseguradora).toLowerCase()] = 1; });
       var todas = Object.keys(resp).length >= 10, fin = r.segundos >= MAX || (todas && r.segundos >= 30); $('estado-sub').classList.toggle('oculto', fin); $('barra-c').classList.toggle('oculto', fin);
-      $('estado').textContent = fin ? (ofertas.length ? ofertas.length + ' ofertas para tu vehículo' : 'Las aseguradoras no respondieron. Te contactamos por WhatsApp.')
+      $('estado').textContent = fin ? (ofertas.length ? ofertas.length + ' ofertas para tu vehículo' : r.taxi ? 'Tu vehículo es un taxi. Un asesor te busca un plan para taxi y te contacta.' : 'Las aseguradoras no respondieron. Te contactamos por WhatsApp.')
         : (ofertas.length ? ofertas.length + ' ofertas · seguimos consultando…' : 'Consultando aseguradoras…');
       // Cada 4 s los primeros 10 min y luego cada 15 s (el WebSocket avisa al instante de todos modos).
       clearTimeout(tSondeo); if (!fin) tSondeo = setTimeout(function(){ sondear(id, t, placa); }, r.segundos < 600 ? 4000 : 15000); else if (WS) { try { WS.close(); } catch (e) {} WS = null; }

@@ -147,7 +147,7 @@ function tablaCsv(c: any, ofertas: any[]) {
 }
 async function callback(req: Request, cb: string) {
   const [id, f] = cb.split(".");
-  const { data: c } = await db.from("auto_cotizacion").select("id,token,creado").eq("id", id).maybeSingle();
+  const { data: c } = await db.from("auto_cotizacion").select("id,token,creado,uso:datos->>uso,veh:respuesta->data->insurable_objects->0->vehicle").eq("id", id).maybeSingle();
   // Antes del 2026-12-03 el callback llevaba el token del cliente: se acepta solo para esas cotizaciones en vuelo.
   const ok = !!c && !!f && (f === await firma(c.id, c.token) || (c.token === f && c.creado < "2026-12-03"));
   if (!ok) return new Response("no", { status: 403 });
@@ -164,7 +164,8 @@ async function callback(req: Request, cb: string) {
     const filas = todas.filter((f: any) => !POR_KM.test(f.data.plan ?? ""));
     await Promise.all(filas.map(async (f: any) => { f.data.pdf_vera = await guardarPdf(id, f.data); }));
     if (filas.length) await db.from("auto_oferta").insert(filas);
-    for (const f of todas) if (f.data.id && POR_KM.test(f.data.plan ?? "")) await agm("/app/co/customers/update_view_status", { method: "POST", body: JSON.stringify({ sale_order: String(f.data.id), view_status: "Oculta", tenant: TENANT }) }).catch((e) => console.error(`ocultar km ${e}`));
+    const taxi = esTaxi(c.veh, c.uso);
+    for (const f of todas) if (f.data.id && (POR_KM.test(f.data.plan ?? "") || malaTaxi(taxi, f.data))) await agm("/app/co/customers/update_view_status", { method: "POST", body: JSON.stringify({ sale_order: String(f.data.id), view_status: "Oculta", tenant: TENANT }) }).catch((e) => console.error(`ocultar km ${e}`));
     if (!todas.length) console.error(`callback sin ofertas legibles ${JSON.stringify(b).slice(0, 600)}`);
   } else if (b?.event_name === "error_message") {
     const e = b.data?.error ?? {};
@@ -563,11 +564,16 @@ function htmlLeadEd(d: any) {
 const POR_KM = /kil[oó]metr|por\s*km/i;
 // Compañías quitadas del comparativo de una renovación (la carátula de la renovación siempre queda).
 const quitada = (excluir: any) => (o: any) => !o.renovacion && Array.isArray(excluir) && excluir.includes(canon(o.aseguradora));
+// Taxi: solo valen planes de taxi («Au Taxis»). SURA responde a un taxi con «Utilitarios y Pesados» y Quálitas directo con planes de particular:
+// no sirven y no se muestran (pedido de Felipe, 2026-12-15, caso TEK392).
+const esTaxi = (veh: any, uso?: unknown) => /^taxi/i.test(String(veh?.vehicle_risk?.use_type ?? uso ?? "")) || /\btaxi\b/i.test(String(veh?.line ?? ""));
+const malaTaxi = (taxi: boolean, o: any) => taxi && !o?.renovacion && !/taxi/i.test(String(o?.plan ?? ""));
 async function ofertasUnicas(id: string) {
-  const [{ data: o }, { data: c }] = await Promise.all([db.from("auto_oferta").select("data").eq("cotizacion_id", id).eq("evento", "oferta"), db.from("auto_cotizacion").select("excluir:datos->excluir").eq("id", id).maybeSingle()]);
+  const [{ data: o }, { data: c }] = await Promise.all([db.from("auto_oferta").select("data").eq("cotizacion_id", id).eq("evento", "oferta"), db.from("auto_cotizacion").select("excluir:datos->excluir,uso:datos->>uso,veh:respuesta->data->insurable_objects->0->vehicle").eq("id", id).maybeSingle()]);
+  const taxi = esTaxi(c?.veh, c?.uso);
   const m = new Map<string, any>(), fuera = quitada(c?.excluir);
   for (const x of o ?? []) if (!fuera(x.data)) m.set(`${x.data.aseguradora}|${x.data.plan}`, x.data);
-  return [...m.values()].filter((x) => x.precio && !POR_KM.test(x.plan)).sort((a, b) => a.precio - b.precio);
+  return [...m.values()].filter((x) => x.precio && !POR_KM.test(x.plan) && !malaTaxi(taxi, x)).sort((a, b) => a.precio - b.precio);
 }
 // Las 3 que van en el WhatsApp: Sura y Bolívar primero (si cotizaron), luego la más barata de otra aseguradora. Una por aseguradora.
 function destacadas(of: any[]) {
@@ -691,9 +697,11 @@ async function tareas() {
     if (!(await completa(c))) continue;
     const { data: o } = await db.from("auto_oferta").select("evento,data").eq("cotizacion_id", c.id);
     const ofertas = await ofertasUnicas(c.id), cotizaron = new Set(ofertas.map((x) => norm(x.aseguradora)));
-    const fallas = (o ?? []).filter((x) => x.evento === "error" && !cotizaron.has(norm(x.data.aseguradora))).map((x) => x.data);
+    const taxi = esTaxi(c.veh, c.datos?.uso);
+    const fallas = [...(o ?? []).filter((x) => x.evento === "error" && !cotizaron.has(norm(x.data.aseguradora))).map((x) => x.data),
+      ...(o ?? []).filter((x) => x.evento === "oferta" && malaTaxi(taxi, x.data)).map((x) => ({ aseguradora: x.data.aseguradora, estado: `cotizó «${x.data.plan}» ${peso(x.data.precio)}, no es plan de taxi: no se le mostró al cliente` }))];
     const d = c.datos ?? {};
-    if (await correo(EQUIPO, `${marcaCrm(d)}${marcaMenor(d)}Cotización autos: ${d.nombre} ${d.apellido} · ${d.placa || "0 km"} · ${ofertas.length ? "desde " + peso(ofertas[0].precio) : c.estado}`, htmlInterno(c, ofertas, fallas), ofertas.length ? c.pdf_b64 : null)) {
+    if (await correo(EQUIPO, `${marcaCrm(d)}${marcaMenor(d)}Cotización autos: ${d.nombre} ${d.apellido} · ${d.placa || "0 km"} · ${ofertas.length ? "desde " + peso(ofertas[0].precio) : taxi ? "TAXI sin oferta, buscarle plan" : c.estado}`, htmlInterno(c, ofertas, fallas), ofertas.length ? c.pdf_b64 : null)) {
       await db.from("auto_cotizacion").update({ correo_interno: new Date().toISOString() }).eq("id", c.id); internos++;
     }
   }
@@ -966,14 +974,15 @@ Deno.serve(async (req) => {
           cilindraje: v.cylinder, combustible: vc.fuel, caja: vc.tipo_caja, servicio: vc.servicio, pasajeros: vc.number_passengers, cero_km: !!v.vehicle_risk?.in_agency, foto: v.imagen?.codigo_foto?.[0]?.nombre ?? "" } : null;
         const { data: o } = await db.from("auto_oferta").select("evento,data").eq("cotizacion_id", c.id).order("id");
         const unicas = new Map<string, any>(), fallas = new Map<string, any>();
-        const fuera = quitada(c.datos?.excluir);
+        const fuera = quitada(c.datos?.excluir), taxi = esTaxi(c.veh, c.datos?.uso);
         for (const x of o ?? []) {
           if (fuera(x.data)) continue;
-          if (x.evento === "oferta") { if (!POR_KM.test(x.data.plan)) unicas.set(x.data.id ? String(x.data.id) : `${x.data.aseguradora}|${x.data.plan}|${x.data.precio}`, x.data); }
+          if (x.evento === "oferta" && malaTaxi(taxi, x.data)) fallas.set(String(x.data.aseguradora).toLowerCase(), { aseguradora: x.data.aseguradora, motivo: "Sin plan para taxi", tecnico: false });
+          else if (x.evento === "oferta") { if (!POR_KM.test(x.data.plan)) unicas.set(x.data.id ? String(x.data.id) : `${x.data.aseguradora}|${x.data.plan}|${x.data.precio}`, x.data); }
           else fallas.set(String(x.data.aseguradora).toLowerCase(), { aseguradora: x.data.aseguradora, motivo: x.data.estado, tecnico: !!x.data.tecnico });
         }
         const ofertas = [...unicas.values()], cotizaron = new Set(ofertas.map((x) => String(x.aseguradora).toLowerCase()));
-        return res({ ok: true, estado: c.estado, pdf: c.pdf_url, opp: c.opp_id, previo: { nombre: c.datos?.nombre, apellido: c.datos?.apellido, doc: c.datos?.doc, nac: c.datos?.nac, genero: c.datos?.genero, email: c.datos?.email, tel: c.datos?.tel, ciudad: c.datos?.ciudad }, cliente: `${c.datos?.nombre ?? ""} ${c.datos?.apellido ?? ""}`.trim(), placa: c.datos?.placa ?? "", vehiculo, menor: c.datos?.valor ? { menor: true, guia: c.datos.guia, valor: c.datos.valor, pct: c.datos.pct } : null, factura: c.datos?.factura ? { valor: c.datos.factura, guia: c.datos.guia0 || 0 } : null, empresa: c.datos?.empresa?.razon ?? "",
+        return res({ ok: true, taxi, estado: c.estado, pdf: c.pdf_url, opp: c.opp_id, previo: { nombre: c.datos?.nombre, apellido: c.datos?.apellido, doc: c.datos?.doc, nac: c.datos?.nac, genero: c.datos?.genero, email: c.datos?.email, tel: c.datos?.tel, ciudad: c.datos?.ciudad }, cliente: `${c.datos?.nombre ?? ""} ${c.datos?.apellido ?? ""}`.trim(), placa: c.datos?.placa ?? "", vehiculo, menor: c.datos?.valor ? { menor: true, guia: c.datos.guia, valor: c.datos.valor, pct: c.datos.pct } : null, factura: c.datos?.factura ? { valor: c.datos.factura, guia: c.datos.guia0 || 0 } : null, empresa: c.datos?.empresa?.razon ?? "",
           renovacion: c.datos?.renovacion ? { ...c.datos.renovacion, pdf: !!c.datos.renovacion.pdf, excluir: c.datos.excluir ?? [], enviada: c.datos.renovacion_enviada ?? null } : null, reintento: false, segundos: Math.round((Date.now() - Date.parse(c.creado)) / 1000), ofertas,
           sin_oferta: [...fallas.entries()].filter(([k]) => !cotizaron.has(k)).map(([, v]) => v) });
       }
