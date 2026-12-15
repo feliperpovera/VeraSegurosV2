@@ -30,6 +30,8 @@ def main(codigo):
     r = post(API, {"accion": "codigo_correo", "correo": CLIENTE["email"]}); paso("código por correo (no se envía)", r, r.get("ok"))
     r = post(API, {"accion": "sms", "telefono": CLIENTE["telefono"]}); paso("código por SMS (sin Twilio)", r, r.get("ok"))
     r = post(API, {"accion": "cotizar", **CLIENTE, "codigo": "000001"}); paso("código equivocado se rechaza", r, r.get("error") == "codigo")
+    r = post(API, {"accion": "cotizar", **CLIENTE, "cedula": CLIENTE["telefono"], "codigo": codigo}); paso("cédula igual al celular se explica", r, r.get("error") == "iguales")
+    r = post(API, {"accion": "cotizar", **CLIENTE, "uso": "taxi_urbano", "placa_tipo": "publico", "codigo": codigo}); paso("cotizar utilitario/público", r, r.get("ok") and r.get("prueba"))
     c = post(API, {"accion": "cotizar", **CLIENTE, "codigo": codigo}); paso("cotizar", c, c.get("ok") and c.get("prueba"))
     if not c.get("ok"):
         return sys.exit(1)
