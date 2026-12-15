@@ -247,6 +247,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .lt .acc{padding:12px 16px;flex-wrap:wrap}.acc>.fila{width:100%;padding-left:48px;flex-wrap:wrap}.acc>.fila:empty{display:none}.acc>.fila>select{flex:1;min-width:0}.grid2,.grid3,.cols.tres,.zonas{grid-template-columns:minmax(0,1fr)}input[type=search]{width:100%}.barras{gap:3px}.mesbar span{display:none}#filtro{width:100%}.nueva-tarea>*{flex:1 1 130px}}
 @media (max-width:430px){.kpis{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#finDentro>.cab h1{font-size:22px}
 </style>
 </head>
 <body>
@@ -396,7 +397,7 @@ function menu(tabs) {
     return `<span class="grupo"><button type="button" class="abre" aria-expanded="false">${g} <i>▾</i></button><div class="sub" hidden>${b.map(boton).join('')}</div></span>`; };
   return [['inicio'], ['agenda'], ['clientes'], ['cotizar', 'Cotizar']].filter(([k]) => puede(k)).map(boton).join('')
     + grupo('Pólizas', [['renovaciones'], ['cartera'], ['endosos'], ['siniestros']])
-    + grupo('Gerencia', [['produccion'], ['ventas'], ['cruzada'], ['financiero'], ['conciliacion'], ['estrategia'], ['correos'], ['automatizaciones']]);
+    + grupo('Gerencia', [['financiero'], ['ventas'], ['cruzada'], ['conciliacion'], ['estrategia'], ['correos'], ['automatizaciones']]);
 }
 // Cada pilar tiene dos vistas del mismo dato: la lista de siempre y su tablero.
 const PILARES = { renovaciones: 'renovaciones', cartera: 'cartera', siniestros: 'siniestros', produccion: 'ventas', endosos: 'endosos' };
@@ -411,11 +412,10 @@ function pintarPilar(v) {
     return;
   }
   const lista = PILARES[k] && misTabs.some(([x]) => x === k);
-  caja.hidden = !lista || !permitida('tareas') || (v !== 'tareas' && v !== 'cancelaciones' && !PILARES[v]);
+  caja.hidden = !lista || !permitida('tareas') || (v !== 'tareas' && (v === 'produccion' || !PILARES[v]));
   if (caja.hidden) return;
-  const enTablero = v === 'tareas', [l1, l2] = k === 'produccion' ? ['Resultados', 'Tablero de ventas'] : ['Lista', 'Tablero'];
-  caja.innerHTML = `<div class="segmento"><button data-pl="lista" aria-pressed="${!enTablero && v !== 'cancelaciones'}">${l1}</button><button data-pl="tablero" aria-pressed="${enTablero}">${l2}</button>${k === 'produccion' ? `<button data-pl="cancel" aria-pressed="${v === 'cancelaciones'}">Cancelaciones</button>` : ''}</div>`;
-  caja.querySelector('[data-pl=cancel]')?.addEventListener('click', () => ir('cancelaciones'));
+  const enTablero = v === 'tareas', [l1, l2] = k === 'produccion' ? ['← Producción', 'Tablero de ventas'] : ['Lista', 'Tablero'];
+  caja.innerHTML = `<div class="segmento"><button data-pl="lista" aria-pressed="${!enTablero}">${l1}</button><button data-pl="tablero" aria-pressed="${enTablero}">${l2}</button></div>`;
   caja.querySelector('[data-pl=lista]').onclick = () => ir(k);
   caja.querySelector('[data-pl=tablero]').onclick = () => { tableroVisto = PILARES[k]; ir('tareas'); };
 }
@@ -500,14 +500,14 @@ function pantallaClave(desdeCrm = false) {
 async function salir() { saliendo = true; await sb.auth.signOut(); saliendo = false; }
 
 function marcarMenu(v) {
-  const activo = { cliente: 'clientes', siniestro: 'siniestros' }[v] ?? (v === 'cotizar' ? vista : null) ?? pilarDe(v) ?? v;
+  const activo = { cliente: 'clientes', siniestro: 'siniestros' }[v] ?? (v === 'cotizar' ? vista : null) ?? (pilarDe(v) === 'produccion' ? 'financiero' : pilarDe(v)) ?? v;
   app.querySelectorAll('nav [data-v]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.v === (/^cotiza/.test(activo ?? '') ? 'cotizar' : activo)));
   app.querySelector('nav [data-v][aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   document.title = `${app.querySelector('nav [data-v][aria-current]')?.textContent ?? 'CRM'} · Vera`;
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
 }
 const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'produccion')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
-const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion, cancelaciones, financiero, conciliacion, cruzada, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, automatizaciones, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
+const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion: (m) => financiero(m, { ...prefFin(), tab: 'produccion' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, automatizaciones, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
 const recordado = {}; // últimos filtros de cada lista: al volver de una ficha se conservan; al entrar por el menú se limpian
 // Ruta: "renovaciones", "cliente/<id>"… Cada navegación estrena su <main>, así una carga vieja nunca pinta encima de la nueva.
 function ir(ruta) {
@@ -1131,9 +1131,26 @@ async function finClasificar(caja, D, f, cambiar) {
     if (ok) { finD = null; cambiar({}); }
   });
 }
+const FIN_DENTRO = { produccion: (c) => produccion(c), cancelaciones: (c) => cancelaciones(c) };
+const finSegmento = (tabs, tab, nAlertas) => {
+  const [a, ...resto] = tabs, todas = [a, ['produccion', 'Producción'], ['cancelaciones', 'Cancelaciones'], ...resto, ...(permitida('tareas') ? [['ventas', 'Tablero de ventas']] : [])].filter(Boolean);
+  return `<div class="cab"><h1>Financiero</h1><div class="segmento">${todas.map(([c, t]) => `<button data-ftab="${c}" aria-pressed="${c === tab}">${t}${c === 'alertas' && nAlertas ? ` · ${nAlertas}` : ''}</button>`).join('')}</div></div>`;
+};
+// Cada pestaña abre su ruta: Producción y Cancelaciones tienen dirección propia; las demás viven en #financiero y se recuerdan.
+const finAbrir = (c, f, cambiar) => {
+  if (c === 'ventas') { tableroVisto = 'ventas'; return ir('tareas'); }
+  if (FIN_DENTRO[c]) return ir(c);
+  if (vista === 'financiero' && cambiar) return cambiar({ tab: c });
+  guardarFin({ ...f, tab: c }); ir('financiero');
+};
 async function financiero(m, pref = prefFin()) {
   if (!finD || Date.now() - finHora > 3e5) {
     const { data, error } = await sb.rpc('financiero_tablero');
+    if ((error || !data?.cxa) && FIN_DENTRO[pref.tab]) { // sin el cálculo financiero, Producción y Cancelaciones siguen funcionando
+      m.innerHTML = finSegmento([['resumen', 'Resumen']], pref.tab) + '<div id="finDentro"></div>';
+      m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => finAbrir(b.dataset.ftab, pref));
+      return FIN_DENTRO[pref.tab](m.querySelector('#finDentro'));
+    }
     if (error || !data?.cxa) { m.innerHTML = '<h1>Financiero</h1><div class="card"><p class="vacio">No se pudo cargar el tablero financiero. Intenta de nuevo.</p></div>'; return; }
     finD = data; finHora = Date.now();
   }
@@ -1144,11 +1161,16 @@ async function financiero(m, pref = prefFin()) {
   // Una pestaña solo existe si tiene cifras reales para el año elegido.
   const hay = { resumen: true, pyg: I.ing != null, ingresos: true, flujo: MESES.some((_, i) => M.flu[M.k(f.anio, i + 1)]?.fuente === 'banco'), rentabilidad: I.actual && D.cxa.length > 0, renovaciones: I.actual && D.ren.length > 0, personas: I.emp != null, valoracion: I.eb12 != null, alertas: nAlertas > 0 };
   const tabs = FIN_TABS.filter(([c]) => hay[c]);
+  if (FIN_DENTRO[f.tab]) {
+    m.innerHTML = finSegmento(tabs, f.tab, nAlertas) + '<div id="finDentro"></div>';
+    m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => finAbrir(b.dataset.ftab, f));
+    return FIN_DENTRO[f.tab](m.querySelector('#finDentro'));
+  }
   if (!hay[f.tab]) f.tab = 'resumen';
   const v = FIN_VISTAS[f.tab](D, f, M, I);
   const cias = [...new Set(D.com.map((x) => x[2]))].sort(), ramos = [...new Set(D.cxa.map((x) => x[2]).concat(D.ren.map((x) => x[2])).filter(Boolean))].sort(), detalle = ['rentabilidad', 'renovaciones'].includes(f.tab);
   const sel = (id, actual, opciones, todos) => `<select id="${id}"><option value="">${todos}</option>${opciones.map(([c, t]) => `<option value="${esc(c)}"${String(c) === String(actual) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  m.innerHTML = `<div class="cab"><h1>Financiero</h1><div class="segmento">${tabs.map(([c, t]) => `<button data-ftab="${c}" aria-pressed="${c === f.tab}">${t}${c === 'alertas' && nAlertas ? ` · ${nAlertas}` : ''}</button>`).join('')}</div></div>
+  m.innerHTML = `${finSegmento(tabs, f.tab, nAlertas)}
     <div class="card filtros"><div class="fila"><label class="muted">Año <select id="fAnio">${anios.map((a) => `<option${a === f.anio ? ' selected' : ''}>${a}</option>`).join('')}</select></label>
       <label class="muted">Hasta <select id="fHasta">${MESES.map((t, i) => `<option value="${i + 1}"${i + 1 === f.hasta ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       ${sel('fCia', f.cia, cias.map((c) => [c, c]), 'Aseguradora: todas')}${detalle ? sel('fRamo', f.ramo, ramos.map((c) => [c, c]), 'Ramo: todos') + `<select id="fAsesor"><option value="">Asesor: todos</option>${opcionesEquipo(f.asesor)}</select>` : ''}
@@ -1156,7 +1178,7 @@ async function financiero(m, pref = prefFin()) {
     <p class="cierre">${M.hasta ? `Cifras de enero a ${MESES[M.hasta - 1].toLowerCase()} de ${f.anio}, comparadas con el mismo periodo de ${f.anio - 1}.` : `Aún no hay meses cerrados en ${f.anio}.`}${f.anio === hoyA ? ` ${MESES[M.hoyM - 1]} va en curso y no entra en los indicadores.` : ''}${f.cia ? ' La aseguradora elegida filtra primas, comisiones, rentabilidad y renovaciones; los ingresos facturados y los gastos son de toda la agencia.' : ''}</p>
     ${v.html}`;
   const cambiar = (c) => { const n = { ...f, ...c }; guardarFin(n); financiero(m, n); };
-  m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => cambiar({ tab: b.dataset.ftab }));
+  m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => finAbrir(b.dataset.ftab, f, cambiar));
   for (const [id, campo, num] of [['#fAnio', 'anio', 1], ['#fHasta', 'hasta', 1], ['#fCia', 'cia'], ['#fRamo', 'ramo'], ['#fAsesor', 'asesor'], ['#fTipo', 'tipo']]) { const s = m.querySelector(id); if (s) s.onchange = () => cambiar({ [campo]: num ? Number(s.value) : s.value }); }
   await v.despues?.(m, cambiar);
   enlazar(m);
