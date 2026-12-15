@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import assert from 'node:assert';
 const src = fs.readFileSync(process.argv[2], 'utf8');
 const toma = (ini, fin) => { const a = src.indexOf(ini), b = src.indexOf(fin, a + 1); assert(a > 0 && b > a, ini); return src.slice(a, b); };
-const codigo = ['const esc = ', 'const cop = ', 'const hoy = ', 'const fecha = ', 'const nombreDe = ', 'const fechaLarga = ', 'const MESES = ', 'const ESTADO_REN = ', 'const TONO = ', 'const selEstado = ', 'const nombreMes = '].map((k) => toma('\n' + k, '\n')).join('\n')
+const codigo = ['const esc = ', 'const cop = ', 'const hoy = ', 'const fecha = ', 'const nombreDe = ', 'const fechaLarga = ', 'const MESES = ', 'const ESTADO_REN = ', 'const TONO = ', 'const selEstado = ', 'const nombreMes = ', 'const anillo = '].map((k) => toma('\n' + k, '\n')).join('\n')
   + toma('\nasync function todas(', '\n}\n') + '\n}\n' + toma('\nasync function renovaciones(', '\n}\n') + '\n}\n' + toma('\nconst ESTADOS_CONC', '\n}\n') + '\n}\n' + toma('\nasync function cruzada(', '\n}\n') + '\n}\n';
 const datos = {
   conciliacion_comision: [{ id: '1', persona_id: 'p1', cliente: 'Ana <b>', aseguradora: 'SURA', ramo: 'Autos', numero: '1', vigencia_desde: '2026-01-01', vigencia_hasta: '2027-01-01', prima: 1000, prima_pagada: 0, tasa_esperada: 0.125, comision_esperada: 125, esperada_hoy: 125, comision_pagada: 0, diferencia: 125, estado: 'Revisar', en_informes: false, colectiva: false },
