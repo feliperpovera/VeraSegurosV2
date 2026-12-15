@@ -1,26 +1,30 @@
-// Cobro automático de cartera por etapas (tabla cobro_etapa: periodo + estilo + plantilla). Cada correo va personalizado
-// con el nombre, el seguro, el número de póliza, el valor y la fecha límite.
+// Avisos automáticos por etapas (tabla cobro_etapa: tipo + periodo + estilo + plantilla). Tipos: cartera (días desde la fecha límite de pago),
+// renovacion y soat (días desde el vencimiento de la póliza) y cumpleanos (días desde el cumpleaños). Cada correo va personalizado.
 // POST { accion: "vista" | "prueba", etapa }  → gerente con sesión del CRM. La prueba usa datos ficticios y llega SOLO al correo de quien la pide.
-// POST {} con cabecera x-tarea (cron diario) → envía la cola del día (vista cobro_cola) de las etapas ENCENDIDAS y lo anota en cobro_aviso.
+// POST {} con cabecera x-tarea (cron diario) → envía la cola del día (vista aviso_cola, sin las renovaciones retenidas por alza) de las etapas ENCENDIDAS y lo anota en cobro_aviso.
 // Secretos: RESEND_API_KEY.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
+const PRUEBAS = "pruebas@veraseguros.com"; // identidad de prueba: se anota en la bitácora pero nunca se le envía
 const TOPE_DIA = 150; // ponytail: tope fijo de correos por corrida; subirlo si la cartera crece
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const titulo = (s: string) => s.toLowerCase().replace(/(^|\s)\p{L}/gu, (m) => m.toUpperCase());
 const pesos = (n: number) => "$" + Math.round(n).toLocaleString("es-CO");
 const fechaLarga = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-type Fila = { nombre: string; email: string; aseguradora: string; ramo: string; numero: string; saldo: number; pago_limite: string; dias: number; asesor?: string };
+type Fila = { tipo?: string; nombre: string; email: string; aseguradora?: string; ramo?: string; numero?: string; saldo?: number; pago_limite?: string; dias: number; asesor?: string; vence?: string; prima?: number; placa?: string };
 export function variables(f: Fila) {
   const completo = titulo(String(f.nombre ?? "").trim()), primero = completo.split(" ")[0];
   const empresa = /\b(s\.?\s?a\.?\s?s|s\.\s?a|ltda|s\.?\s?en\s?c|e\.\s?u|cia|corp|inc)\.?$/i.test(completo);
   const plazo = f.dias < 0 ? `faltan ${-f.dias} día${f.dias === -1 ? "" : "s"}` : f.dias === 0 ? "vence hoy" : `venció hace ${f.dias} día${f.dias === 1 ? "" : "s"}`;
+  const cartera = (f.tipo ?? "cartera") === "cartera";
   const v: Record<string, string> = { nombre: empresa ? completo : /\d/.test(primero) ? "cliente" : primero || "cliente", nombre_completo: completo,
-    poliza: f.numero, ramo: f.ramo, aseguradora: f.aseguradora, saldo: pesos(f.saldo), fecha_limite: fechaLarga(f.pago_limite), dias: String(Math.abs(f.dias)), plazo,
-    asesor: f.asesor || "Equipo de cartera" };
-  v.mensaje = `Seguro: ${f.ramo} ${f.aseguradora}\nPóliza: ${f.numero}\nValor a pagar: ${v.saldo}\nFecha límite: ${v.fecha_limite} (${plazo})\nPaga en línea: https://veraseguros.com/paga-tu-seguro/`;
+    poliza: f.numero ?? "", ramo: f.ramo ?? "", aseguradora: f.aseguradora ?? "", saldo: f.saldo == null ? "" : pesos(f.saldo), fecha_limite: f.pago_limite ? fechaLarga(f.pago_limite) : "",
+    dias: String(Math.abs(f.dias)), plazo, vence: f.vence ? fechaLarga(f.vence) : "", prima: f.prima ? pesos(f.prima) : "", placa: f.placa ?? "",
+    asesor: f.asesor || (cartera ? "Equipo de cartera" : "Equipo Vera") };
+  v.mensaje = cartera ? `Seguro: ${v.ramo} ${v.aseguradora}\nPóliza: ${v.poliza}\nValor a pagar: ${v.saldo}\nFecha límite: ${v.fecha_limite} (${plazo})\nPaga en línea: https://veraseguros.com/paga-tu-seguro/`
+    : f.vence ? `Seguro: ${v.ramo} ${v.aseguradora}\nPóliza: ${v.poliza}${v.placa ? `\nPlaca: ${v.placa}` : ""}\nVence: ${v.vence} (${plazo})` : "";
   return v;
 }
 const llenar = (t: string, v: Record<string, string>) => t.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => v[k] ?? "");
@@ -56,14 +60,14 @@ Deno.serve(async (req) => {
   if (tarea) {
     const k = (await db.from("config_interna").select("v").eq("k", "tareas_token").single()).data?.v;
     if (!k || tarea !== k) return res({ error: "no" }, 403);
-    const { data: cola } = await db.from("cobro_cola").select("*").eq("activa", true).limit(TOPE_DIA);
+    const { data: cola } = await db.from("aviso_cola").select("*").eq("activa", true).eq("retenido", false).limit(TOPE_DIA);
     let enviados = 0, fallas = 0;
     for (const f of cola ?? []) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(f.email ?? "")) continue;
       const m = await armar(f, f as Fila);
       if (!m) continue;
-      const error = await correo(f.email, m.asunto, m.html);
-      await db.from("cobro_aviso").insert({ poliza_id: f.poliza_id, etapa: f.etapa, canal: "correo", resultado: error || "enviado" });
+      const error = f.email.toLowerCase() === PRUEBAS ? "" : await correo(f.email, m.asunto, m.html);
+      await db.from("cobro_aviso").insert({ poliza_id: f.poliza_id, persona_id: f.persona_id, etapa: f.etapa, canal: "correo", resultado: error || "enviado" });
       error ? fallas++ : enviados++;
     }
     await db.from("proceso_corrida").insert({ proceso: "cobro_automatico", fin: new Date().toISOString(), ok: fallas === 0, filas: enviados, error: fallas ? `${fallas} correos fallaron` : null });
@@ -78,8 +82,10 @@ Deno.serve(async (req) => {
   const etapa = (await db.from("cobro_etapa").select("*").eq("clave", String(b.etapa ?? "")).maybeSingle()).data;
   if (!etapa || !["vista", "prueba"].includes(b.accion)) return res({ error: "Etapa o acción no válida" }, 400);
   const dias = Math.min(Math.max(Math.round((etapa.dias_desde + Math.min(etapa.dias_hasta, etapa.dias_desde + 14)) / 2), -30), 60);
-  const limite = new Date(Date.now() - 5 * 3600e3 - dias * 864e5).toISOString().slice(0, 10);
-  const m = await armar(etapa, { nombre: "María Prueba Ejemplo", email: emp.email, aseguradora: "SURA", ramo: "Autos", numero: "900000000001", saldo: 1250000, pago_limite: limite, dias, asesor: emp.nombre });
+  const fecha = new Date(Date.now() - 5 * 3600e3 - dias * 864e5).toISOString().slice(0, 10), t = etapa.tipo;
+  const m = await armar(etapa, { tipo: t, nombre: "María Prueba Ejemplo", email: emp.email, dias, asesor: emp.nombre,
+    ...(t === "cumpleanos" ? {} : { aseguradora: "SURA", ramo: t === "soat" ? "SOAT" : "Autos", numero: "900000000001", placa: "ABC123" }),
+    ...(t === "cartera" ? { saldo: 1250000, pago_limite: fecha } : t === "cumpleanos" ? {} : { vence: fecha, prima: 1850000 }) });
   if (!m) return res({ error: `No hay plantilla de correo activa llamada "${etapa.plantilla}".` }, 400);
   if (b.accion === "vista") return res({ ok: true, ...m });
   const error = await correo(emp.email, `[PRUEBA · ${etapa.nombre}] ${m.asunto}`, m.html);
