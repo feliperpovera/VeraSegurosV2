@@ -278,6 +278,8 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   if ((!placa && !(fasecolda && modelo)) || doc.length < 5 || !ciudad || !nac || !nombre || (!apellido && !b.empresa) || tel.length < 10 || !b.acepta)
     return { status: 400, body: { ok: false, error: "datos" } };
 
+  if (doc === tel) return { status: 200, body: { ok: false, error: "iguales" } }; // Agentemotor rechaza cédula = celular
+
   const pct = emp ? 0 : Number(b.menor?.pct) || 0;
   if (pct && (!PCTS.includes(pct) || b.menor.acepta !== true || ceroKm || !placa || !fasecolda || !modelo)) return { status: 400, body: { ok: false, error: "datos" } };
 
@@ -335,7 +337,7 @@ async function cotizar(b: any, ip: string, emp: string | null) {
 
   const guia0 = factura && b.marca ? Number((await versiones(b.marca, modelo, b.ref, true).catch(() => [])).find((x: any) => String(x.fasecolda) === fasecolda)?.valor) || 0 : 0; // solo para comparar
   const quien = emp ? (await db.from("empleado").select("nombre").eq("email", emp).maybeSingle()).data?.nombre ?? emp : null;
-  const datos = { placa, fasecolda, modelo, ceroKm, doc, ciudad, nac, genero, nombre, apellido, email, tel, ...(uso ? { uso } : {}), ...(placaPub ? { placa_tipo: "publico" } : {}), utm: emp ? { source: "crm", medium: "asesor" } : b.utm ?? null,
+  const datos = { placa, fasecolda, modelo, ceroKm, doc, ciudad, nac, genero, nombre, apellido, email, tel, ...(uso || previo?.datos?.uso ? { uso: uso || previo.datos.uso } : {}), ...(placaPub || previo?.datos?.placa_tipo ? { placa_tipo: "publico" } : {}), // al retomar por correo se conserva el uso utm: emp ? { source: "crm", medium: "asesor" } : b.utm ?? null,
     ...(empresa ? { empresa } : {}), ...(factura ? { factura, guia0 } : {}), ...(ren ? { renovacion: ren } : {}), ...(excluir.length ? { excluir } : {}),
     ...(valor ? { guia, valor, pct, consentimiento: { fecha: new Date().toISOString(), version: "2026-11-24" } } : {}), ...(emp ? { empleado: emp, empleado_nombre: quien } : {}) };
   const t = crypto.randomUUID().replace(/-/g, "");
@@ -383,11 +385,13 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     if (hoyN && hoyN % AVISO_COTIZACIONES === 0) await correo(EQUIPO, `Aviso: ${hoyN} cotizaciones de autos en las últimas 24 horas`, `<p style="font-family:Arial,sans-serif;font-size:15px">Van <b>${hoyN}</b> cotizaciones pagadas en 24 horas (aprox. ${peso(hoyN * 4790)} en Agentemotor). No hay límite: si es una campaña, todo normal; si no, revisa que no sea abuso.</p>`).catch(() => false);
   }
   const msg = String(r.body?.message ?? "");
+  const sinVehiculo = r.status === 400 && !fasecolda && /placa no encontrada|fasecolda|consultando el veh/i.test(msg);
   // Un solo correo al equipo por cotización: si Agentemotor la rechaza, ya; si no, cuando llegan las ofertas finales (tareas, 12 min).
-  if (!ok && !ren) await correo(EQUIPO, `${marcaCrm(datos)}${marcaMenor(datos)}Cotización autos RECHAZADA: ${nombre} ${apellido} · ${placa || "0 km"} · ${msg.slice(0, 70)}`,
+  // Placa que Agentemotor no conoce: el cliente todavía puede elegir marca y versión; si no lo hace en 15 min, avisa tareas().
+  if (!ok && !ren && !sinVehiculo) await correo(EQUIPO, `${marcaCrm(datos)}${marcaMenor(datos)}Cotización autos RECHAZADA: ${nombre} ${apellido} · ${placa || "0 km"} · ${msg.slice(0, 70)}`,
     htmlInterno({ id: c.id, token: t, datos, estado: "rechazada", opp_id: null, creado: new Date().toISOString(), pdf_url: null }, [], [])).catch(() => false);
   if (r.status === 403 && /saldo/i.test(msg)) await avisoSinSaldo(msg).catch((e) => console.error(`sin saldo ${e}`));
-  if (!ok) return { status: 200, body: { ok: false, id: c.id, t, error: /p[uú]blico/i.test(msg) ? "publico" : /placa no encontrada/i.test(msg) || (r.status === 400 && !fasecolda) ? "placa" : "servicio" } };
+  if (!ok) return { status: 200, body: { ok: false, id: c.id, t, error: /p[uú]blico/i.test(msg) ? "publico" : sinVehiculo ? "placa" : /no pueden ser iguales/i.test(msg) ? "iguales" : "servicio" } };
   return { status: 200, body: { ok: true, id: c.id, t, canal: canal(c.id) } };
 }
 async function qualitasDirecto(id: string, d: any, b: any) {
@@ -684,6 +688,14 @@ async function tareas() {
     const d = c.datos ?? {};
     if (await correo(EQUIPO, `LLAMAR: no le llegó el WhatsApp a ${d.nombre} ${d.apellido ?? ""} · ${d.placa || "0 km"} · ${d.tel}`, htmlBloqueado(c, await ofertasUnicas(c.id)))) await db.from("auto_cotizacion").update({ wa_fallo_aviso: new Date().toISOString() }).eq("id", c.id);
   }
+  // Placa que Agentemotor no conoce y el cliente no terminó de elegir marca y versión en 15 min: aviso al equipo para ayudarle.
+  const { data: aMedias } = await db.from("auto_cotizacion").select("id,token,datos,creado").eq("estado", "rechazada").is("correo_interno", null).is("datos->renovacion", null).ilike("respuesta->>message", "%placa no encontrada%").lte("creado", hace(15)).gte("creado", hace(180)).limit(10);
+  for (const c of aMedias ?? []) {
+    const d = c.datos ?? {};
+    const { count: otra } = await db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("datos->>placa", d.placa ?? "").gt("creado", c.creado).in("estado", ["aceptada", "completada"]);
+    if (otra || await correo(EQUIPO, `${marcaCrm(d)}No terminó de cotizar, ayudarle: ${d.nombre} ${d.apellido} · ${d.placa} · ${d.tel}`,
+      htmlInterno({ ...c, estado: "falta elegir marca, año y versión (Agentemotor no conoce la placa)", opp_id: null, pdf_url: null }, [], []))) await db.from("auto_cotizacion").update({ correo_interno: new Date().toISOString() }).eq("id", c.id);
+  }
   // Pasos de CRM → Correos: el gerente puede apagar cada uno.
   const { data: pasos } = await db.from("correo_paso").select("id,activo").in("id", ["autos_propuesta", "autos_24h"]);
   const apagado = (id: string) => (pasos ?? []).some((x: any) => x.id === id && x.activo === false);
@@ -701,7 +713,7 @@ async function tareas() {
     const fallas = [...(o ?? []).filter((x) => x.evento === "error" && !cotizaron.has(norm(x.data.aseguradora))).map((x) => x.data),
       ...(o ?? []).filter((x) => x.evento === "oferta" && malaTaxi(taxi, x.data)).map((x) => ({ aseguradora: x.data.aseguradora, estado: `cotizó «${x.data.plan}» ${peso(x.data.precio)}, no es plan de taxi: no se le mostró al cliente` }))];
     const d = c.datos ?? {};
-    if (await correo(EQUIPO, `${marcaCrm(d)}${marcaMenor(d)}Cotización autos: ${d.nombre} ${d.apellido} · ${d.placa || "0 km"} · ${ofertas.length ? "desde " + peso(ofertas[0].precio) : taxi ? "TAXI sin oferta, buscarle plan" : c.estado}`, htmlInterno(c, ofertas, fallas), ofertas.length ? c.pdf_b64 : null)) {
+    if (await correo(EQUIPO, `${marcaCrm(d)}${marcaMenor(d)}Cotización autos: ${d.nombre} ${d.apellido} · ${d.placa || "0 km"} · ${ofertas.length ? "desde " + peso(ofertas[0].precio) : taxi ? "TAXI sin oferta, buscarle plan" : c.datos?.uso || c.datos?.placa_tipo ? "UTILITARIO/PÚBLICO sin oferta, buscarle plan" : c.estado}`, htmlInterno(c, ofertas, fallas), ofertas.length ? c.pdf_b64 : null)) {
       await db.from("auto_cotizacion").update({ correo_interno: new Date().toISOString() }).eq("id", c.id); internos++;
     }
   }
@@ -982,7 +994,7 @@ Deno.serve(async (req) => {
           else fallas.set(String(x.data.aseguradora).toLowerCase(), { aseguradora: x.data.aseguradora, motivo: x.data.estado, tecnico: !!x.data.tecnico });
         }
         const ofertas = [...unicas.values()], cotizaron = new Set(ofertas.map((x) => String(x.aseguradora).toLowerCase()));
-        return res({ ok: true, taxi, estado: c.estado, pdf: c.pdf_url, opp: c.opp_id, previo: { nombre: c.datos?.nombre, apellido: c.datos?.apellido, doc: c.datos?.doc, nac: c.datos?.nac, genero: c.datos?.genero, email: c.datos?.email, tel: c.datos?.tel, ciudad: c.datos?.ciudad }, cliente: `${c.datos?.nombre ?? ""} ${c.datos?.apellido ?? ""}`.trim(), placa: c.datos?.placa ?? "", vehiculo, menor: c.datos?.valor ? { menor: true, guia: c.datos.guia, valor: c.datos.valor, pct: c.datos.pct } : null, factura: c.datos?.factura ? { valor: c.datos.factura, guia: c.datos.guia0 || 0 } : null, empresa: c.datos?.empresa?.razon ?? "",
+        return res({ ok: true, taxi, trabajo: !!(c.datos?.uso || c.datos?.placa_tipo), estado: c.estado, pdf: c.pdf_url, opp: c.opp_id, previo: { nombre: c.datos?.nombre, apellido: c.datos?.apellido, doc: c.datos?.doc, nac: c.datos?.nac, genero: c.datos?.genero, email: c.datos?.email, tel: c.datos?.tel, ciudad: c.datos?.ciudad }, cliente: `${c.datos?.nombre ?? ""} ${c.datos?.apellido ?? ""}`.trim(), placa: c.datos?.placa ?? "", vehiculo, menor: c.datos?.valor ? { menor: true, guia: c.datos.guia, valor: c.datos.valor, pct: c.datos.pct } : null, factura: c.datos?.factura ? { valor: c.datos.factura, guia: c.datos.guia0 || 0 } : null, empresa: c.datos?.empresa?.razon ?? "",
           renovacion: c.datos?.renovacion ? { ...c.datos.renovacion, pdf: !!c.datos.renovacion.pdf, excluir: c.datos.excluir ?? [], enviada: c.datos.renovacion_enviada ?? null } : null, reintento: false, segundos: Math.round((Date.now() - Date.parse(c.creado)) / 1000), ofertas,
           sin_oferta: [...fallas.entries()].filter(([k]) => !cotizaron.has(k)).map(([, v]) => v) });
       }
