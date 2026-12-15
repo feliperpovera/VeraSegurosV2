@@ -104,6 +104,8 @@ const PLANES: Record<string, string> = {
   "sura|sura - clasico": "Esencial", "sura|sura - global": "Premium",
   "mapfre|super trebol": "Premium", "mapfre|para la mujer": "Premium",
   "colpatria|au plus nuevo": "Premium", "sbs|full": "Premium",
+  // Mundial cobra hasta 20% y 40% de deducible en pérdida total: nunca Premium (Felipe, 2026-12-15).
+  "mundial|rodando contigo 1": "Esencial", "mundial|rodando contigo 2": "Esencial", "mundial|rodando contigo 3": "Esencial",
 };
 const norm = (v: unknown) => String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
 // Solo lo que la página necesita mostrar de cada oferta.

@@ -249,7 +249,7 @@ const header = (activo, alt) => `<header class="v-nav">
       <a href="/">Inicio</a>
       <a href="/Seguros.dc.html"${activo === 'seguros' ? ' aria-current="page"' : ''}>Seguros</a>
       <a href="/seguros/salud/"${activo === 'salud' ? ' aria-current="page"' : ''}>Salud</a>
-      <a href="/seguros/auto/"${activo === 'auto' ? ' aria-current="page"' : ''}>Autos y motos</a>
+      <div class="v-sub"><a href="/seguros/auto/"${activo === 'auto' ? ' aria-current="page"' : ''}>Autos y motos</a><div class="v-sub-m"><a href="/seguros/auto/">Autos y motos particulares</a><a href="/seguros/utilitarios-y-servicio-publico/">Camiones y vehículos utilitarios</a></div></div>
       <a href="/Companias.dc.html">Compañías</a>
       <a href="/Nosotros.dc.html">Nosotros</a>
       <a href="/mercados/"${activo === 'mercados' ? ' aria-current="page"' : ''}>Noticias</a>
@@ -259,7 +259,7 @@ const header = (activo, alt) => `<header class="v-nav">
     <button class="v-nav-menu" type="button" aria-expanded="false" aria-controls="m-menu" aria-label="Abrir menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
   </div>
   <nav class="v-nav-panel" id="m-menu" aria-label="Menú">
-    <a href="/">Inicio</a><a href="/Seguros.dc.html">Seguros</a><a href="/seguros/salud/">Seguros de salud</a><a href="/seguros/auto/">Seguro de carro y moto</a><a href="/Companias.dc.html">Compañías</a><a href="/Nosotros.dc.html">Nosotros</a><a href="/mercados/">Noticias y dólar hoy</a><a href="${alt || '/en/'}" hreflang="en" lang="en">English</a>
+    <a href="/">Inicio</a><a href="/Seguros.dc.html">Seguros</a><a href="/seguros/salud/">Seguros de salud</a><a href="/seguros/auto/">Autos y motos particulares</a><a href="/seguros/utilitarios-y-servicio-publico/">Camiones y vehículos utilitarios</a><a href="/Companias.dc.html">Compañías</a><a href="/Nosotros.dc.html">Nosotros</a><a href="/mercados/">Noticias y dólar hoy</a><a href="${alt || '/en/'}" hreflang="en" lang="en">English</a>
     <a class="v-btn btn-wa btn-wa-menu-movil" id="btn-wa-menu-movil" href="${WA('Hola Vera Seguros, quiero cotizar un seguro.')}" target="_blank" rel="noopener">${ICON_WA} Cotizar por WhatsApp</a>
   </nav>
 </header>`;
@@ -523,7 +523,7 @@ const AUTOS_ACTIVO = true;
 const SOAT_PORTAL = 'https://veraasesores.co.agentemotor.com';
 // Carga el formulario de SOAT de Agentemotor en un iframe. return_url vuelve a esta página con ?soat=1#soat (confirmación de pago).
 const SOAT_CARGA = `function veraSoat(f){var P=${JSON.stringify(SOAT_PORTAL)},q=new URLSearchParams(location.search),r=new URL(location.href);r.searchParams.set('soat','1');r.hash='soat';q.delete('soat');q.set('return_url',r.toString());f.src=P+'/portalclientes/formulario/soat/embed/?'+q.toString();f.style.height=(innerWidth<600?1500:1000)+'px';addEventListener('message',function(e){if(e.origin!==new URL(P).origin)return;var d=e.data;if(typeof d==='string')try{d=JSON.parse(d)}catch(x){return}d=d||{};var h=+(d.height||(d.data&&d.data.height)||d.alto);if(/RESIZE/i.test(d.type||'')&&h)f.style.height=Math.min(Math.max(h,500),6000)+'px';});}`;
-const TABS_VEH_JS = SOAT_PORTAL ? `<script>${SOAT_CARGA}(function(){var t={seguro:document.getElementById('tab-seguro'),soat:document.getElementById('tab-soat')};if(!t.soat)return;function abrir(k){for(var n in t){t[n].setAttribute('aria-selected',n===k);document.getElementById('panel-'+n).hidden=n!==k;}var f=document.getElementById('soatFrame');if(k==='soat'&&!f.src)veraSoat(f);}t.seguro.onclick=function(){abrir('seguro')};t.soat.onclick=function(){abrir('soat')};if(/[?&]soat=1/.test(location.search)||location.hash==='#soat'){abrir('soat');document.getElementById('cotizador').scrollIntoView();}var q=new URLSearchParams(location.search),cf=document.getElementById('cotizadorFrame'),n=0;if(cf){['ver','p','c'].forEach(function(k){var v=q.get(k);if(v&&/^[\\w-]+\\.\\w+$/.test(v)){cf.src+='&'+k+'='+encodeURIComponent(v);n++;}});if(/^\\w{1,20}$/.test(q.get('exp')||''))cf.src+='&exp='+q.get('exp');if(/^(1|todas)$/.test(q.get('pdf')||''))cf.src+='&pdf='+q.get('pdf');if(/^\\w{1,20}$/.test(q.get('det')||''))cf.src+='&det='+q.get('det');}if(cf&&/^(taxi|carga|trabajo|pasajeros)$/.test(q.get('veh')||''))cf.src+='&veh='+q.get('veh');var z=new URLSearchParams(location.search);['ver','p','c','exp','pdf','det','soat','veh'].forEach(function(k){z.delete(k)});if(String(z))[].forEach.call(document.querySelectorAll('.veh-tabs a,.lado a'),function(a){var u=new URL(a.href);z.forEach(function(v,k){u.searchParams.set(k,v)});a.href=u});if(n){cf.loading='eager';document.getElementById('cotizador').scrollIntoView();}})();</script>` : '';
+const TABS_VEH_JS = SOAT_PORTAL ? `<script>${SOAT_CARGA}(function(){var t={seguro:document.getElementById('tab-seguro'),soat:document.getElementById('tab-soat')};function abrir(k){for(var n in t){t[n].setAttribute('aria-selected',n===k);document.getElementById('panel-'+n).hidden=n!==k;}var f=document.getElementById('soatFrame');if(k==='soat'&&!f.src)veraSoat(f);}if(t.soat){t.seguro.onclick=function(){abrir('seguro')};t.soat.onclick=function(){abrir('soat')};if(/[?&]soat=1/.test(location.search)||location.hash==='#soat'){abrir('soat');document.getElementById('cotizador').scrollIntoView();}}var q=new URLSearchParams(location.search),cf=document.getElementById('cotizadorFrame'),n=0;if(cf){['ver','p','c'].forEach(function(k){var v=q.get(k);if(v&&/^[\\w-]+\\.\\w+$/.test(v)){cf.src+='&'+k+'='+encodeURIComponent(v);n++;}});if(/^\\w{1,20}$/.test(q.get('exp')||''))cf.src+='&exp='+q.get('exp');if(/^(1|todas)$/.test(q.get('pdf')||''))cf.src+='&pdf='+q.get('pdf');if(/^\\w{1,20}$/.test(q.get('det')||''))cf.src+='&det='+q.get('det');}if(cf&&/^(taxi|carga|trabajo|pasajeros)$/.test(q.get('veh')||''))cf.src+='&veh='+q.get('veh');var z=new URLSearchParams(location.search);['ver','p','c','exp','pdf','det','soat','veh'].forEach(function(k){z.delete(k)});if(String(z))[].forEach.call(document.querySelectorAll('.veh-otro a,.lado a'),function(a){var u=new URL(a.href);z.forEach(function(v,k){u.searchParams.set(k,v)});a.href=u});if(n){cf.loading='eager';document.getElementById('cotizador').scrollIntoView();}})();</script>` : '';
 // El botón flotante de WhatsApp se oculta mientras el cotizador ocupa la franja inferior de la pantalla (tapaba "Ver precios" y "Quiero esta").
 const WA_OCULTO_JS = `<style>#btn-wa-flotante.wa-oculto{opacity:0;visibility:hidden;pointer-events:none}</style><script>(function(){var b=document.getElementById('btn-wa-flotante'),v=new Set();if(!b||!window.IntersectionObserver)return;var o=new IntersectionObserver(function(es){es.forEach(function(e){v[e.isIntersecting?'add':'delete'](e.target)});b.classList.toggle('wa-oculto',v.size>0)},{rootMargin:'-88% 0px 0px 0px'});['panel-seguro','panel-soat'].forEach(function(i){var p=document.getElementById(i);if(p)o.observe(p)})})();</script>`;
 const VERSION_AUTOS = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'cotizador-de-autos/index.html'))).digest('hex').slice(0, 8);
@@ -547,7 +547,7 @@ const AUTO_CSS = `<style>
 .cot h1{font-size:clamp(28px,4.2vw,46px);font-weight:600;line-height:1.06;letter-spacing:-.026em;margin:0 0 10px}
 .cot-l{font-size:clamp(17px,1.6vw,20px);line-height:1.4;color:var(--on-dark-2);margin:0 0 24px}
 .cot-q{background:#fff;color:var(--ink);border-radius:24px;padding:16px 18px 12px;box-shadow:0 30px 60px -30px rgba(0,0,0,.55)}
-.veh-tabs{display:flex;gap:4px;margin:0 0 14px;background:#e8e8ed;border-radius:980px;padding:4px}.veh-tabs button{flex:1;min-height:44px;border:0;border-radius:980px;background:transparent;font:600 16px/1.2 var(--font);color:var(--ink-2);cursor:pointer;transition:background .2s ease,color .2s ease}.veh-tabs a{flex:1;min-height:44px;border-radius:980px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:var(--ink-2);transition:background .2s ease}.veh-tabs a:hover{background:rgba(255,255,255,.6)}.veh-tabs a,.veh-tabs button{min-height:52px;padding:4px 6px;text-align:center}.veh-tabs b,.veh-tabs small{display:block;font:600 15px/1.2 var(--font)}.veh-tabs small{font-weight:400;font-size:12px}.lado{list-style:none;margin:12px 0 0;padding:0}.lado a{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:56px;padding:8px 0;border-top:1px solid var(--hairline);color:var(--ink);text-decoration:none;font-weight:600}.lado small{display:block;font-weight:400;color:var(--ink-3);font-size:13.5px}.lado span:last-child{color:var(--link)}.veh-tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.veh-tabs{display:flex;gap:4px;margin:0 0 14px;background:#e8e8ed;border-radius:980px;padding:4px}.veh-tabs button{flex:1;min-height:44px;border:0;border-radius:980px;background:transparent;font:600 16px/1.2 var(--font);color:var(--ink-2);cursor:pointer;transition:background .2s ease,color .2s ease}.veh-otro{text-align:center;font-size:14.5px;color:var(--ink-2);margin:4px 0 8px}.veh-otro a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--link)}.cot.abierto .veh-otro{display:none}.lado{list-style:none;margin:12px 0 0;padding:0}.lado a{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:56px;padding:8px 0;border-top:1px solid var(--hairline);color:var(--ink);text-decoration:none;font-weight:600}.lado small{display:block;font-weight:400;color:var(--ink-3);font-size:13.5px}.lado span:last-child{color:var(--link)}.veh-tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
 .cot-q iframe{scroll-margin-top:76px;width:100%;border:0;display:block;background:transparent}#cotizadorFrame{height:370px}
 .cot-a{display:flex;justify-content:center;margin:0}.cot-a a{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:600;color:var(--link);text-decoration:none}.cot-a svg{width:18px;height:18px;fill:#1fa855}
 .cot-c{background:#fff;color:var(--ink);border-radius:24px;padding:20px 22px 16px}.cot-c h2{font-size:24px;margin:0 0 2px}.cmp-s{font-size:16px;color:var(--ink-2);margin:0 0 10px}
@@ -561,17 +561,13 @@ const AUTO_CSS = `<style>
 @media (max-width:600px){.niv3{gap:8px!important}.niv3 .card{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;padding:12px 16px}.niv3 .card h3,.niv3 .card p{margin:0;grid-column:1}.niv3 .card b{grid-column:2;grid-row:1;font-size:20px}.niv3 .card small{grid-column:2;grid-row:2;text-align:right}.cot .wrap{padding:18px 14px 22px}.cot-t{padding:0 4px}.cot-q{padding:12px 12px 8px;border-radius:20px}.cot-c{padding:16px}.cot.abierto .wrap{padding-left:8px;padding-right:8px}}
 </style>`;
 const AUTO_VISTA_JS = `<script>(function(){var s=document.getElementById('cotizador');function abre(){s.classList.add('abierto')}if(/[?&]ver=/.test(location.search))abre();addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.veraCotizador==='vista'&&e.data.vista==='res')abre()})})();</script>`;
-// Tres opciones en las dos páginas de vehículos: particulares, utilitarios y servicio público, SOAT. La otra página es un enlace que conserva la pauta (gclid, utm).
+// Dos páginas, un cotizador cada una: particulares (con SOAT) y camiones y utilitarios. El enlace a la otra conserva la pauta (gclid, utm).
 const RUTA_TRABAJO = '/seguros/utilitarios-y-servicio-publico/';
-const tabsVeh = (trabajo) => {
-  const part = '<b>Particulares</b><small>Autos y motos</small>', trab = '<b>Utilitarios</b><small>y servicio público</small>';
-  const boton = (t) => `<button type="button" role="tab" id="tab-seguro" aria-selected="true" aria-controls="panel-seguro">${t}</button>`;
-  return `<div class="veh-tabs" role="tablist" aria-label="Qué quieres cotizar">
-          ${trabajo ? `<a role="tab" aria-selected="false" href="/seguros/auto/">${part}</a>` : boton(part)}
-          ${trabajo ? boton(trab) : `<a role="tab" aria-selected="false" href="${RUTA_TRABAJO}">${trab}</a>`}
-          <button type="button" role="tab" id="tab-soat" aria-selected="false" aria-controls="panel-soat"><b>SOAT</b></button>
+const tabsVeh = (trabajo) => trabajo ? '' : `<div class="veh-tabs" role="tablist" aria-label="Qué quieres cotizar">
+          <button type="button" role="tab" id="tab-seguro" aria-selected="true" aria-controls="panel-seguro">Todo riesgo</button>
+          <button type="button" role="tab" id="tab-soat" aria-selected="false" aria-controls="panel-soat">SOAT</button>
         </div>`;
-};
+const otroVeh = (trabajo) => trabajo ? '<p class="veh-otro">¿Carro o moto particular? <a href="/seguros/auto/">Cotízalo aquí</a></p>' : `<p class="veh-otro">¿Camión, taxi o utilitario? <a href="${RUTA_TRABAJO}">Cotízalo aquí</a></p>`;
 const autoCotizador = (wa, nombre, trabajo = null) => `${AUTO_CSS}
   <section class="cot" id="cotizador" aria-labelledby="h-cotizador"><div class="wrap">
     <div class="cot-g">
@@ -581,12 +577,13 @@ const autoCotizador = (wa, nombre, trabajo = null) => `${AUTO_CSS}
       </div>
       <div class="cot-q">
         ${tabsVeh(trabajo)}
-        <div id="panel-seguro" role="tabpanel" aria-labelledby="tab-seguro">
+        <div id="panel-seguro" ${trabajo ? '' : 'role="tabpanel" aria-labelledby="tab-seguro"'}>
           <iframe id="cotizadorFrame" src="/cotizador-de-autos/?v=${VERSION_AUTOS}${trabajo ? '&tipo=trabajo' : ''}" title="${trabajo ? 'Cotizador de seguro todo riesgo para taxi, camión y vehículo de trabajo' : 'Comparador de seguro todo riesgo para carro y moto'}"></iframe>
         </div>
-        <div id="panel-soat" role="tabpanel" aria-labelledby="tab-soat" hidden>
+        ${trabajo ? '' : `<div id="panel-soat" role="tabpanel" aria-labelledby="tab-soat" hidden>
           <iframe id="soatFrame" title="Compra de SOAT" style="height:1000px" allow="payment"></iframe>
-        </div>
+        </div>`}
+        ${otroVeh(trabajo)}
         <p class="cot-a"><a class="btn-wa-producto" data-seguro="Auto" href="${wa}" target="_blank" rel="noopener">${ICON_WA} Prefiero WhatsApp</a></p>
       </div>
       <section class="cot-c" aria-labelledby="h-precios">
@@ -609,8 +606,8 @@ const autoCotizadorEn = () => autoCotizador(WA('Hi Vera Seguros! (English, pleas
   .replace('Compara tu seguro de autos en Colombia', 'Compare your car insurance in Colombia')
   .replace('Todo riesgo para carro y moto. Escribe tu placa y compara 9 aseguradoras.', 'All-risk insurance for cars and motorcycles. Enter your plate and compare 9 insurers.')
   .replace('aria-label="Qué quieres cotizar"', 'aria-label="What do you want to quote"')
-  .replace('<b>Particulares</b><small>Autos y motos</small>', '<b>Private</b><small>Cars and motorcycles</small>')
-  .replace('<b>Utilitarios</b><small>y servicio público</small>', '<b>Commercial</b><small>Taxi, cargo (in Spanish)</small>')
+  .replace('>Todo riesgo</button>', '>All-risk</button>')
+  .replace(/<p class="veh-otro">.*?<\/p>/, `<p class="veh-otro">Truck, taxi or work vehicle? <a href="${RUTA_TRABAJO}">Quote it here (in Spanish)</a></p>`)
   .replace('title="Comparador de seguro todo riesgo para carro y moto"', 'title="All-risk car and motorcycle insurance comparison"')
   .replace('title="Compra de SOAT"', 'title="Buy SOAT (in Spanish)"')
   .replace(' Prefiero WhatsApp</a>', ' I prefer WhatsApp</a>')
@@ -874,10 +871,10 @@ ${faqSec(SOAT_FAQ, 'Preguntas frecuentes sobre el SOAT')}` }));
 
 // ---------- utilitarios y servicio público (taxi, carga, trabajo, pasajeros) ----------
 const PAGINA_TRABAJO = (() => {
-  const nombre = 'Seguro todo riesgo para utilitarios y servicio público', url = SITE + RUTA_TRABAJO;
+  const nombre = 'Seguro todo riesgo para camiones y vehículos utilitarios', url = SITE + RUTA_TRABAJO;
   const wa = WA('Hola Vera Seguros, quiero cotizar un seguro todo riesgo para un vehículo de trabajo o servicio público.');
-  const tipos = [['taxi', 'Taxis', 'Urbano, hotelero o especial'], ['carga', 'Camiones y tractomulas', 'Volquetas, remolques y carga pesada'],
-    ['trabajo', 'Furgones y camionetas de trabajo', 'Reparto, acarreos y herramienta'], ['pasajeros', 'Buses, vans y escolar', 'Escolar, empresarial e intermunicipal']];
+  const tipos = [['carga', 'Camiones y tractomulas', 'Volquetas, remolques y carga pesada'],
+    ['trabajo', 'Furgones y camionetas de trabajo', 'Reparto, acarreos y herramienta'], ['taxi', 'Taxis', 'Urbano, hotelero o especial'], ['pasajeros', 'Buses, vans y escolar', 'Escolar, empresarial e intermunicipal']];
   const faq = [
     ['¿Puedo asegurar todo riesgo un taxi?', 'Sí, pero pocas aseguradoras lo hacen y varias limitan el año del vehículo. Escribe la placa: solo te mostramos planes hechos para taxi. Si ninguna responde en línea, un asesor busca por otros canales.'],
     ['¿Aseguran tractomulas y camiones viejos?', 'Depende del año, el uso y la carga. Las aseguradoras revisan esos tres datos antes de aceptar. Cotiza con la placa y, si el sistema no da precio, un asesor revisa tu caso.'],
@@ -891,10 +888,10 @@ const PAGINA_TRABAJO = (() => {
       description: 'Cotización de seguro todo riesgo para taxis, camiones, tractomulas, furgones, camionetas de trabajo, buses, vans y transporte escolar en Colombia.' },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Inicio', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: 'Seguros', item: `${SITE}/Seguros.dc.html` }, { '@type': 'ListItem', position: 3, name: nombre, item: url }] },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
-  return { title: 'Seguro todo riesgo para taxi, camión y tractomula | Vera', canonical: url, ld, extraJs: AUTO_JS(),
+  return { title: 'Seguro para camiones, tractomulas y utilitarios | Vera', canonical: url, ld, extraJs: AUTO_JS(),
     description: 'Cotiza el seguro todo riesgo de tu taxi, tractomula, camión, furgón, camioneta de trabajo o van escolar con la placa. Un asesor te acompaña. Gratis.',
     body: `
-${autoCotizador(wa, 'Utilitarios y servicio público', { h1: 'Seguro todo riesgo para taxi, camión y vehículo de trabajo', lead: 'Tractomulas, taxis, furgones, camionetas y buses. Escribe tu placa y cotiza en 2 minutos.', lado })}
+${autoCotizador(wa, 'Camiones y vehículos utilitarios', { h1: 'Seguro todo riesgo para camiones y vehículos utilitarios', lead: 'Tractomulas, volquetas, furgones, camionetas, taxis y buses. Escribe tu placa y cotiza en 2 minutos.', lado })}
   <section class="block alt"><div class="wrap grid-2">
     <div>
       <h2>¿Qué puede cubrir?</h2>
