@@ -543,6 +543,15 @@ function faltanWa(d: any) {
   pide(d.autoriza, "autorización de datos"); // el valor frente a Fasecolda solo se elige en la web
   return f;
 }
+// Enlace de WhatsApp al cliente con el mensaje ya escrito (sin cédula ni datos sensibles en el enlace).
+const waCliente = (tel: string, mensaje: string) => `https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}`;
+const primerNombre = (v: unknown) => { const n = txt(v, 60).split(/\s+/)[0].toLowerCase(); return n ? " " + n[0].toUpperCase() + n.slice(1) : ""; };
+function mensajeLeadWa(d: any, faltan: string[]) {
+  const emp = /empresa|nit/i.test(d.tipo ?? "") || !!d.nit;
+  const veh = d.placa ? `tu vehículo de placa ${String(d.placa).toUpperCase()}` : `tu vehículo 0 km${[d.marca, d.referencia, d.modelo].some(Boolean) ? " (" + [d.marca, d.referencia, d.modelo].filter(Boolean).join(" ") + ")" : ""}`;
+  return `Hola${primerNombre(emp ? d.rep_nombre : d.nombres || d.nombre)}, te escribo de Vera Seguros por el seguro todo riesgo que pediste para ${veh}${d.ciudad ? `, que circula en ${d.ciudad}` : ""}. `
+    + (faltan.length ? `Para cotizarlo me falta: ${faltan.join(", ")}. ¿Me ayudas con eso?` : "Ya tengo tus datos completos y estoy preparando tu cotización. Te la envío por aquí.");
+}
 function htmlLeadWa(d: any) {
   const fila = (k: string, v: unknown) => `<tr><td style="padding:4px 12px 4px 0;color:#646a78">${k}</td><td style="padding:4px 0">${esc(v || "—")}</td></tr>`;
   const tel = String(d.cel || d.wa || "").replace(/\D/g, "").replace(/^57/, "");
@@ -555,7 +564,7 @@ function htmlLeadWa(d: any) {
   <table style="font-size:14px;border-collapse:collapse">${emp ? fila("Empresa", d.razon) + fila("NIT", d.nit) + fila("Representante", [d.rep_nombre, d.rep_apellido].filter(Boolean).join(" ")) + fila("Cédula representante", d.rep_cedula) : fila("Nombres", d.nombres || d.nombre) + fila("Apellidos", d.apellidos || d.apellido) + fila("Cédula", d.cedula) + fila("Nacimiento", d.nac) + fila("Género", d.genero)}
   ${fila("Celular", tel)}${fila("Correo", d.correo)}${fila("Ciudad donde circula", d.ciudad)}${fila("Vehículo", veh)}${fila("Valor a asegurar", pct ? (pct >= 100 ? "100% Fasecolda" : `${100 - pct}% por debajo de Fasecolda`) : "")}${fila("Autorizó datos", d.autoriza ? "Sí" : "")}${fila("Fecha", new Date().toLocaleString("es-CO", { timeZone: "America/Bogota" }))}</table>
   <p style="font-size:14px">${d.parcial ? "El cliente empezó el cotizador de WhatsApp y dejó de responder hace 8 minutos. Estos son los datos que alcanzó a dar: conviene escribirle para terminar." : "El chat quedó asignado a comercial@ en Woztell. Falta cotizarlo en Agente Motor y enviarle las ofertas."}</p>
-  ${tel ? `<p style="margin:20px 0"><a href="https://wa.me/57${tel}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a></p>` : ""}</div>`;
+  ${tel ? `<p style="margin:20px 0"><a href="${esc(waCliente("57" + tel, mensajeLeadWa(d, faltan)))}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a></p>` : ""}</div>`;
 }
 // Aviso interno de un lead de Salud (Estrategia Digital) en WhatsApp: el bot manda los campos ya armados.
 function htmlLeadEd(d: any) {
@@ -564,7 +573,7 @@ function htmlLeadEd(d: any) {
   return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;color:#1d2433">
   <h2 style="color:#203152;margin:0 0 12px">Salud ED (WhatsApp): ${esc(d.evento)} · ${esc(d.nombre || "sin nombre")}</h2>
   <table style="font-size:14px;border-collapse:collapse">${campos.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#646a78">${esc(k)}</td><td style="padding:4px 0">${esc(v || "—")}</td></tr>`).join("")}</table>
-  ${tel ? `<p style="margin:20px 0"><a href="https://wa.me/${tel}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a></p>` : ""}</div>`;
+  ${tel ? `<p style="margin:20px 0"><a href="${esc(waCliente(tel, `Hola${primerNombre(d.nombre)}, te escribo de Vera Seguros por tu consulta de seguro de salud. ¿Te puedo ayudar por aquí?`))}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a></p>` : ""}</div>`;
 }
 // Ofertas sin repetir (el reintento puede duplicarlas), de la más barata a la más cara. Sin planes por kilómetro.
 const POR_KM = /kil[oó]metr|por\s*km/i;
@@ -817,7 +826,7 @@ async function expedir(b: any) {
   <p style="font-size:14px;background:#fff8e1;padding:10px 12px;border-radius:8px">El cliente ya eligió y envió SARLAFT, ${d.placa ? "tarjeta de propiedad" : "factura de compra (vehículo 0 km, sin matrícula; la fecha de entrega va en la tabla)"} y cédula (adjuntos). En Agente Motor la oferta quedó como <b>Recomendada</b>. Falta expedir con la aseguradora y enviarle la póliza.</p>
   <table style="font-size:14px;border-collapse:collapse">${fila("Celular", d.tel)}${fila("Correo", d.email)}${fila("Cédula", d.doc)}</table>
   <table style="font-size:14px;border-collapse:collapse;margin-top:6px">${tabla}</table>
-  <p style="margin:20px 0"><a href="https://wa.me/57${esc(d.tel)}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a>
+  <p style="margin:20px 0"><a href="${esc(waCliente("57" + d.tel, `Hola${primerNombre(saludo(d))}, te escribo de Vera Seguros. Recibimos tus documentos para expedir tu póliza ${of.aseguradora} ${of.plan} (${veh}). Yo te acompaño en los pasos que siguen.`))}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a>
   &nbsp; <a href="https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}#cotizador" style="color:#2d4777">Ver sus ofertas</a></p></div>`;
   const okEq = await correo(EQUIPO, `${marcaCrm(d)}${marcaMenor(d)}EXPEDIR póliza autos: ${d.nombre} ${d.apellido} · ${veh} · ${of.aseguradora} ${of.plan} ${of.precio ? peso(of.precio) : ""}`, htmlEquipo, c.pdf_b64, adjuntos);
   let okCl = false;
