@@ -582,6 +582,13 @@ async function produccion(m) {
   }
   const anio = Number(hoy().slice(0, 4));
   prodFiltro ??= { anio, desde: 1, hasta: ultimoInforme(anio) || Number(hoy().slice(5, 7)), comparar: [anio - 1], metrica: 'prima', canceladas: false, aseguradora: '', ramo: '', asesor_id: '', origen: '', pj: '', dim: 'aseguradora', tipo: 'nueva', q: 0 };
+  const g = finFiltros(), marca = JSON.stringify([g.anio, g.hasta, g.cia, g.ramo, g.asesor]);
+  if (prodFiltro.comun !== marca) { // algo cambió en otra pestaña: se trae aquí
+    const p = prodFiltro, a = prodDatos.some((x) => x.a === g.anio) ? g.anio : p.anio;
+    if (a !== p.anio) p.comparar = [a - 1];
+    Object.assign(p, { anio: a, hasta: g.hasta < 12 ? g.hasta : a === anio ? ultimoInforme(a) || Number(hoy().slice(5, 7)) : 12, aseguradora: prodDatos.find((x) => nombreCia(x.aseguradora) === g.cia)?.aseguradora ?? g.cia, ramo: g.ramo, asesor_id: g.asesor, comun: marca });
+    if (p.desde > p.hasta) p.desde = 1;
+  }
   pintarProduccion(m);
 }
 // Proyección: lo ya cerrado + lo que falta del año, según lo que pasó esos meses el año anterior (igual, o con el ritmo que lleva este año).
@@ -682,7 +689,7 @@ function pintarProduccion(m) {
       ${activos.length ? `<div class="fila" style="margin-top:10px">${activos.map((k) => `<button class="chip curso" data-quitar="${k}">${ETIQUETA_DIM[k]}: ${esc(k === 'asesor_id' ? nombreDe(f[k]) : f[k])} ×</button>`).join('')}</div>` : ''}</div>
     ${incompletos.length ? `<p class="aviso">${incompletos.join(', ')}: datos incompletos (prima en el ${incompletos.map((a) => cobertura(periodo(a)) + '%').join(', ')} de las pólizas cargadas, y faltan vigencias anteriores). No lo leas como crecimiento; para comparar años usa Financiero.</p>` : ''}
     ${f.tipo !== 'todo' && series.includes(2025) ? '<p class="cierre">En 2025, qué fue negocio nuevo y qué fue renovación se dedujo de las carpetas de OneDrive: tómalo como aproximado. El total del año sí es completo.</p>' : ''}
-    <p class="cierre">Información actualizada a cierre de ${MESES[(ultimoInforme(f.anio) || Number(hoy().slice(5, 7))) - 1 ].toLowerCase()} ${f.anio}${ultimoInforme(f.anio) ? ' según los informes de las compañías' : ''}. Lo posterior es parcial.</p>
+    <p class="cierre">Información actualizada a cierre de ${MESES[(ultimoInforme(f.anio) || Number(hoy().slice(5, 7))) - 1 ].toLowerCase()} ${f.anio}${ultimoInforme(f.anio) ? ' según los informes de las compañías' : ''}. Lo posterior es parcial. Aquí se mide la <b>prima</b>: lo que paga el cliente a la aseguradora. Lo que gana Vera (la comisión) está en Resumen.</p>
     <div class="kpis">${kpi(oficial ? `Prima neta con ARL · informes a ${MESES[hastaInf - 1].toLowerCase()}` : 'Prima neta', cop(primaAct), vs(primaAct, primaAnt))}${oficial ? kpi('De ella, ARL', cop(arlAct), vs(arlAct, arlAnt)) : ''}${kpi('Pólizas', num(act.length), vs(act.length, ant.length))}
       ${kpi('Prima promedio', cop(act.length ? prima(act) / act.length : 0), vs(act.length ? prima(act) / act.length : 0, ant.length ? prima(ant) / ant.length : 0))}${kpi('Cambios de compañía', num(traslados(act)), vs(traslados(act), traslados(ant)))}</div>
     <div class="card" style="position:relative"><h2>${titulo}${oficial ? ' con ARL' : ''} mes a mes</h2><div id="gProd" style="position:relative"></div></div>
@@ -703,7 +710,9 @@ function pintarProduccion(m) {
   const arlSerie = (a) => MESES.map((_, i) => (!ultimoInforme(a) || i + 1 > ultimoInforme(a) || !prodArl.some((x) => x.anio === a && x.mes === i + 1) ? null : primaArl(a, i + 1, i + 1, f.aseguradora)));
   const conArl = oficial ? series.filter((a) => prodArl.some((x) => x.anio === a)) : [];
   grafica(m.querySelector('#gProd'), [...series.map(porMes), ...conArl.map(arlSerie)], [...series, ...conArl.map((a) => ({ etiqueta: `ARL ${a}`, color: colorAnio(a), punteada: true }))], dinero ? cop : fmt);
-  const cambia = (c) => { Object.assign(f, c); if (f.desde > f.hasta) f.hasta = f.desde; pintarProduccion(m); };
+  const cambia = (c) => { Object.assign(f, c); if (f.desde > f.hasta) f.hasta = f.desde;
+    const g = finFiltros(), n = { anio: f.anio, hasta: 'hasta' in c || 'anio' in c ? f.hasta : g.hasta, cia: f.aseguradora ? nombreCia(f.aseguradora) : '', ramo: f.ramo, asesor: f.asesor_id };
+    finGuardar(n); f.comun = JSON.stringify([n.anio, n.hasta, n.cia, n.ramo, n.asesor]); pintarProduccion(m); };
   m.querySelector('#pAnio').onchange = (e) => { const a = Number(e.target.value); cambia({ anio: a, comparar: f.comparar.filter((x) => x !== a) }); };
   m.querySelector('#pDesde').onchange = (e) => cambia({ desde: Number(e.target.value) });
   m.querySelector('#pHasta').onchange = (e) => cambia({ hasta: Number(e.target.value) });
@@ -739,17 +748,23 @@ function barrasMes(vals, etiquetas, fmt, activo, antes) {
 const listaBarras = (titulo, pares, fmt) => { const tope = Math.max(1, ...pares.map((x) => x[1])), total = pares.reduce((a, x) => a + x[1], 0) || 1;
   return `<div class="card"><h2>${titulo}</h2>${pares.slice(0, 7).map(([k, v]) => `<div class="barra-fila" style="cursor:default"><span class="barra-nombre">${esc(k)}</span><span class="barra-valor">${fmt(v)} <span class="muted">${Math.round(v / total * 100)}%</span></span><span class="barra-pista"><i style="width:${Math.max(1, v / tope * 100)}%;background:var(--bad)"></i></span></div>`).join('') || '<p class="vacio">Sin cancelaciones.</p>'}</div>`; };
 const celularWa = (t) => { const d = String(t ?? '').replace(/\D/g, ''); return /^3\d{9}$/.test(d) ? '57' + d : /^573\d{9}$/.test(d) ? d : null; };
+let cancDatos = null, cancHora = 0, cancPedido = null;
+// Una sola llamada para todo; Financiero la adelanta en segundo plano para que la pestaña abra al instante.
+const pedirCanc = () => cancPedido ??= sb.rpc('cancelaciones_datos').then(({ data, error }) => { if (error || !data) throw error ?? new Error('sin datos'); cancDatos = data; cancHora = Date.now(); }).finally(() => { cancPedido = null; });
+const cancViejo = () => !cancDatos || Date.now() - cancHora > 3e5;
 async function cancelaciones(m, f) {
-  f ??= recordado.cancelaciones ?? { anio: Number(hoy().slice(0, 4)), mes: 0, colectivos: false, pRamo: '', pAsesor: '', pVer: 20 };
+  const g = finFiltros();
+  f = { mes: 0, colectivos: false, pVer: 20, ...recordado.cancelaciones, ...f, ...g };
   recordado.cancelaciones = f;
-  const [filas, plan] = await Promise.all([todas(() => sb.from('cancelacion').select('*')), todas(() => sb.from('plan_caida').select('*'))]);
-  const gente = await personas(filas, 'id,nombre');
-  const nombreCl = (x) => gente[x.persona_id]?.nombre ?? x.cliente ?? 'Sin cliente';
+  if (cancViejo()) await pedirCanc(); // cambiar un filtro ya no vuelve a pedir nada
+  const pasa = (x) => (!f.cia || nombreCia(x.aseguradora) === f.cia) && (!f.ramo || x.ramo === f.ramo) && (!f.asesor || x.asesor_id === f.asesor);
+  const todo = cancDatos.filas, filas = todo.filter(pasa), plan = cancDatos.plan.filter(pasa);
+  const nombreCl = (x) => x.cliente ?? 'Sin cliente';
   const cuenta = (x) => !x.cambio_compania && (f.colectivos || !x.colectivo);
   const perdidas = filas.filter(cuenta), cambios = filas.filter((x) => x.cambio_compania);
   const sinFecha = perdidas.filter((x) => !x.fecha && x.fuente === 'crm');
-  const deAnio = (a) => perdidas.filter((x) => x.fecha && Number(x.fecha.slice(0, 4)) === a), delAnio = deAnio(f.anio), anioAntes = deAnio(f.anio - 1);
-  const anios = [...new Set([Number(hoy().slice(0, 4)), ...perdidas.filter((x) => x.fecha).map((x) => Number(x.fecha.slice(0, 4)))])].filter((a) => a >= 2015).sort((a, b) => b - a);
+  const deAnio = (a) => perdidas.filter((x) => x.fecha && Number(x.fecha.slice(0, 4)) === a && Number(x.fecha.slice(5, 7)) <= f.hasta), delAnio = deAnio(f.anio), anioAntes = deAnio(f.anio - 1);
+  const anios = [...new Set([Number(hoy().slice(0, 4)), f.anio, ...todo.filter((x) => x.fecha).map((x) => Number(x.fecha.slice(0, 4)))])].filter((a) => a >= 2015).sort((a, b) => b - a);
   const mesDe = (x) => Number(x.fecha.slice(5, 7)), dinero = true; // solo prima
   const medir = (xs) => dinero ? xs.reduce((a, x) => a + (+x.prima_neta || 0), 0) : xs.length;
   const fmt = dinero ? millones : (n) => Math.round(n).toLocaleString('es-CO');
@@ -766,8 +781,7 @@ async function cancelaciones(m, f) {
     <td class="n">${x.prima_neta ? cop(x.prima_neta) : '—'}</td><td>${esc(x.tipo_perdida)}<br><span class="muted" title="${esc(x.evidencia ?? '')}">${FUENTE_CANC[x.fuente] ?? ''}</span></td>
     <td><select data-mot="${x.id}" data-fuente="${esc(x.fuente)}" style="padding:4px 8px"><option value="">Sin motivo</option>${Object.entries(MOTIVO_CANC).map(([k, t]) => `<option value="${k}"${x.motivo_cancelacion === k ? ' selected' : ''}>${t}</option>`).join('')}</select></td><td>${esc(nombreDe(x.asesor_id))}</td></tr>`;
   const cab = '<tr><th>Fecha</th><th>Cliente</th><th>Póliza</th><th class="n">Prima</th><th>Tipo · fuente</th><th>Motivo</th><th>Asesor</th></tr>';
-  const ramosPlan = [...new Set(plan.map((x) => x.ramo).filter(Boolean))].sort();
-  const planVer = plan.filter((x) => (!f.pRamo || x.ramo === f.pRamo) && (!f.pAsesor || x.asesor_id === f.pAsesor)).sort((a, b) => b.puntaje - a.puntaje);
+  const planVer = [...plan].sort((a, b) => b.puntaje - a.puntaje);
   const valorPlan = planVer.reduce((a, x) => a + (+x.valor || 0), 0);
   const filaPlan = (x) => { const wa = celularWa(x.telefono);
     return `<tr><td class="n"><span class="chip ${x.puntaje >= 60 ? 'alerta' : x.puntaje >= 40 ? 'curso' : ''}">${x.puntaje}</span></td>
@@ -776,9 +790,14 @@ async function cancelaciones(m, f) {
       <td class="n">${x.valor ? cop(x.valor) : '—'}${x.valor && x.valor_estimado ? '<br><span class="muted">estimado</span>' : ''}</td>
       <td>${esc(x.accion)}</td>
       <td>${wa ? `<a class="s" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a> ` : ''}${x.en_gestion ? `<span class="chip ok">En gestión</span>` : yo.rol !== 'junta' ? `<button class="s" data-gest="${x.id}">Gestionar</button>` : ''}</td></tr>`; };
-  m.innerHTML = `<div class="cab"><h1>Cancelaciones</h1><div class="fila">
-      <select id="cAnio">${anios.map((a) => `<option${a === f.anio ? ' selected' : ''}>${a}</option>`).join('')}</select>
-      <label class="muted"><input type="checkbox" id="cCol"${f.colectivos ? ' checked' : ''}> Incluir retiros de colectivos</label></div></div>
+  m.innerHTML = `<div class="cab"><h1>Cancelaciones</h1></div>
+    <div class="card filtros"><div class="fila"><label class="muted">Año <select id="cAnio">${anios.map((a) => `<option${a === f.anio ? ' selected' : ''}>${a}</option>`).join('')}</select></label>
+      <label class="muted">Hasta <select id="cHasta">${MESES.map((t, i) => `<option value="${i + 1}"${i + 1 === f.hasta ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <select id="cCia" aria-label="Aseguradora"><option value="">Aseguradora: todas</option>${opcionesDe(todo.map((x) => x.aseguradora && nombreCia(x.aseguradora)), f.cia)}</select>
+      <select id="cRamo" aria-label="Ramo"><option value="">Ramo: todos</option>${opcionesDe(todo.map((x) => x.ramo), f.ramo)}</select>
+      <select id="cAsesor" aria-label="Asesor"><option value="">Asesor: todos</option>${opcionesAsesor(f.asesor)}</select>
+      <label class="muted" style="margin-left:auto"><input type="checkbox" id="cCol"${f.colectivos ? ' checked' : ''}> Incluir retiros de colectivos</label></div>
+      ${chipsFiltro(f) ? `<div class="fila" style="margin-top:10px">${chipsFiltro(f)}</div>` : ''}</div>
     <p class="cierre">Pólizas que Vera pierde, de tres fuentes: el CRM (no renovadas, mora, canceladas), las carpetas de clientes en OneDrive marcadas "Cancelada" (historial desde 2014) y los avisos de cancelación del correo. No cuentan los cambios de compañía hechos por Vera, los duplicados ni las pólizas de otro asesor.</p>
     <div class="kpis"><div class="kpi"><small>Prima perdida en ${f.anio}${esteAnio ? ' a la fecha' : ''}</small><strong class="down">${millones(medir(delAnio))}</strong><small>${compB ? `${compA >= compB ? '▲' : '▼'} ${Math.abs(Math.round((compA - compB) / compB * 100))}% frente a ${f.anio - 1} (${millones(compB)} al mismo mes)` : 'sin datos del año anterior'}</small></div>
       <div class="kpi"><small>Promedio por mes</small><strong>${fmt(medir(delAnio) / meses)}</strong><small>prima conocida en ${conPrima} de ${delAnio.length}</small></div>
@@ -787,27 +806,25 @@ async function cancelaciones(m, f) {
     <div class="card"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Prima perdida por mes · ${f.anio} <span class="leyenda"><i></i>${f.anio}<i class="antes"></i>${f.anio - 1}</span></h2>${f.mes ? `<button class="s" id="todoAnio">Ver todo el año</button>` : '<span class="muted">Toca un mes para ver su lista</span>'}</div>
       ${barrasMes(porMes(delAnio), MESES, fmt, f.mes, porMes(anioAntes))}</div>
     <div class="grid3">${listaBarras('Por ramo', agrupar(delAnio, (x) => x.ramo || '—'), fmt)}${listaBarras('Por aseguradora', agrupar(delAnio, (x) => x.aseguradora || 'Sin dato'), fmt)}${listaBarras('Por motivo', agrupar(delAnio, (x) => MOTIVO_CANC[x.motivo_cancelacion] ?? 'Sin motivo registrado'), fmt)}</div>
-    <div class="card scroll" id="planCaida"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Plan caída · clientes para recuperar · ${planVer.length}</h2><div class="fila">
-        <select id="pRamo"><option value="">Ramo: todos</option>${ramosPlan.map((r) => `<option${r === f.pRamo ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>
-        <select id="pAsesor"><option value="">Asesor: todos</option>${opcionesEquipo(f.pAsesor)}</select></div></div>
+    <div class="card scroll" id="planCaida"><div class="fila" style="justify-content:space-between"><h2 style="margin:0">Plan caída · clientes para recuperar · ${planVer.length}</h2></div>
       <p class="muted">Perdidos desde 2025 que hoy no tienen ningún seguro con Vera: ni a su nombre, ni asegurados en la póliza de otra persona o empresa, ni con renovación reciente en OneDrive o comisión pagada. Ordenados por prioridad: qué tan reciente fue, valor de la póliza y si tenemos cómo contactarlos. ${millones(valorPlan)} en prima. "Gestionar" abre la oportunidad en el tablero de ventas (30 días para gestionarla).</p>
       ${planVer.length ? `<table><tr><th class="n">Prioridad</th><th>Cliente</th><th>Qué perdimos</th><th class="n">Valor</th><th>Acción sugerida</th><th></th></tr>${planVer.slice(0, f.pVer).map(filaPlan).join('')}</table>${planVer.length > f.pVer ? `<button class="s" id="pMas" style="margin-top:10px">Ver ${Math.min(30, planVer.length - f.pVer)} más</button>` : ''}` : '<p class="vacio">Nadie por recuperar con estos filtros.</p>'}</div>
     <div class="card scroll"><h2>${f.mes ? `Cancelaciones de ${MESES[f.mes - 1].toLowerCase()} ${f.anio}` : `Cancelaciones de ${f.anio}`} · ${lista.length}</h2><p class="muted" style="margin-top:0">≈ fecha aproximada (mes del último documento de la carpeta). Pasa el cursor sobre la fuente para ver el documento.</p>${lista.length ? `<table>${cab}${lista.slice(0, 300).map((x) => fila(x)).join('')}</table>` : '<p class="vacio">Sin cancelaciones en este periodo.</p>'}</div>
     ${sinFecha.length ? `<div class="card scroll"><h2>Sin fecha de cancelación · ${sinFecha.length}</h2><p class="muted" style="margin-top:0">Pólizas que la base anterior dejó como no vigentes antes de su fin, sin decir cuándo. Pon la fecha y pasan al mes correspondiente.</p><table>${cab}${sinFecha.map((x) => fila(x, false)).join('')}</table></div>` : ''}`;
-  const otra = (c) => cancelaciones(m, { ...f, ...c });
-  m.querySelector('#cAnio').onchange = (e) => otra({ anio: Number(e.target.value), mes: 0 });
+  const otra = (c) => { const { anio, hasta, cia, ramo, asesor } = { ...f, ...c }; finGuardar({ anio, hasta, cia, ramo, asesor }); return cancelaciones(m, { ...f, ...c }); };
+  for (const [id, campo, num] of [['#cAnio', 'anio', 1], ['#cHasta', 'hasta', 1], ['#cCia', 'cia'], ['#cRamo', 'ramo'], ['#cAsesor', 'asesor']]) m.querySelector(id).onchange = (e) => otra({ [campo]: num ? Number(e.target.value) : e.target.value, mes: 0, pVer: 20 });
+  m.querySelectorAll('[data-qf]').forEach((b) => b.onclick = () => otra({ [b.dataset.qf]: '', mes: 0, pVer: 20 }));
   m.querySelector('#cCol').onchange = (e) => otra({ colectivos: e.target.checked });
-  m.querySelector('#pRamo').onchange = (e) => otra({ pRamo: e.target.value, pVer: 20 });
-  m.querySelector('#pAsesor').onchange = (e) => otra({ pAsesor: e.target.value, pVer: 20 });
   m.querySelector('#pMas')?.addEventListener('click', () => otra({ pVer: f.pVer + 30 }));
   m.querySelectorAll('[data-mes]').forEach((b) => b.onclick = () => otra({ mes: f.mes === Number(b.dataset.mes) ? 0 : Number(b.dataset.mes) }));
   m.querySelector('#todoAnio')?.addEventListener('click', () => otra({ mes: 0 }));
   m.querySelectorAll('[data-mot]').forEach((s) => s.onchange = async () => {
     const valor = s.value || null, x = filas.find((y) => y.id === s.dataset.mot);
     const { error } = s.dataset.fuente === 'crm' ? await sb.from('poliza').update({ motivo_cancelacion: valor }).eq('id', x.poliza_id) : await sb.from('cancelacion_hist').update({ motivo: valor }).eq('id', x.hist_id);
+    if (!error) x.motivo_cancelacion = valor;
     aviso(error ? 'No se pudo guardar el motivo.' : 'Motivo guardado.', { error: !!error });
   });
-  m.querySelectorAll('[data-fc]').forEach((i) => i.onchange = async () => { if (!i.value) return; const { error } = await sb.from('poliza').update({ cancelada_el: i.value }).eq('id', i.dataset.fc); if (error) return aviso('No se pudo guardar la fecha.', { error: true }); otra({}); });
+  m.querySelectorAll('[data-fc]').forEach((i) => i.onchange = async () => { if (!i.value) return; const { error } = await sb.from('poliza').update({ cancelada_el: i.value }).eq('id', i.dataset.fc); if (error) return aviso('No se pudo guardar la fecha.', { error: true }); cancDatos = null; otra({}); });
   m.querySelectorAll('[data-gest]').forEach((b) => b.onclick = async () => {
     const x = plan.find((y) => y.id === b.dataset.gest);
     if (!(await preguntar(`¿Recuperar a ${x.cliente}?`, { texto: `Se abre una oportunidad de ${x.ramo} en el tablero de ventas, a nombre de ${nombreDe(x.asesor_id || yo.id)}.`, si: 'Abrir oportunidad' }))) return;
@@ -816,6 +833,7 @@ async function cancelaciones(m, f) {
     if (count) { b.outerHTML = '<span class="chip ok">En gestión</span>'; return aviso('Ya tenía una oportunidad abierta de ese seguro.'); }
     const { error } = await sb.from('oportunidad').insert({ persona_id: x.persona_id, producto: x.ramo, origen: 'recuperacion', etapa: 'nuevo', asesor_id: x.asesor_id || yo.id });
     if (error) { b.disabled = false; return aviso('No se pudo crear la oportunidad.', { error: true }); }
+    x.en_gestion = true;
     await sb.from('evento').insert({ persona_id: x.persona_id, canal: 'nota', texto: `Plan caída: recuperar ${x.ramo}${x.aseguradora ? ' ' + x.aseguradora : ''}. ${x.accion}.`, empleado_id: yo.id });
     b.outerHTML = '<span class="chip ok">En gestión</span>';
   });
@@ -838,6 +856,12 @@ function prefFin() {
   if (!METRICAS[r.fuente]?.some(([k]) => k === r.metrica)) r.metrica = METRICAS[r.fuente]?.[0][0] ?? 'neto'; // guardado viejo con 'polizas'
   return r;
 }
+// Filtros comunes a todas las pestañas de Financiero (Producción y Cancelaciones incluidas): se eligen en una y valen en las demás.
+const finFiltros = () => { const p = prefFin(); return { anio: p.anio ?? Number(hoy().slice(0, 4)), hasta: p.hasta ?? 12, cia: p.cia || '', ramo: p.ramo || '', asesor: p.asesor || '' }; };
+const finGuardar = (c) => guardarFin({ ...prefFin(), ...c });
+const opcionesAsesor = (sel) => equipo.filter((e) => e.activo || e.id === sel).map((e) => `<option value="${e.id}"${e.id === sel ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('');
+const opcionesDe = (xs, sel) => [...new Set([...xs.filter(Boolean), ...(sel ? [sel] : [])])].sort((a, b) => a.localeCompare(b, 'es')).map((v) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(v)}</option>`).join('');
+const chipsFiltro = (f) => [['cia', 'Aseguradora', f.cia], ['ramo', 'Ramo', f.ramo], ['asesor', 'Asesor', f.asesor && nombreDe(f.asesor)]].filter((x) => x[2]).map(([k, t, v]) => `<button class="chip curso" data-qf="${k}">${t}: ${esc(v)} ×</button>`).join('');
 function guardarFin(p) { try { localStorage.setItem('vera-fin', JSON.stringify(p)); } catch { /* sin almacenamiento */ } }
 
 // Comparación de años de lo facturado (la vista Financiero anterior): ahora vive dentro de «Ingresos y comisiones».
@@ -989,6 +1013,8 @@ const FIN_VISTAS = {
       ['Nómina ÷ ingresos', I.nom, 'fin_nomina', true], [`Dependencia de una aseguradora${I.mayor ? ` (${I.mayor[0]})` : ''}`, I.depCia, 'fin_aseguradora', true], ['Concentración en 10 clientes', I.top10, 'fin_top10', true]];
     const r20 = I.regla20, meta20 = P.fin_regla20_meta;
     return { html: `<div class="kpis">${tarjetas.filter((x) => x.v !== '—').map((x) => `<div class="kpi"><small>${x.t}</small><strong>${x.v}</strong><small>${x.var ?? ''} ${chipSem(x.sem)}</small>${x.serie ? chispa(x.serie) : ''}${x.pie ? `<small class="pie">${x.pie}</small>` : ''}</div>`).join('')}</div>
+      ${I.pri && I.tasa != null ? `<div class="card"><h2>De la prima a la utilidad</h2><div class="flujo">${[['Prima', I.pri, 'Lo que pagan los clientes a la aseguradora'], ['Comisión', I.pri * I.tasa, `${pctTxt(I.tasa)} de la prima, según informes`], ...(f.cia ? [] : [['Facturado', I.ing, 'Lo que Vera cobró a las aseguradoras'], ['EBITDA', I.eb, 'Después de los gastos de operación'], ['Utilidad', I.un, 'Después de financieros e impuestos']])].filter((x) => x[1] != null).map(([t, v, d], i) => `${i ? '<span class="flecha">→</span>' : ''}<div class="paso"><small>${t}</small><strong>${millones(v)}</strong><small>${d}</small></div>`).join('')}</div>
+        <small class="muted">Producción mide la primera casilla (prima) y Resumen las demás: por eso no dan igual.${M.hastaInf < hasta ? ` Prima y comisión van a ${MESES[M.hastaInf - 1].toLowerCase()}, último mes con informes completos; el resto, a ${MESES[hasta - 1].toLowerCase()}.` : ''}</small></div>` : ''}
       <div class="cols"><div class="card scroll"><h2>Metas</h2><table><tr><th>Indicador</th><th class="n">Resultado</th><th class="n">Alerta</th><th class="n">Objetivo</th><th></th></tr>
         ${metas.filter((x) => x[1] != null).map(([t, v, c, menor]) => `<tr><td>${esc(t)}</td><td class="n">${pctTxt(v)}</td><td class="n">${menor ? '>' : '<'} ${P[c + '_alerta']}%</td><td class="n">${menor ? '<' : '≥'} ${P[c + '_objetivo']}%</td><td>${chipSem(semaforo(v == null ? null : v * 100, P[c + '_alerta'], P[c + '_objetivo'], menor))}</td></tr>`).join('')}</table>
         <small class="muted">Las metas son valores iniciales sugeridos y se cambian en Gerencia → Automatizaciones (área Financiero). Tendencias: últimos 12 meses cerrados.</small></div>
@@ -1154,6 +1180,7 @@ async function financiero(m, pref = prefFin()) {
     if (error || !data?.cxa) { m.innerHTML = '<h1>Financiero</h1><div class="card"><p class="vacio">No se pudo cargar el tablero financiero. Intenta de nuevo.</p></div>'; return; }
     finD = data; finHora = Date.now();
   }
+  if (cancViejo() && pref.tab !== 'cancelaciones') pedirCanc().catch(() => {});
   const D = finD, hoyA = +D.hoy.slice(0, 4), f = { tab: 'resumen', anio: hoyA, hasta: 12, cia: '', ramo: '', asesor: '', tipo: '', dim: 'ramo', ...pref };
   const anios = [...new Set(D.fin.map((x) => x[0]))].sort((a, b) => b - a);
   if (!anios.includes(f.anio)) f.anio = anios[0] ?? hoyA;
@@ -1168,18 +1195,20 @@ async function financiero(m, pref = prefFin()) {
   }
   if (!hay[f.tab]) f.tab = 'resumen';
   const v = FIN_VISTAS[f.tab](D, f, M, I);
-  const cias = [...new Set(D.com.map((x) => x[2]))].sort(), ramos = [...new Set(D.cxa.map((x) => x[2]).concat(D.ren.map((x) => x[2])).filter(Boolean))].sort(), detalle = ['rentabilidad', 'renovaciones'].includes(f.tab);
+  const cias = [...new Set(D.com.map((x) => x[2]).concat(f.cia || []))].sort(), ramos = [...new Set(D.cxa.map((x) => x[2]).concat(D.ren.map((x) => x[2]), f.ramo).filter(Boolean))].sort(), detalle = ['rentabilidad', 'renovaciones'].includes(f.tab);
   const sel = (id, actual, opciones, todos) => `<select id="${id}"><option value="">${todos}</option>${opciones.map(([c, t]) => `<option value="${esc(c)}"${String(c) === String(actual) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   m.innerHTML = `${finSegmento(tabs, f.tab, nAlertas)}
     <div class="card filtros"><div class="fila"><label class="muted">Año <select id="fAnio">${anios.map((a) => `<option${a === f.anio ? ' selected' : ''}>${a}</option>`).join('')}</select></label>
       <label class="muted">Hasta <select id="fHasta">${MESES.map((t, i) => `<option value="${i + 1}"${i + 1 === f.hasta ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-      ${sel('fCia', f.cia, cias.map((c) => [c, c]), 'Aseguradora: todas')}${detalle ? sel('fRamo', f.ramo, ramos.map((c) => [c, c]), 'Ramo: todos') + `<select id="fAsesor"><option value="">Asesor: todos</option>${opcionesEquipo(f.asesor)}</select>` : ''}
-      ${f.tab === 'rentabilidad' ? sel('fTipo', f.tipo, [['nueva', 'Negocio nuevo'], ['renovacion', 'Renovación']], 'Nuevo y renovación') : ''}</div></div>
+      ${sel('fCia', f.cia, cias.map((c) => [c, c]), 'Aseguradora: todas')}${detalle ? sel('fRamo', f.ramo, ramos.map((c) => [c, c]), 'Ramo: todos') + `<select id="fAsesor"><option value="">Asesor: todos</option>${opcionesAsesor(f.asesor)}</select>` : ''}
+      ${f.tab === 'rentabilidad' ? sel('fTipo', f.tipo, [['nueva', 'Negocio nuevo'], ['renovacion', 'Renovación']], 'Nuevo y renovación') : ''}</div>
+      ${chipsFiltro(f) ? `<div class="fila" style="margin-top:10px">${chipsFiltro(f)}${!detalle && (f.ramo || f.asesor) ? '<span class="muted">Ramo y asesor no cambian esta pestaña: las facturas y los gastos no vienen separados así.</span>' : ''}</div>` : ''}</div>
     <p class="cierre">${M.hasta ? `Cifras de enero a ${MESES[M.hasta - 1].toLowerCase()} de ${f.anio}, comparadas con el mismo periodo de ${f.anio - 1}.` : `Aún no hay meses cerrados en ${f.anio}.`}${f.anio === hoyA ? ` ${MESES[M.hoyM - 1]} va en curso y no entra en los indicadores.` : ''}${f.cia ? ' La aseguradora elegida filtra primas, comisiones, rentabilidad y renovaciones; los ingresos facturados y los gastos son de toda la agencia.' : ''}</p>
     ${v.html}`;
   const cambiar = (c) => { const n = { ...f, ...c }; guardarFin(n); financiero(m, n); };
   m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => finAbrir(b.dataset.ftab, f, cambiar));
   for (const [id, campo, num] of [['#fAnio', 'anio', 1], ['#fHasta', 'hasta', 1], ['#fCia', 'cia'], ['#fRamo', 'ramo'], ['#fAsesor', 'asesor'], ['#fTipo', 'tipo']]) { const s = m.querySelector(id); if (s) s.onchange = () => cambiar({ [campo]: num ? Number(s.value) : s.value }); }
+  m.querySelectorAll('[data-qf]').forEach((b) => b.onclick = () => cambiar({ [b.dataset.qf]: '' }));
   await v.despues?.(m, cambiar);
   enlazar(m);
 }
@@ -2371,7 +2400,7 @@ function archivarCliente(m, p, vig) {
     }
     if (!(await guardo(sb.from('persona').update({ archivado: ahora, archivado_motivo: motivo, archivado_por: yo.id, actualizado: ahora }).eq('id', p.id), 'No se pudo archivar el cliente.'))) return;
     await sb.from('evento').insert({ persona_id: p.id, canal: 'crm', texto: `Cliente archivado: ${motivo}${vig.length ? ` (${vig.length} seguros quitados: ${QUITAR[f.por.value]})` : ''}`, empleado_id: yo.id });
-    prodDatos = null; aviso('Cliente archivado.'); ficha(m, p.id);
+    prodDatos = cancDatos = null; aviso('Cliente archivado.'); ficha(m, p.id);
   };
 }
 
@@ -2443,7 +2472,7 @@ function formPoliza(m, p, pols, x = null, base = null) {
     if (d.renueva) await sb.from('poliza').update({ renovacion: 'renovada', renovada_por: nueva }).eq('id', d.renueva);
     const texto = mod ? `Modificación ${d.anexo} en ${d.ramo} N.º ${d.numero}: ${d.nota_crm}` : x ? `Póliza editada: ${d.ramo} N.º ${d.numero}` : `${q === 'faltante' ? 'Póliza que faltaba agregada' : q === 'renovacion' ? 'Renovación registrada' : 'Venta nueva registrada'}: ${d.aseguradora} ${d.ramo} N.º ${d.numero}`;
     await sb.from('evento').insert({ persona_id: p.id, canal: 'crm', texto, empleado_id: yo.id });
-    prodDatos = null; // Producción se recalcula con el cambio
+    prodDatos = cancDatos = null; // Producción se recalcula con el cambio
     aviso(mod ? 'Modificación guardada.' : x ? 'Póliza actualizada.' : 'Seguro agregado.'); ficha(m, p.id);
   };
 }
@@ -2476,7 +2505,7 @@ function quitarPoliza(m, p, x) {
     if (por === 'anulada') datos.anulada = hoy();
     if (!(await guardo(sb.from('poliza').update(cambio).eq('id', x.id), 'No se pudo quitar la póliza.'))) return;
     await sb.from('evento').insert({ persona_id: p.id, canal: 'crm', texto: `Póliza ${x.ramo} N.º ${x.numero}: ${QUITAR[por]}${nota ? ' · ' + nota : ''}`, empleado_id: yo.id });
-    prodDatos = null; aviso('Póliza actualizada.'); ficha(m, p.id);
+    prodDatos = cancDatos = null; aviso('Póliza actualizada.'); ficha(m, p.id);
   };
 }
 const CAMPO_TXT = { aseguradora: 'Aseguradora', ramo: 'Ramo', numero: 'Número', anexo: 'Anexo', tipo: 'Tipo', vigencia_desde: 'Desde', vigencia_hasta: 'Hasta', prima_neta: 'Prima neta', prima_total: 'Prima total', estado: 'Estado', renovacion: 'Renovación', renovada_por: 'Renovada por', asesor_id: 'Asesor', persona_id: 'Cliente', cancelada_el: 'Cancelada el', motivo_cancelacion: 'Motivo' };
@@ -2494,7 +2523,7 @@ async function cambiosPoliza(m, p, x) {
     for (const k of ['quitada', 'anulada', 'duplicado_de', 'cambio_asesor']) delete d[k];
     if (!(await guardo(sb.from('poliza').update({ datos: d, estado: q.estado_antes ?? 'vigente', renovacion: q.renovacion_antes ?? 'pendiente', cancelada_el: null, motivo_cancelacion: null }).eq('id', x.id)))) return;
     await sb.from('evento').insert({ persona_id: p.id, canal: 'crm', texto: `Póliza ${x.ramo} N.º ${x.numero}: se volvió a dejar vigente`, empleado_id: yo.id });
-    prodDatos = null; aviso('Póliza restaurada.'); ficha(m, p.id);
+    prodDatos = cancDatos = null; aviso('Póliza restaurada.'); ficha(m, p.id);
   });
 }
 
@@ -2581,7 +2610,7 @@ async function datosFaltantes(caja) {
         <td>${x.pdf_path ? `<a href="#" data-pdf="${esc(x.pdf_path)}">${I.archivo} Ver PDF</a>` : x.ruta_onedrive ? `<span class="muted" title="OneDrive › _Comercial/Clientes/${esc(x.ruta_onedrive)}">${I.carpeta} ${esc(x.ruta_onedrive.split('/').slice(0, 2).join(' › '))}</span>` : '<span class="muted">Sin documento</span>'}</td></tr>`).join('')}</table>${lista.length > n ? `<button class="s" id="fMas" style="margin-top:12px">Ver ${Math.min(50, lista.length - n)} más</button>` : ''}` : '<p class="vacio">Nada pendiente aquí.</p>'}</div>`;
     caja.querySelectorAll('[data-falta]').forEach((b) => b.onclick = () => { ver = b.dataset.falta; n = 30; pintar(); });
     caja.querySelector('#fMas')?.addEventListener('click', () => { n += 50; pintar(); });
-    const guardar = async (id, d) => { const { data, error } = await sb.from('poliza').update(d).eq('id', id).select('id'); if (error || !data?.length) { aviso('No se pudo guardar el dato.', { error: true }); return false; } Object.assign(filas.find((x) => x.id === id), d); prodDatos = null; aviso('Guardado.'); return true; };
+    const guardar = async (id, d) => { const { data, error } = await sb.from('poliza').update(d).eq('id', id).select('id'); if (error || !data?.length) { aviso('No se pudo guardar el dato.', { error: true }); return false; } Object.assign(filas.find((x) => x.id === id), d); prodDatos = cancDatos = null; aviso('Guardado.'); return true; };
     caja.querySelectorAll('[data-prima]').forEach((i) => i.onchange = () => { const v = aNumero(i.value); if (v > 0) guardar(i.dataset.prima, { prima_neta: v }); else aviso('Escribe una prima mayor que cero.', { error: true }); });
     caja.querySelectorAll('[data-ase]').forEach((s) => s.onchange = () => guardar(s.dataset.ase, { asesor_id: s.value || null }));
     caja.querySelectorAll('[data-cli]').forEach((i) => sugerencias(i, i.nextElementSibling, async (t) => ((await sb.from('cliente_resumen').select('id,nombre,cedula').or(`nombre.ilike.%${t.split(/\s+/).join('%')}%,cedula.ilike.%${t}%`).order('nombre').limit(6)).data ?? []).map((p) => ({ texto: p.nombre, detalle: p.cedula ?? '', abrir: async () => { gente[p.id] = p; if (await guardar(i.dataset.cli, { persona_id: p.id })) pintar(); } }))));
