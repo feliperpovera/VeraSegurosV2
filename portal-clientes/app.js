@@ -203,7 +203,7 @@ function tarjetaSeguro(p) {
     h("div", { class: "seguro-cabeza" }, logoAseg(p.aseguradora), chipEstado(p)),
     h("div", {}, h("h3", {}, p.ramo), p.producto && p.producto !== p.ramo ? h("p", { class: "producto" }, p.producto) : null),
     h("dl", { class: "datos" }, filas.map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
-    h("span", { class: "enlace" }, "Ver detalle, coberturas y carátula"));
+    h("span", { class: "enlace" }, "Ver detalle, línea de la compañía y cómo reclamar"));
 }
 
 function filaPago(p, hoy) {
@@ -267,6 +267,64 @@ function tarjetaDatos() {
   caja.append(fila("Celular", k.celular, "celular"), fila("Correo", k.correo, "correo"), fila("Dirección", k.direccion, "direccion"), fila("Ciudad", k.ciudad, "ciudad"));
   return h("section", { class: "seccion" }, h("h2", {}, "Actualiza tus datos"),
     h("p", { class: "bajada" }, "Lo que cambies aquí queda de inmediato en Vera Seguros: ahí te avisamos de renovaciones y pagos, y a tu correo llega el código para entrar."), caja);
+}
+
+/* ---------- líneas de las compañías e instructivos de reclamación (datos en ayuda.js) ---------- */
+const ICONO_TEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></svg>';
+const marcar = (n) => `tel:${n.replace(/\D/g, "")}`;
+const esSalud = (ramo) => /salud/i.test(ramo || "");
+function lineasDe(clave, ramo) {
+  const l = LINEAS[clave];
+  if (/\barl\b/i.test(ramo || "")) return l && l.arl;   // la ARL no atiende en la línea de seguros
+  return l && esSalud(ramo) && l.salud ? { ...l, ...l.salud } : l;
+}
+// Botón que marca la línea gratuita. El código corto va como texto: el iPhone no deja marcar enlaces con #.
+function bloqueLineas(clave, ramo) {
+  const l = lineasDe(clave, ramo);
+  if (!l) return h("p", { class: "aviso sin-margen" }, "Aún no tenemos la línea de esta compañía. Escríbele a tu asesor y te comunicamos.");
+  return h("div", { class: "lineas" },
+    l.marca ? h("p", { class: "marca-corta" }, h("strong", {}, l.marca), h("span", {}, "Márcalo desde tu celular")) : null,
+    h("a", { class: "boton primario", href: marcar(l.linea), html: ICONO_TEL }, h("span", {}, `Llamar al ${l.linea}`)),
+    l.wa ? h("a", { class: "boton secundario", href: `https://wa.me/57${l.wa.replace(/\D/g, "")}`, target: "_blank", rel: "noopener noreferrer" }, `WhatsApp ${l.wa}`) : null,
+    l.ciudad ? h("ul", { class: "lineas-ciudad" }, l.ciudad.map(([c, n]) => h("li", {}, `${c} `, h("a", { href: marcar(n) }, n)))) : null,
+    l.nota ? h("p", { class: "aviso" }, l.nota) : null);
+}
+function avisarAsesor(p) {
+  const texto = `Hola, soy cliente de Vera Seguros y necesito ayuda para reclamar mi seguro de ${p.ramo}${p.compania ? ` con ${p.compania}` : ""}, póliza ${p.poliza}.`;
+  return h("a", { class: "boton pagar", href: `https://wa.me/${config.whatsapp}?text=${encodeURIComponent(texto)}`, target: "_blank", rel: "noopener noreferrer" }, "Pedir ayuda a mi asesor");
+}
+function seccionReclamar(p) {
+  const i = instructivoDe(p.ramo), l = lineasDe(p.aseguradora && p.aseguradora.clave, p.ramo);
+  return h("section", { class: "seccion reclamar", id: "reclamar" }, h("h2", {}, i.titulo),
+    h("div", { class: "detalle-rejilla" },
+      h("div", { class: "bloque" },
+        h("ol", { class: "pasos" }, i.pasos.map((x) => h("li", {}, x))),
+        i.ojo ? h("p", { class: "ojo" }, h("strong", {}, "Ten en cuenta: "), i.ojo) : null,
+        i.sinPlazo ? null : h("p", { class: "aviso" }, AVISO_LEY)),
+      h("div", { class: "columna" },
+        h("div", { class: "bloque" }, h("h2", {}, p.compania ? `Llama a ${p.compania}` : "Línea de tu compañía"), bloqueLineas(p.aseguradora && p.aseguradora.clave, p.ramo)),
+        h("div", { class: "bloque" }, h("h2", {}, "Documentos que te pueden pedir"), h("ul", { class: "lista-docs" }, i.docs.map((x) => h("li", {}, x))),
+          h("div", { class: "acciones" }, avisarAsesor(p),
+            l ? h("a", { class: "boton secundario", href: l.fuente, target: "_blank", rel: "noopener noreferrer", html: ICONO_FUERA }, h("span", {}, `Página de ${p.compania}`)) : null)))),
+    h("p", { class: "aviso" }, `Guía general. Las coberturas, documentos y plazos exactos son los de tu póliza. Líneas revisadas el ${AYUDA_REVISADO}.`));
+}
+function vistaEmergencias(c) {
+  const vigentes = datos.polizas.filter((p) => p.vigente), grupos = new Map();
+  for (const p of vigentes) {
+    const l = lineasDe(p.aseguradora && p.aseguradora.clave, p.ramo), k = l ? p.aseguradora.clave + l.linea : `x${p.compania}`;
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(p);
+  }
+  c.append(h("section", { class: "seccion" }, h("h1", {}, "Líneas y reclamos"),
+    h("p", { class: "bajada" }, "Los teléfonos de las compañías de tus seguros y qué hacer si necesitas usarlos."),
+    h("a", { class: "emergencia", href: "tel:123", html: ICONO_TEL }, h("span", {}, h("strong", {}, "¿Hay heridos o peligro?"), " Llama primero al 123")),
+    grupos.size ? h("div", { class: "rejilla" }, [...grupos.values()].map((ps) => h("div", { class: "bloque compania" },
+      h("div", { class: "seguro-cabeza" }, logoAseg(ps[0].aseguradora)),
+      bloqueLineas(ps[0].aseguradora && ps[0].aseguradora.clave, ps[0].ramo),
+      h("h3", {}, "Cómo reclamar"),
+      h("ul", { class: "lista-enlaces" }, ps.map((p) => h("li", {}, h("a", { class: "enlace", href: `#/seguro/${p.id}/reclamar` }, `${p.ramo} · Póliza ${p.poliza}`))))))) :
+      h("div", { class: "panel" }, h("p", { class: "vacio" }, "No encontramos seguros vigentes a tu nombre.")),
+    h("p", { class: "aviso" }, `Líneas tomadas de la página oficial de cada compañía, revisadas el ${AYUDA_REVISADO}.`)));
 }
 
 function vistaPrincipal(c) {
@@ -362,6 +420,8 @@ function vistaSeguro(c, p) {
     logoAseg(p.aseguradora, "grande"),
     h("div", {}, h("h1", {}, p.ramo), h("p", { class: "producto" }, [p.producto && p.producto !== p.ramo && p.producto, `Póliza ${p.poliza}`].filter(Boolean).join(" · "), " ", chipEstado(p)))));
 
+  if (p.vigente) c.append(seccionReclamar(p));
+
   // Datos + documentos
   const filas = [
     p.compania && ["Compañía", p.compania],
@@ -448,11 +508,11 @@ function pintar(conservarPosicion) {
   const y = window.scrollY;
   const c = $("contenido");
   c.replaceChildren();
-  const m = location.hash.match(/^#\/seguro\/(\d+)$/);
+  const m = location.hash.match(/^#\/seguro\/(\d+)(\/reclamar)?$/);
   const p = m ? datos.polizas.find((x) => x.id === Number(m[1])) : null;
-  const enDatos = location.hash === "#/datos";
-  if (p) vistaSeguro(c, p); else if (enDatos) c.append(tarjetaDatos()); else vistaPrincipal(c);
-  for (const [id, activa] of [["tab-seguros", !enDatos], ["tab-datos", enDatos]]) activa ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
+  const enDatos = location.hash === "#/datos", enLineas = location.hash === "#/emergencias";
+  if (p) vistaSeguro(c, p); else if (enDatos) c.append(tarjetaDatos()); else if (enLineas) vistaEmergencias(c); else vistaPrincipal(c);
+  for (const [id, activa] of [["tab-seguros", !enDatos && !enLineas], ["tab-emergencias", enLineas], ["tab-datos", enDatos]]) activa ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
 
   $("pie-actualizado").textContent = datos.corte_base ? `Información actualizada al ${fechaLarga(datos.corte_base)}.` : "";
   const contacto = $("pie-contacto");
@@ -464,6 +524,7 @@ function pintar(conservarPosicion) {
     if (config.correo) contacto.append(h("a", { href: `mailto:${config.correo}` }, config.correo));
   }
   window.scrollTo(0, conservarPosicion ? y : 0);
+  if (m && m[2] && !conservarPosicion && $("reclamar")) $("reclamar").scrollIntoView();
 }
 
 $("form-ingreso").addEventListener("submit", consultar);
