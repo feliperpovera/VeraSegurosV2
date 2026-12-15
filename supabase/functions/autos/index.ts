@@ -340,7 +340,7 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     ...(valor ? { guia, valor, pct, consentimiento: { fecha: new Date().toISOString(), version: "2026-11-24" } } : {}), ...(emp ? { empleado: emp, empleado_nombre: quien } : {}) };
   const t = crypto.randomUUID().replace(/-/g, "");
   if (prueba) { // ofertas de la última cotización real con ofertas (sin costo y sin efectos fuera de la base)
-    const { data: base } = await db.from("auto_cotizacion").select("id,respuesta").eq("estado", "aceptada").is("datos->>copia_de", null).is("datos->renovacion", null).not("opp_id", "is", null).order("creado", { ascending: false }).limit(1).maybeSingle();
+    const { data: base } = await db.from("auto_cotizacion").select("id,respuesta").eq("estado", "aceptada").is("datos->>copia_de", null).is("datos->renovacion", null).not("opp_id", "is", null).lte("creado", new Date(Date.now() - 30 * 60_000).toISOString()).eq("respuesta->data->insurable_objects->0->vehicle->vehicle_risk->>use_type", "particular").order("creado", { ascending: false }).limit(1).maybeSingle();
     const { data: n, error: e1 } = await db.from("auto_cotizacion").insert({ token: t, ip_hash, estado: "prueba", respuesta: base?.respuesta ?? null, datos: { ...datos, prueba: true, utm: { source: "prueba" }, ...(base ? { prueba_de: base.id } : {}) } }).select("id").single();
     if (e1) return { status: 500, body: { ok: false } };
     const { data: filas } = base ? await db.from("auto_oferta").select("evento,data").eq("cotizacion_id", base.id) : { data: [] };
