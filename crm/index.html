@@ -279,7 +279,7 @@ async function inicio() {
   document.body.classList.toggle('solo-lectura', yo.rol === 'junta');
   const tabs = yo.rol === 'junta' ? [['inicio', 'Hoy'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['produccion', 'Producción'], ['financiero', 'Financiero']]
     : [['inicio', 'Hoy'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
-      ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero'], ['conciliacion', 'Conciliación']] : []), ['estrategia', 'Estrategia digital'], ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['correos', 'Correos'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
+      ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero'], ['conciliacion', 'Conciliación']] : []), ['estrategia', 'Estrategia digital'], ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['correos', 'Correos'], ['automatizaciones', 'Automatizaciones'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
   misTabs = tabs;
   const junta = yo.rol === 'junta', inicialesYo = yo.nombre.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   app.innerHTML = `<header><div class="bar"><button class="marca" data-v="inicio" aria-label="Ir a Hoy"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"></button><nav aria-label="Principal">${menu(tabs)}</nav>
@@ -331,7 +331,7 @@ function menu(tabs) {
     return `<span class="grupo"><button type="button" class="abre" aria-expanded="false">${g} <i>▾</i></button><div class="sub" hidden>${b.map(boton).join('')}</div></span>`; };
   return [['inicio'], ['agenda'], ['clientes'], ['cotizar', 'Cotizar']].filter(([k]) => puede(k)).map(boton).join('')
     + grupo('Pólizas', [['renovaciones'], ['cartera'], ['endosos'], ['siniestros']])
-    + grupo('Gerencia', [['produccion'], ['ventas'], ['cruzada'], ['financiero'], ['conciliacion'], ['estrategia'], ['correos']]);
+    + grupo('Gerencia', [['produccion'], ['ventas'], ['cruzada'], ['financiero'], ['conciliacion'], ['estrategia'], ['correos'], ['automatizaciones']]);
 }
 // Cada pilar tiene dos vistas del mismo dato: la lista de siempre y su tablero.
 const PILARES = { renovaciones: 'renovaciones', cartera: 'cartera', siniestros: 'siniestros', produccion: 'ventas', endosos: 'endosos' };
@@ -442,7 +442,7 @@ function marcarMenu(v) {
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
 }
 const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'produccion')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
-const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion, cancelaciones, financiero, conciliacion, cruzada, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
+const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion, cancelaciones, financiero, conciliacion, cruzada, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, automatizaciones, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
 const recordado = {}; // últimos filtros de cada lista: al volver de una ficha se conservan; al entrar por el menú se limpian
 // Ruta: "renovaciones", "cliente/<id>"… Cada navegación estrena su <main>, así una carga vieja nunca pinta encima de la nueva.
 function ir(ruta) {
@@ -2328,6 +2328,96 @@ async function completarPolizas(filas, est, rpc = 'completar_polizas', que = 'p�
     est.textContent = `Completando primas… ${Math.min(i + 300, filas.length)} de ${filas.length}`;
   }
   est.textContent = `Listo: ${unidas} ${que}${sinUnir.length ? `; sin encontrar: ${sinUnir.slice(0, 30).join(', ')}` : ''}.`;
+}
+
+// ───────── Automatizaciones (gerente): lo que corre solo, su horario y los umbrales de las reglas ─────────
+// Los horarios de pg_cron van en UTC; aquí se muestran y se piden en hora de Colombia (UTC−5, sin horario de verano).
+const campoCron = (f, min, max) => { const s = new Set();
+  for (const parte of f.split(',')) { const [base, paso] = parte.split('/'), [a, b] = base === '*' ? [min, max] : base.split('-').map(Number);
+    for (let i = a; i <= (b ?? (paso ? max : a)); i += Number(paso ?? 1) || 1) s.add(i); }
+  return s; };
+const dowCron = (f) => new Set([...campoCron(f, 0, 7)].map((d) => d % 7));
+const horaTxt = (h, mi) => `${h % 12 || 12}:${String(mi).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+const aLas = (h, mi) => `a la${h % 12 === 1 ? '' : 's'} ${horaTxt(h, mi)}`;
+const DIAS_CRON = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+const diasCron = (dow, corre = 0) => { const d = [...dowCron(dow)].map((x) => (x + corre + 7) % 7).sort();
+  return d.length === 7 ? 'todos los días' : d.join() === '1,2,3,4,5' ? 'lunes a viernes' : 'los ' + d.map((x) => DIAS_CRON[x]).join(', ').replace(/, ([^,]*)$/, ' y $1'); };
+// "*/15 * * * *" → "cada 15 minutos"; "35 11 * * *" → "todos los días a las 6:35 a. m."; lo que no se sepa traducir devuelve null y se muestra el cron.
+function cronHumano(c) {
+  const [mi, h, dom, mes, dow] = String(c).trim().split(/\s+/), num = (x) => /^\d+$/.test(x), cada = (x) => x?.match(/^\*\/(\d+)$/)?.[1];
+  if (dow === undefined) return null;
+  if (dom !== '*' || mes !== '*') return num(mi) && num(h) && num(dom) && num(mes) && dow === '*' && +h >= 5
+    ? `cada año el ${+dom} de ${new Date(Date.UTC(2000, mes - 1, 1)).toLocaleDateString('es-CO', { month: 'long', timeZone: 'UTC' })} ${aLas(h - 5, +mi)}` : null;
+  const dias = diasCron(dow), pre = dias === 'todos los días' ? '' : dias + ' ', franja = h.match(/^(\d+)-(\d+)$/), corta = (x) => `${x % 12 || 12} ${x < 12 ? 'a. m.' : 'p. m.'}`;
+  if (h === '*') return mi === '*' ? pre + 'cada minuto' : cada(mi) ? `${pre}cada ${cada(mi)} minutos` : num(mi) ? `${pre}cada hora, al minuto ${+mi}` : null;
+  if (franja && +franja[1] >= 5 && cada(mi)) return `${dias} cada ${cada(mi)} min de ${corta(franja[1] - 5)} a ${corta(franja[2] - 5)}`;
+  if (num(mi) && cada(h)) return `${pre}cada ${cada(h)} horas, al minuto ${+mi}`;
+  return num(mi) && num(h) ? `${diasCron(dow, +h < 5 ? -1 : 0)} ${aLas((+h + 19) % 24, +mi)}` : null;
+}
+function proximaCorrida(c, desde = Date.now()) {
+  const [mi, h, dom, mes, dow] = String(c).trim().split(/\s+/); if (dow === undefined) return null;
+  const M = campoCron(mi, 0, 59), H = campoCron(h, 0, 23), D = campoCron(dom, 1, 31), ME = campoCron(mes, 1, 12), W = dowCron(dow);
+  // ponytail: prueba minuto a minuto hasta 40 días; lo que corra más espaciado no muestra próxima corrida.
+  for (let t = Math.floor(desde / 60000) * 60000 + 60000, n = 0; n < 57600; n++, t += 60000) { const d = new Date(t), enDom = D.has(d.getUTCDate()), enDow = W.has(d.getUTCDay());
+    if (M.has(d.getUTCMinutes()) && H.has(d.getUTCHours()) && ME.has(d.getUTCMonth() + 1) && (dom === '*' || dow === '*' ? enDom && enDow : enDom || enDow)) return d; }
+  return null;
+}
+// Opción elegida en hora de Colombia → cron en UTC (después de las 7 p. m. el día hábil cae en el día siguiente de UTC).
+const cronDe = (tipo, hora = '06:00', propio = '') => { const [h, mi] = hora.split(':').map(Number), u = (h + 5) % 24;
+  return { c15: '*/15 * * * *', c30: '*/30 * * * *', hora: '0 * * * *', diario: `${mi} ${u} * * *`, habiles: `${mi} ${u} * * ${h + 5 >= 24 ? '2-6' : '1-5'}`, cron: propio.trim().replace(/\s+/g, ' ') }[tipo]; };
+const CAMPO_CRON = '(\\*|\\d{1,2}(-\\d{1,2})?)(/\\d{1,2})?', LISTA_CRON = `${CAMPO_CRON}(,${CAMPO_CRON})*`, CRON_OK = new RegExp(`^${LISTA_CRON}( ${LISTA_CRON}){4}$`);
+const cuandoFue = (t) => new Date(t).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+const pedirHorario = (a) => ventana(`<h2>Horario de ${esc(a.nombre)}</h2><p class="muted">Hoy corre ${esc(cronHumano(a.horario) ?? a.horario)}. Las horas son de Colombia.</p>
+  <label class="campo">Cada cuánto <select name="tipo" style="width:100%"><option value="c15">Cada 15 minutos</option><option value="c30">Cada 30 minutos</option><option value="hora">Cada hora</option><option value="diario">Todos los días a una hora</option><option value="habiles">Lunes a viernes a una hora</option><option value="cron">Avanzado (cron)</option></select></label>
+  <label class="campo" data-para="diario habiles" hidden>Hora de Colombia <input type="time" name="hora" value="06:00" style="width:100%"></label>
+  <label class="campo" data-para="cron" hidden>Cron de 5 campos en UTC (hora de Colombia + 5): minuto hora día mes día-de-semana <input name="cron" value="${esc(a.horario)}" maxlength="100" style="width:100%" spellcheck="false"></label>
+  <p class="muted" data-vista role="status"></p><div class="fila der"><button class="s" data-no>Cancelar</button><button class="b" data-si>Guardar horario</button></div>`,
+  (d) => { const ver = () => { const tipo = d.querySelector('[name=tipo]').value, c = cronDe(tipo, d.querySelector('[name=hora]').value || '06:00', d.querySelector('[name=cron]').value);
+      d.querySelectorAll('[data-para]').forEach((l) => l.hidden = !l.dataset.para.includes(tipo));
+      d.querySelector('[data-vista]').textContent = CRON_OK.test(c) ? `Quedará: ${cronHumano(c) ?? c}${cronHumano(c) ? ` (cron ${c}, en UTC)` : ''}.` : 'Ese cron no es válido: deben ser 5 campos con números, *, rangos (1-5), listas (1,3) o pasos (*/15).'; };
+    d.oninput = ver; ver(); },
+  (d) => { const c = cronDe(d.querySelector('[name=tipo]').value, d.querySelector('[name=hora]').value || '06:00', d.querySelector('[name=cron]').value); return CRON_OK.test(c) ? c : undefined; });
+async function automatizaciones(m) {
+  if (yo.rol !== 'gerente') { m.innerHTML = ''; return; }
+  const [{ data: procs, error }, { data: params }, { data: cambios }] = await Promise.all([sb.rpc('automatizaciones'), sb.from('parametro').select('*').order('area').order('nombre'), sb.from('automatizacion_cambio').select('*').order('cuando', { ascending: false }).limit(30)]);
+  if (error) throw error;
+  const porArea = (xs) => Object.entries((xs ?? []).reduce((g, x) => ((g[x.area] ??= []).push(x), g), {}));
+  const falla = (a) => a.estado === 'failed' || a.proceso?.ok === false, ultima = procs.map((a) => a.ultima).filter(Boolean).sort().pop(), conFallas = procs.filter((a) => a.fallas_24h || falla(a)).length;
+  const corrida = (a) => !a.ultima ? '<span class="muted">Sin corridas en los últimos 14 días</span>'
+    : `${cuandoFue(a.ultima)}<br>${falla(a) ? `<span class="chip mal">Falló</span> <span class="muted">${esc(a.proceso?.ok === false ? a.proceso.error : a.mensaje)}</span>` : a.estado === 'running' ? '<span class="chip curso">Corriendo</span>' : '<span class="chip ok">Bien</span>'}${a.fallas_24h ? ` <span class="chip alerta">${plural(a.fallas_24h, 'falla', 'fallas')} en 24 h</span>` : ''}`;
+  const fila = (a) => { const humano = cronHumano(a.horario), sigue = a.activo && proximaCorrida(a.horario);
+    return `<tr data-job="${esc(a.jobname)}"><td><b>${esc(a.nombre)}</b><br><span class="muted">${esc(a.descripcion ?? 'Proceso sin descripción en el catálogo.')}</span></td>
+      <td>${humano ? esc(humano[0].toUpperCase() + humano.slice(1)) : `<code>${esc(a.horario)}</code> (UTC)`}${sigue ? `<br><span class="muted">Próxima: ${cuandoFue(sigue)}</span>` : ''}</td><td>${corrida(a)}</td>
+      <td><input type="checkbox" data-activo aria-label="Encender ${esc(a.nombre)}"${a.activo ? ' checked' : ''}></td><td><button class="s" data-horario>Cambiar horario</button></td></tr>`; };
+  const nombreDeCambio = (c) => (c.tipo === 'parametro' ? params?.find((p) => p.clave === c.objeto) : procs.find((a) => a.jobname === c.objeto))?.nombre ?? c.objeto;
+  m.innerHTML = `<h1>Automatizaciones</h1><p class="muted">Todo lo que el CRM hace solo: qué hace cada proceso, cada cuánto corre y cómo le fue la última vez. Aquí se enciende, se apaga y se le cambia el horario, sin tocar código. Las horas son de Colombia.</p>
+    <div class="kpis"><div class="kpi"><small>Procesos encendidos</small><strong>${procs.filter((a) => a.activo).length} de ${procs.length}</strong></div>
+      <div class="kpi"><small>Con fallas en 24 horas</small><strong class="${conFallas ? 'down' : ''}">${conFallas}</strong></div>
+      <div class="kpi"><small>Última corrida</small><strong>${ultima ? cuandoFue(ultima) : '—'}</strong></div></div>
+    ${porArea(procs).map(([area, xs]) => `<div class="card scroll"><h2>${esc(area)}</h2><table><tr><th>Proceso</th><th>Horario</th><th>Última corrida</th><th>Encendido</th><th></th></tr>${xs.map(fila).join('')}</table></div>`).join('')}
+    <div class="card"><h2>Lo que no se controla desde aquí</h2>
+      <p><b>Carga de informes de comisiones y del archivo de cartera de SURA.</b> No es un proceso de la base de datos: es una tarea programada de la app Claude en el computador de Felipe («Vera: cargar comisiones y cartera nuevas al CRM», 9 a. m. y 5 p. m.). Solo corre si ese computador está encendido y la app abierta; si no, ese día no entra información nueva de comisiones ni de cartera SURA.</p>
+      <p><b>Avisos a clientes por etapas</b> (cartera, renovación, SOAT, cumpleaños): cada etapa se enciende y se edita en <a href="#cartera">Cartera → Avisos automáticos</a>. Los demás correos automáticos también se pausan en <a href="#correos">Correos</a>.</p>
+      <p class="muted">En los procesos que llaman a una función externa, «Bien» significa que la orden salió a tiempo; si la función falla por dentro, lo avisa el proceso «Alertas a gerencia».</p></div>
+    <h1 style="margin-top:28px">Reglas y umbrales</h1><p class="muted">Los números con los que deciden las reglas automáticas. Cambiarlos cambia el comportamiento desde la siguiente corrida; cada cambio queda en la bitácora.</p>
+    ${porArea(params).map(([area, xs]) => `<div class="card scroll"><h2>${esc(area)}</h2><table>${xs.map((p) => `<tr><td><b>${esc(p.nombre)}</b><br><span class="muted">${esc(p.descripcion)}</span></td>
+      <td style="white-space:nowrap"><form class="fila" data-param="${esc(p.clave)}" style="flex-wrap:nowrap;gap:6px">${p.unidad === '$' ? '$ ' : ''}<input type="number" name="valor" value="${Number(p.valor)}" min="${Number(p.minimo)}" max="${Number(p.maximo)}" step="${['días', 'horas'].includes(p.unidad) ? 1 : 'any'}" required style="width:${p.unidad === '$' ? 120 : 78}px" aria-label="${esc(p.nombre)}">${p.unidad === '$' ? '' : ' ' + esc(p.unidad)}<button class="s">Guardar</button></form>
+        <span class="muted">Entre ${Number(p.minimo).toLocaleString('es-CO')} y ${Number(p.maximo).toLocaleString('es-CO')}</span></td></tr>`).join('')}</table></div>`).join('') || '<div class="card"><p class="vacio">Sin parámetros.</p></div>'}
+    <div class="card scroll"><details><summary><b>Bitácora de cambios</b> · últimos ${cambios?.length ?? 0}</summary>${cambios?.length ? `<table><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Antes</th><th>Ahora</th></tr>
+      ${cambios.map((c) => `<tr><td>${cuandoFue(c.cuando)}</td><td>${esc(c.quien)}</td><td>${esc(nombreDeCambio(c))} · ${esc(c.campo)}</td><td>${esc(c.campo === 'horario' ? cronHumano(c.anterior) ?? c.anterior : c.anterior)}</td><td>${esc(c.campo === 'horario' ? cronHumano(c.nuevo) ?? c.nuevo : c.nuevo)}</td></tr>`).join('')}</table>` : '<p class="vacio">Todavía no hay cambios.</p>'}</details></div>`;
+  const cambiar = async (a, activo, horario) => { const { error: e } = await sb.rpc('automatizacion_cambiar', { p_jobname: a.jobname, p_activo: activo, p_horario: horario });
+    if (e) aviso(/invalid schedule/i.test(e.message) ? 'Horario inválido: revisa que los números estén dentro de su rango (minuto 0-59, hora 0-23…).' : e.message || 'No se pudo guardar.', { error: true }); return !e; };
+  m.querySelectorAll('tr[data-job]').forEach((tr) => { const a = procs.find((x) => x.jobname === tr.dataset.job);
+    tr.querySelector('[data-activo]').onchange = async (ev) => { const c = ev.currentTarget, envia = ['Avisos a clientes', 'Cotizador de autos'].includes(a.area);
+      const ok = await preguntar(`¿${c.checked ? 'Encender' : 'Apagar'} «${a.nombre}»?`, c.checked ? { texto: `Volverá a correr ${cronHumano(a.horario) ?? 'con el horario ' + a.horario}.${envia ? ' Ojo: este proceso envía mensajes reales a clientes.' : ''}`, si: 'Encender' }
+        : { texto: `${a.riesgo ?? 'Dejará de correr hasta que se encienda de nuevo.'} Se puede volver a encender cuando quieras.`, si: 'Apagar', peligro: true });
+      if (ok && await cambiar(a, c.checked, null)) { aviso(c.checked ? 'Proceso encendido.' : 'Proceso apagado.'); automatizaciones(m); } else c.checked = !c.checked; };
+    tr.querySelector('[data-horario]').onclick = async () => { const h = await pedirHorario(a); if (h && h !== a.horario && await cambiar(a, null, h)) { aviso('Horario guardado.'); automatizaciones(m); } };
+  });
+  m.querySelectorAll('form[data-param]').forEach((f) => f.onsubmit = async (ev) => { ev.preventDefault(); const p = params.find((x) => x.clave === f.dataset.param), v = Number(f.valor.value);
+    if (f.valor.value === '' || !(v >= p.minimo && v <= p.maximo)) return aviso(`«${p.nombre}» debe estar entre ${Number(p.minimo).toLocaleString('es-CO')} y ${Number(p.maximo).toLocaleString('es-CO')}.`, { error: true });
+    if (v === Number(p.valor)) return aviso('Ese ya es el valor actual.');
+    if (await guardo(sb.from('parametro').update({ valor: v }).eq('clave', p.clave))) { aviso('Regla actualizada.'); automatizaciones(m); } });
 }
 
 // ───────── Ajustes (gerente) ─────────
