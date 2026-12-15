@@ -56,4 +56,49 @@ await A.automatizaciones(m);
 assert(m.innerHTML.includes('Vigía &lt;b>') && m.innerHTML.includes('2 de 3') && m.innerHTML.includes('<code>7 3 1-5 * 2</code>') && m.innerHTML.includes('Proceso sin descripción') && m.innerHTML.includes('se cayó') && m.innerHTML.includes('2 fallas en 24 h')
   && m.innerHTML.includes('Vence &lt;pronto>') && m.innerHTML.includes('max="5000000"') && limpio(m.innerHTML).includes('Lunes a viernes a las 8:00 p. m.'.toLowerCase()) && m.innerHTML.includes('Vera: cargar comisiones y cartera nuevas al CRM') && !/undefined|NaN/.test(m.innerHTML), 'automatizaciones');
 assert(panelAvisos === 1 && m.innerHTML.includes('<div id="cobroAuto"></div>'), 'Automatizaciones carga el panel de avisos');
+// Financiero: 2025 completo y 2026 hasta noviembre (diciembre en curso). Ingresos 100 al mes, gasto operacional 60 → EBITDA 440 y margen 40 %; 2025 con 80 al mes → crecimiento 25 %.
+const meses = (a, n, f) => Array.from({ length: n }, (_, i) => f(a, i + 1));
+const DF = { gerente: true, hoy: '2026-12-15', corte: 11, par: { fin_crecimiento_alerta: 5, fin_crecimiento_objetivo: 10, fin_ebitda_alerta: 15, fin_ebitda_objetivo: 25, fin_neto_alerta: 10, fin_neto_objetivo: 18, fin_ret_clientes_alerta: 85, fin_ret_clientes_objetivo: 92, fin_ret_comisiones_alerta: 90, fin_ret_comisiones_objetivo: 95,
+    fin_nomina_alerta: 60, fin_nomina_objetivo: 50, fin_aseguradora_alerta: 50, fin_aseguradora_objetivo: 30, fin_top10_alerta: 40, fin_top10_objetivo: 25, fin_regla20_meta: 25, fin_alerta_comision_dias: 30, fin_alerta_cliente_pct: 2, fin_alerta_renovacion_dias: 30, fin_alerta_renovacion_prima: 5e6,
+    fin_prob_pendiente: 50, fin_prob_en_gestion: 50, fin_prob_renovada: 100, fin_prob_no_renueva: 0, fin_multiplo_bajo: 4, fin_multiplo_medio: 6, fin_multiplo_alto: 8 },
+  fin: [...meses(2025, 12, (a, m) => [a, m, 80, 0, 80]), ...meses(2026, 12, (a, m) => [a, m, 100, 0, 100])],
+  com: [...meses(2025, 12, (a, m) => [a, m, 'SURA', 'vida', 800, 80, false]), ...meses(2026, 11, (a, m) => [a, m, 'SURA', 'vida', 900, 90, false]), ...meses(2026, 11, (a, m) => [a, m, 'HDI <x>', 'general', 100, 10, false])],
+  cats: [['Nómina y prestaciones', 'operacional', ''], ['Comisiones a terceros', 'operacional', ''], ['Financieros', 'financieros', ''], ['Impuestos', 'impuestos', ''], ['No es gasto', 'fuera', ''], ['Sin clasificar', 'operacional', '']],
+  gas: [2025, 2026].flatMap((a) => meses(a, a === 2026 ? 11 : 12, (_, m) => [[a, m, 'Nómina y prestaciones', 40, 'banco'], [a, m, 'Comisiones a terceros', 20, 'banco'], [a, m, 'Financieros', 5, 'banco'], [a, m, 'No es gasto', 30, 'banco']]).flat()),
+  flu: [2025, 2026].flatMap((a) => meses(a, a === 2026 ? 11 : 12, (_, m) => [a, m, 120, 95, 'banco'])).concat([[2026, 12, 0, 50, 'mensual']]), cla: [['banco', 23, 1000, 10]],
+  tip: [[2026, 3, 'nueva', 30], [2026, 3, 'renovacion', 60], [2026, 3, 'sin', 10], [2025, 3, 'renovacion', 50]], rep: [[2026, 2, 'VERA', 70], [2026, 2, 'JER', 30]],
+  cxa: [[true, 'SURA', 'Autos', 'e1', 'nueva', 30, 300, 2], [true, 'SURA', 'Vida <v>', null, 'renovacion', 60, 500, 3], [false, 'SURA', 'Autos', 'e1', 'renovacion', 20, 200, 1], [true, 'SURA', null, null, null, 10, 90, 0]],
+  cli: [['Ana <b>', 50, 40, 'p1'], ['Luis', 10, 0, 'p2']], cli_total: [90, 100, 5], ret: { desde: '2025-12-15', base: 10, siguen: 8, com_base: 100, com_hoy: 97 }, vig: [40, 30, 5000],
+  perd: [['Empresa Grande', 400, '2026-06-01', 'p9']], conc: [['Revisar', 3, 25, 40, 15], ['Pagado', 9, 0, 90, 90]], sin_pago: [2, 12],
+  ren: [['2027-01', 'SURA', 'Autos', 'e1', 'pendiente', 2, 1000], ['2027-02', 'HDI', 'Hogar', null, 'renovada', 1, 500]], ren_alerta: [['Ana <b>', 'SURA', 'Autos', '77', '2027-01-05', 6e6, 'p1']],
+  emb: [], nuevas: [], datos: [['empleados', '2026-12', 5], ['operativos', '2026-12', 4], ['comerciales', '2026-12', 1]] };
+let prefGuardada = null, graficas = 0, anios = 0;
+datos.movimiento = [{ id: 7, fuente: 'banco', anio: 2026, mes: 3, fecha: null, titular: 'OTRO', concepto: 'PAGOAPROVEX', cuenta: 'DIVERSOS', egreso: 500, categoria: 'Sin clasificar' }];
+const finCodigo = ['const MESES = ', 'const millones = ', 'const pct = ', 'const CIAS = ', 'const nombreCia = '].map((k) => toma('\n' + k, '\n')).join('\n') + toma('\nfunction variacion(', '\n') + toma('\n// ───────── Financiero: tablero gerencial', '\nfunction formMes()');
+const cadena = (t) => { const q = { then: (ok) => ok({ data: datos[t], error: null }) }; for (const k of ['select', 'gt', 'eq', 'order', 'limit']) q[k] = () => q; return q; };
+const F = new Function('sb', 'esc', 'cop', 'anillo', 'nombreMes', 'ESTADO_REN', 'equipo', 'nombreDe', 'opcionesEquipo', 'prefFin', 'guardarFin', 'grafica', 'finAnios', 'enlazar', 'aviso', 'guardo', 'preguntar', 'aNumero', finCodigo + '\nreturn { financiero, finModelo, finIndicadores, FIN_TABS };')(
+  { rpc: async () => ({ data: DF, error: null }), from: cadena }, (v) => String(v ?? '').replace(/</g, '&lt;'), (n) => '$' + Math.round(n || 0).toLocaleString('es-CO'), () => '<anillo>', (k) => k, { pendiente: 'Pendiente', renovada: 'Renovada' },
+  [{ id: 'e1', nombre: 'Asesor Uno', rol: 'asesor', codigo: null, activo: true }, { id: 'e2', nombre: 'Juan', rol: 'comercial', codigo: 'JER', activo: true }], (id) => (id === 'e1' ? 'Asesor Uno' : '—'), () => '', () => ({}), (p) => { prefGuardada = p; }, () => graficas++, () => anios++, () => {}, () => {}, async () => true, async () => false, Number);
+const ver = async (tab, extra = {}) => { await F.financiero(m, { tab, ...extra }); assert(!/undefined|NaN|Falta|sin dato/.test(m.innerHTML), 'financiero ' + tab + ': ' + (m.innerHTML.match(/.{60}(undefined|NaN|Falta|sin dato).{40}/s)?.[0] ?? '')); return m.innerHTML; };
+const nodo = () => ({ innerHTML: '', querySelector: nodo, querySelectorAll: () => [], addEventListener() {} }); m.querySelector = nodo;
+let h = await ver('resumen');
+// 11 meses cerrados: ingresos 1.100, EBITDA 1.100 − 660 = 440 (40 %), utilidad 440 − 55 = 385, crecimiento 1.100/880 = 25 %, regla del 20 = 25 + 20 = 45; diciembre (en curso) no entra.
+assert(h.includes('<strong>$1.100</strong>') && h.includes('<strong>$440</strong>') && h.includes('<strong>40%</strong>') && h.includes('<strong>$385</strong>') && h.includes('<strong>25%</strong>') && h.includes('<strong>80%</strong>') && h.includes('enero a nov de 2026'), 'resumen: cifras');
+assert(h.includes('Cierre 2026 proyectado: $1.200') && h.includes('Cierre 2026 proyectado: $480') && h.includes('SURA') && h.includes('· 6</button>') && !h.includes('Mercadeo') && !h.includes('Presupuesto') && !/Caja disponible|Meses de caja/.test(h), 'resumen: proyección, pestañas y alertas');
+assert(h.includes('<strong>$236</strong>') && h.includes('EBITDA por empleado: $92') && h.includes('Últimos 12 meses ÷ 5 empleados'), 'resumen: ingreso por empleado = (80 + 1.100) / 5 y EBITDA (20 + 440) / 5');
+h = await ver('pyg'); assert(h.includes('− Nómina y prestaciones') && h.includes('$660') === false && h.includes('<th class="n">$440</th>') && h.includes('<th class="n">$385</th>') && !h.includes('Depreciaciones') && !h.includes('− Impuestos') && graficas === 1, 'P&G');
+await new Promise((r) => setTimeout(r, 0)); assert(m.innerHTML.includes('Financiero'), 'P&G sigue en pie tras cargar la clasificación');
+h = await ver('ingresos'); assert(h.includes('HDI &lt;x>') && h.includes('<strong>10%</strong>') && h.includes('Juan') && h.includes('Revisar') && anios === 1, 'ingresos y comisiones');
+h = await ver('flujo'); assert(h.includes('<strong>$1.320</strong>') && h.includes('<strong>$275</strong>') && h.includes('<strong>$300</strong>') && h.includes('solo egresos'), 'flujo: 11 × (120 − 95) = 275; proyección 300');
+h = await ver('rentabilidad'); assert(h.indexOf('<td>Vida &lt;v></td>') > 0 && h.indexOf('<td>Vida &lt;v></td>') < h.indexOf('<td>Autos</td>') && h.includes('Sin cruzar con una póliza'), 'rentabilidad por ramo');
+h = await ver('rentabilidad', { dim: 'cliente' }); assert(h.includes('Ana &lt;b>') && h.includes('data-p="p1"'), 'rentabilidad por cliente');
+h = await ver('rentabilidad', { dim: 'ramo', tipo: 'nueva' }); assert(!h.includes('<td>Vida &lt;v></td>') && h.includes('<td>Autos</td>'), 'rentabilidad filtrada');
+h = await ver('renovaciones'); assert(h.includes('<strong>$1.500</strong>') && h.includes('<strong>$150</strong>') && h.includes('<strong>$100</strong>'), 'renovaciones: 1.500 × 10 % = 150; ponderado 1.000 × 10 % × 50 % + 50 = 100');
+h = await ver('personas'); assert(h.includes('<strong>5</strong>') && h.includes('4 operativos · 1 comerciales') && h.includes('<strong>10</strong>') && h.includes('Juan (JER)') && h.includes('<strong>$30</strong>') && !h.includes('<form'), 'personas');
+h = await ver('valoracion'); assert(h.includes('<strong>$460</strong>') && h.includes('$1.840') && h.includes('$2.760') && h.includes('$3.680'), 'valoración: EBITDA 12 meses = 20 + 440 = 460, por 4, 6 y 8');
+h = await ver('alertas'); assert(h.includes('Dependencia de SURA') && h.includes('Empresa Grande') && h.includes('Ana &lt;b>') && h.includes('Retención de clientes'), 'alertas');
+// Sin movimientos de caja no hay EBITDA: desaparecen sus tarjetas y las pestañas Flujo y Valoración. Un año anterior no muestra fotos de hoy.
+Object.assign(DF, { gas: [], flu: [] }); h = await ver('valoracion');
+assert(h.includes('Ingresos por comisiones') && !h.includes('EBITDA') && !h.includes('Flujo de caja') && !h.includes('Valoración') && h.includes('aria-pressed="true">Resumen'), 'sin movimientos');
+h = await ver('rentabilidad', { anio: 2025 }); assert(!h.includes('Rentabilidad') && !h.includes('Retención de clientes') && !h.includes('Comisiones pendientes') && h.includes('<strong>$960</strong>'), 'año anterior');
 console.log('HUMO_OK');
