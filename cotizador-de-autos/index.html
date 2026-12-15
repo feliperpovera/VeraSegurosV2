@@ -38,7 +38,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 #placa{text-transform:uppercase;font-size:26px;letter-spacing:4px;text-align:center;font-weight:700;background:#fffbe6;border:2px solid #1d2433;border-radius:10px;max-width:260px;margin:0 auto;display:block}
 .fila{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 @media (max-width:520px){.fila{grid-template-columns:1fr}}
-.uso{margin:4px 0 12px}.uso summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--navy);padding:6px 0}.uso label{display:block;margin-top:6px}.uso select{width:100%;margin-bottom:8px}.p2 #serv-b:not(.ver){display:none}
+.uso{margin:4px 0 12px}.uso summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--navy);padding:6px 0}.uso label{display:block;margin-top:6px}.uso select{width:100%;margin-bottom:8px}.p2 #serv-b:not(.ver),.solo-part #serv-b:not(.ver),.trabajo #serv-b,.trabajo #valor-q,.p2 #trab{display:none}.trab-k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.trab-k button{min-height:52px;border:1.5px solid var(--hairline);border-radius:14px;background:#fff;font:600 14.5px/1.25 inherit;font-family:inherit;color:var(--ink);padding:8px 10px;cursor:pointer}.trab-k button[aria-pressed=true]{border-color:var(--navy);background:var(--navy);color:#fff}.trab-k button:focus-visible{outline:3px solid #8fb0ea;outline-offset:2px}#trab select{width:100%;margin-bottom:8px}
 .seg{display:flex;gap:4px;background:var(--parchment);border-radius:980px;padding:4px;margin-bottom:8px}
 .seg button{flex:1;border:0;background:transparent;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink-2);padding:10px;border-radius:980px;cursor:pointer;transition:background .2s ease,color .2s ease}
 .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}
@@ -251,6 +251,15 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     <label for="placa">Placa</label>
     <input id="placa" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" placeholder="ABC123" inputmode="text">
   </div>
+  <div id="trab" class="oculto">
+    <label id="trab-l">¿Qué vehículo es?</label>
+    <div class="trab-k" role="group" aria-labelledby="trab-l" id="trab-k"><button type="button" data-k="taxi" aria-pressed="false">Taxi</button><button type="button" data-k="carga" aria-pressed="false">Camión o tractomula</button><button type="button" data-k="trabajo" aria-pressed="false">Furgón o camioneta de trabajo</button><button type="button" data-k="pasajeros" aria-pressed="false">Bus, van o escolar</button></div>
+    <div id="trab-d" class="oculto">
+      <label for="t-uso">Uso</label><select id="t-uso"></select>
+      <label id="t-placa-l">Color de la placa</label>
+      <div class="seg" role="group" aria-labelledby="t-placa-l" id="t-placa"><button type="button" data-c="publico" aria-pressed="true">Blanca (público)</button><button type="button" data-c="particular" aria-pressed="false">Amarilla</button></div>
+    </div>
+  </div>
   <div class="uso" id="serv-b">
     <label id="serv-l">Servicio del vehículo</label>
     <div class="seg" role="group" aria-labelledby="serv-l" id="serv"><button type="button" data-s="particular" aria-pressed="true">Particular</button><button type="button" data-s="publico" aria-pressed="false">Público</button><button type="button" data-s="utilitario" aria-pressed="false">Utilitario</button></div>
@@ -404,6 +413,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   var modo = 'placa', ciudadesMap = {}, ofertas = [], completar = null; // completar: placa no encontrada → se cotiza con marca/año/versión
   // ?crm=1: dentro del CRM (mismo dominio). La sesión del empleado reemplaza la verificación por SMS.
   var CRM = new URLSearchParams(location.search).has('crm'), REN = CRM && new URLSearchParams(location.search).get('tipo') === 'renovacion';
+  var TRAB = !CRM && new URLSearchParams(location.search).get('tipo') === 'trabajo', TK = '', TPLACA = 'publico';
   var CIAS = [['sura','SURA'],['bolivar','Bolívar'],['hdi','HDI'],['allianz','Allianz'],['axa','AXA Colpatria'],['mapfre','MAPFRE'],['sbs','SBS'],['zurich','Zurich'],['qualitas','Qualitas'],['solidaria','Solidaria'],['estado','Seguros del Estado']];
   function sesion(){ try { return JSON.parse(localStorage.getItem('sb-cwfvqusyvfdohjmgefli-auth-token')).access_token || ''; } catch (e) { return ''; } }
   function api(body){ var h = {'content-type':'application/json'}; if (CRM && sesion()) h.authorization = 'Bearer ' + sesion();
@@ -573,7 +583,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   function vista(v){ if (parent !== window) parent.postMessage({ veraCotizador:'vista', vista: v }, location.origin); }
   function irPaso(n, foco){
     PASO = n; $('f1').classList.toggle('p1', n === 1); $('f1').classList.toggle('p2', n === 2); $('f1').classList.toggle('cero', modo !== 'placa');
-    $('enviar').textContent = n === 1 ? 'Comparar precios' : TXT; $('confia').classList.toggle('oculto', n !== 1); $('h-veh-t').textContent = n === 1 && modo === 'placa' ? '¿Cuál es tu placa?' : 'Tu carro o moto'; pasosEn(n);
+    $('enviar').textContent = n === 1 ? 'Comparar precios' : TXT; $('confia').classList.toggle('oculto', n !== 1); $('h-veh-t').textContent = n === 1 && modo === 'placa' ? '¿Cuál es tu placa?' : TRAB ? 'Tu vehículo' : 'Tu carro o moto'; pasosEn(n);
     if (n === 2) { var o = $('version').selectedOptions[0]; $('veh-t').textContent = modo === 'placa' ? $('placa').value.toUpperCase() : '0 km · ' + [$('marca').value, $('ref').value, $('modelo').value].filter(Boolean).join(' '); }
     alto(); if (foco) { subir($('f1')); if (n === 1) $('placa').focus({ preventScroll:true }); }
   }
@@ -589,8 +599,9 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     var placa = $('placa').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     var d = { accion:'cotizar', nombre:$('nombre').value, apellido:$('apellido').value, cedula:$('cedula').value, nacimiento:$('nacimiento').value,
       genero:$('genero').value, ciudad: ciudadesMap[$('ciudad').value] || '', telefono:$('telefono').value, email:$('email').value, acepta:$('acepta').checked };
-    if (servicio !== 'particular' && $('uso').value) d.uso = $('uso').value;
-    if (servicio === 'publico') d.placa_tipo = 'publico';
+    if (TRAB) { if (!TK) { $('trab-k').scrollIntoView({ behavior:'smooth', block:'center' }); err.textContent = 'Elige qué vehículo es.'; return; } d.uso = $('t-uso').value; if (TPLACA === 'publico') d.placa_tipo = 'publico'; }
+    if (!TRAB && servicio !== 'particular' && $('uso').value) d.uso = $('uso').value;
+    if (!TRAB && servicio === 'publico') d.placa_tipo = 'publico';
     if (modo === 'placa') { if (!/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(placa)) return mal('placa', 'Revisa la placa (ej. ABC123).'); d.placa = placa; }
     else { if (!$('version').value) return mal('version', 'Elige marca, año, referencia y versión.'); d.fasecolda = $('version').value; d.modelo = $('modelo').value; d.ceroKm = true; d.marca = $('marca').value; d.ref = $('ref').value;
       d.factura = plata('factura'); if (d.factura < 1e6 || d.factura > 3e9) return mal('factura', 'Escribe el valor de la factura: es el valor con el que se expide un 0 km.'); }
@@ -611,6 +622,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     if (!d.nacimiento) return mal('nacimiento', 'Falta la fecha de nacimiento.');
     if (!d.ciudad) return mal('ciudad', 'Elige la ciudad de la lista.');
     if (!/^3\d{9}$/.test(d.telefono)) return mal('telefono', 'Revisa el celular (10 dígitos).');
+    if (!juridica && d.cedula === d.telefono) return mal('cedula', 'Escribiste el mismo número en cédula y celular. Corrige el que no es.');
     d.email = d.email.trim(); if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(d.email)) return mal('email', 'Revisa el correo (ej. nombre@gmail.com, sin ñ ni tildes).');
     if (juridica) d.empresa = { nit: $('nit').value, razon: $('razon').value.trim(), direccion: $('direccion').value.trim(), rep: { nombre: d.nombre, apellido: d.apellido, doc: d.cedula } };
     if (REN) {
@@ -645,11 +657,12 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
           err.textContent = 'No encontramos los datos de tu placa. Elige marca, año y versión de tu vehículo y da "Ver precios".';
           return;
         }
+        if (r.error === 'iguales') { $('paso-sms').classList.add('oculto'); $('enviar').textContent = 'Ver precios'; return mal('cedula', 'La cédula y el celular no pueden ser el mismo número.'); }
         err.textContent = r.error === 'factura' ? 'Revisa el valor de la factura.' : r.error === 'empresa' ? 'Revisa los datos de la empresa y del representante legal.' : r.error === 'renovacion' ? 'Revisa los datos de la renovación.' : r.error === 'fasecolda' ? 'No pudimos consultar el valor Fasecolda de esa versión. Intenta de nuevo o cotiza al 100%.' : r.error === 'correo' ? 'Revisa el correo (ej. nombre@gmail.com, sin ñ ni tildes).' : r.error === 'publico' ? (publicoUso(), 'Este vehículo es de servicio público: elige su uso y vuelve a cotizar.') : r.error === 'codigo' ? 'El código no es correcto o venció.' : r.error === 'limite' ? 'Ya cotizaste hoy. Escríbenos por WhatsApp y te ayudamos.' : r.error === 'placa' ? 'No encontramos datos con esa placa. Prueba "Carro nuevo" o escríbenos.' : r.error === 'limite' ? 'Ya hiciste varias cotizaciones hoy. Escríbenos por WhatsApp y un asesor te cotiza al instante.' : 'No pudimos cotizar ahora. Escríbenos por WhatsApp.';
         return;
       }
       if (parent !== window && !prueba()) parent.postMessage({ veraCotizador:'lead', aseguradora:'', plan:'auto', nivel:'auto' }, location.origin);
-      paso('cotizacion');
+      paso('cotizacion', { plan: TRAB ? 'trabajo:' + TK : 'particular' });
       vista('res'); $('f1').classList.add('oculto'); $('res').classList.remove('oculto');
       subir(document.body);
       d.placaTxt = placa || 'vehículo 0 km';
@@ -833,9 +846,22 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     $('uso-b').classList.toggle('oculto', t === 'particular');
     var v = uso || (t === 'utilitario' ? UTIL : ''); $('uso').value = [].some.call($('uso').options, function(o){ return o.value === v; }) ? v : ''; }
   [].forEach.call(document.querySelectorAll('#serv button'), function(b){ b.addEventListener('click', function(){ ponServicio(b.dataset.s); }); });
-  $('placa').addEventListener('input', function(){ reUso = null; $('serv-b').classList.remove('ver'); ponServicio('particular');
+  // Dos cotizadores con el mismo motor: particulares (carro y moto) y ?tipo=trabajo (taxi, carga, trabajo, pasajeros). El CRM conserva el selector completo.
+  var USOS_T = { taxi:[['taxi_urbano','Taxi urbano'],['taxi_hotelero','Taxi hotelero o especial']],
+    carga:[['carga_transporte_mercancia_terceros','Transporto carga de terceros'],['carga_transporte_mercancia_propia','Transporto mi propia carga'],['carga_carroceria_especial','Carrocería especial (volqueta, grúa, mezclador)'],['carga_transporte_combustible','Combustible'],['trailer_remolque','Tráiler o remolque']],
+    trabajo:[['utilitario_transporte_urbana_mercancia_propia','Llevo mercancía o herramienta propia'],['utilitario_transporte_urbana_mercancia_terceros','Hago domicilios o acarreos a terceros'],['utilitario_alquiler_empresas_pasajeros_mercancia','Lo alquilo a empresas']],
+    pasajeros:[['transporte_pasajeros_escolar','Escolar'],['transporte_pasajeros_tripulaciones','Empresarial o tripulaciones'],['transporte_pasajeros_urbano','Urbano'],['transporte_pasajeros_intermunicipal','Intermunicipal'],['transporte_pasajeros_interdepartamental','Interdepartamental']] };
+  function ponPlacaT(c){ TPLACA = c; [].forEach.call(document.querySelectorAll('#t-placa button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.c === c)); }); }
+  function ponTrab(k){ TK = k; [].forEach.call(document.querySelectorAll('#trab-k button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.k === k)); });
+    $('t-uso').innerHTML = USOS_T[k].map(function(u){ return '<option value="' + u[0] + '">' + u[1] + '</option>'; }).join(''); $('trab-d').classList.remove('oculto'); ponPlacaT(k === 'trabajo' ? 'particular' : 'publico'); $('err').textContent = ''; }
+  [].forEach.call(document.querySelectorAll('#trab-k button'), function(b){ b.addEventListener('click', function(){ ponTrab(b.dataset.k); }); });
+  [].forEach.call(document.querySelectorAll('#t-placa button'), function(b){ b.addEventListener('click', function(){ ponPlacaT(b.dataset.c); }); });
+  if (TRAB) { document.documentElement.classList.add('trabajo'); $('trab').classList.remove('oculto'); $('confia').textContent = 'Gratis · 2 minutos · Si ninguna responde en línea, un asesor lo cotiza'; if (USOS_T[Q.get('veh')]) ponTrab(Q.get('veh')); }
+  else if (!CRM) document.documentElement.classList.add('solo-part');
+  $('placa').addEventListener('input', function(){ reUso = null; if (TRAB) return; $('serv-b').classList.remove('ver'); ponServicio('particular');
     var p = this.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(p)) return;
     api({ accion:'placa', placa:p }).then(function(r){ if ($('placa').value.toUpperCase().replace(/[^A-Z0-9]/g, '') !== p || !r || !r.tipo) return;
+      if (!CRM && r.tipo !== 'particular') $('serv-b').classList.add('ver');
       ponServicio(r.tipo, r.uso, r.conocida ? 'Detectado por tu placa' + (r.vehiculo ? ': ' + String(r.vehiculo).toLowerCase() : '') + '.' : 'Si tu vehículo es público o de carga, elígelo. Si no, déjalo en Particular.'); }).catch(function(){}); });
   function publicoUso(){ $('serv-b').classList.add('ver'); ponServicio('publico', '', 'Tu vehículo es de servicio público. Elige el uso y vuelve a cotizar.'); }
   function sondear(id, t, placa){
@@ -864,7 +890,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       $('barra').style.width = (r.segundos < 600 ? r.segundos / 600 * 90 : Math.min(100, 90 + (r.segundos - 600) / (MAX - 600) * 10)) + '%'; // 90% en 10 min, el resto despacio
       var resp = {}; ofertas.concat(sin).forEach(function(x){ resp[String(x.aseguradora).toLowerCase()] = 1; });
       var todas = Object.keys(resp).length >= 10, fin = r.segundos >= MAX || (todas && r.segundos >= 30); $('estado-sub').classList.toggle('oculto', fin); $('barra-c').classList.toggle('oculto', fin);
-      $('estado').textContent = fin ? (ofertas.length ? ofertas.length + ' ofertas para tu vehículo' : r.taxi ? 'Tu vehículo es un taxi. Un asesor te busca un plan para taxi y te contacta.' : 'Las aseguradoras no respondieron. Te contactamos por WhatsApp.')
+      $('estado').textContent = fin ? (ofertas.length ? ofertas.length + ' ofertas para tu vehículo' : r.taxi ? 'Tu vehículo es un taxi. Un asesor te busca un plan para taxi y te contacta.' : r.trabajo ? 'Ninguna aseguradora dio precio en línea para este vehículo. Un asesor lo cotiza y te contacta.' : 'Las aseguradoras no respondieron. Te contactamos por WhatsApp.')
         : (ofertas.length ? ofertas.length + ' ofertas · seguimos consultando…' : 'Consultando aseguradoras…');
       // Cada 4 s los primeros 10 min y luego cada 15 s (el WebSocket avisa al instante de todos modos).
       clearTimeout(tSondeo); if (!fin) tSondeo = setTimeout(function(){ sondear(id, t, placa); }, r.segundos < 600 ? 4000 : 15000); else if (WS) { try { WS.close(); } catch (e) {} WS = null; }

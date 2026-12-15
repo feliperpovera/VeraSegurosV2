@@ -362,8 +362,8 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   if (error) return { status: 500, body: { ok: false } };
 
   if (ren) await db.from("auto_oferta").insert({ cotizacion_id: c.id, evento: "oferta", data: ofertaRenovacion(ren) });
-  // Quálitas directo (sin costo por cotización) en paralelo a Agentemotor; llega al cotizador como una oferta más.
-  if (!empresa && fasecolda && modelo && !excluir.includes("qualitas") && (await qualitas.cred().catch(() => null))?.user) {
+  // Quálitas directo (sin costo por cotización, solo particulares: cotiza siempre «Amplia» particular) en paralelo a Agentemotor; llega al cotizador como una oferta más.
+  if (!empresa && fasecolda && modelo && !datos.uso && !datos.placa_tipo && !excluir.includes("qualitas") && (await qualitas.cred().catch(() => null))?.user) {
     const t0 = qualitasDirecto(c.id, datos, b).catch((e) => console.error(`qualitas ${e}`));
     (globalThis as any).EdgeRuntime?.waitUntil?.(t0);
   }
