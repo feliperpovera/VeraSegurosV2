@@ -113,6 +113,6 @@ const mp = { innerHTML: '', querySelector: nodo, querySelectorAll: () => [] }, p
 await P.produccion(mp);
 h = pinta({ tipo: 'todo' }); // marzo: 2 pólizas, prima 4.000, ticket 2.000, comisión 250 sobre 2.000 recaudados = 12,5 %, y 4.000 contra 800 de 2025
 assert(/<td>Mar<\/td><td class="n">\$4\.000<\/td><td class="n">.*?400%.*?<\/td><td class="n">2<\/td><td class="n">\$2\.000<\/td><td class="n">\$250<\/td><td class="n">12,5%<\/td>/.test(h) && h.includes('Descargar CSV') && h.includes('Origen del cliente: todos') && h.includes('>Jurídica<') && h.includes('>whatsapp<'), 'producción mes a mes');
-h = pinta({ tipo: 'todo', pj: 'Jurídica', dim: 'ramo' }); assert(h.includes('<td>Hogar &lt;h></td><td class="n">$3.000</td><td class="n">100%</td>') && !h.includes('<th class="n">Tasa efectiva</th>') && h.includes('Tipo de persona: Jurídica ×'), 'producción por persona jurídica: sin comisión, que no se puede filtrar');
+h = pinta({ tipo: 'todo', pj: 'Jurídica', dim: 'ramo' }); assert(h.includes('<td>Hogar &lt;h&gt;</td><td class="n">$3.000</td><td class="n">100%</td>') && !h.includes('<th class="n">Tasa efectiva</th>') && h.includes('Tipo de persona: Jurídica ×'), 'producción por persona jurídica: sin comisión, que no se puede filtrar');
 h = pinta({ tipo: 'traslado', pj: '', dim: 'origen' }); assert(h.includes('<h1>Cambios de compañía</h1>') && h.includes('<td>whatsapp</td><td class="n">$500</td>') && !h.includes('<td>Mar</td>'), 'producción: solo cambios de compañía');
 console.log('HUMO_OK');
