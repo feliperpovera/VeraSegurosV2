@@ -68,7 +68,7 @@ const DF = { gerente: true, hoy: '2026-12-15', corte: 11, par: { fin_crecimiento
   flu: [2025, 2026].flatMap((a) => meses(a, a === 2026 ? 11 : 12, (_, m) => [a, m, 120, 95, 'banco'])).concat([[2026, 12, 0, 50, 'mensual']]), cla: [['banco', 23, 1000, 10]],
   tip: [[2026, 3, 'nueva', 30], [2026, 3, 'renovacion', 60], [2026, 3, 'sin', 10], [2025, 3, 'renovacion', 50]], rep: [[2026, 2, 'VERA', 70], [2026, 2, 'JER', 30]],
   cxa: [[true, 'SURA', 'Autos', 'e1', 'nueva', 30, 300, 2], [true, 'SURA', 'Vida <v>', null, 'renovacion', 60, 500, 3], [false, 'SURA', 'Autos', 'e1', 'renovacion', 20, 200, 1], [true, 'SURA', null, null, null, 10, 90, 0]],
-  cli: [['Ana <b>', 50, 40, 'p1'], ['Luis', 10, 0, 'p2']], cli_total: [90, 100, 5], ret: { desde: '2025-12-15', base: 10, siguen: 8, com_base: 100, com_hoy: 97 }, vig: [40, 30, 5000],
+  cli: [['Ana <b>', 50, 40, 'p1'], ['Luis', 10, 0, 'p2']], cli_total: [90, 100, 5], ret: { desde: '2025-12-15', base: 10, perdidos: 2 }, vig: [40, 30, 5000],
   perd: [['Empresa Grande', 400, '2026-06-01', 'p9']], conc: [['Revisar', 3, 25, 40, 15], ['Pagado', 9, 0, 90, 90]], sin_pago: [2, 12],
   ren: [['2027-01', 'SURA', 'Autos', 'e1', 'pendiente', 2, 1000], ['2027-02', 'HDI', 'Hogar', null, 'renovada', 1, 500]], ren_alerta: [['Ana <b>', 'SURA', 'Autos', '77', '2027-01-05', 6e6, 'p1']],
   emb: [], nuevas: [], datos: [['empleados', '2026-12', 5], ['operativos', '2026-12', 4], ['comerciales', '2026-12', 1]] };

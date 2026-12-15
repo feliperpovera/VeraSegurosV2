@@ -928,28 +928,29 @@ function finModelo(D, f) {
   const ult12 = (s, fin = k(f.anio, hasta)) => Array.from({ length: 12 }, (_, j) => S[s](fin - 11 + j));
   const suma12 = (s) => { const v = ult12(s); return hasta < 1 || v.some((x) => x == null) ? null : v.reduce((a, b) => a + b, 0); };
   // Proyección de cierre anual: acumulado de meses cerrados + promedio de los últimos 3 cerrados × meses que faltan.
-  const cierre = (s) => { const ac = suma(s, f.anio); if (ac == null || hasta < 3) return null; return ac + [0, 1, 2].reduce((t, j) => t + S[s](k(f.anio, hasta - j)), 0) / 3 * (12 - hasta); };
+  const cierre = (s, h = hasta) => { const ac = suma(s, f.anio, h); if (ac == null || h < 3) return null; return ac + [0, 1, 2].reduce((t, j) => t + S[s](k(f.anio, h - j)), 0) / 3 * (12 - h); };
+  const hastaInf = f.anio === hoyA ? Math.min(hasta, D.corte) : hasta; // primas y comisiones de los informes: hasta el último mes con todos los informes cerrados
   const div = (a, b) => (a == null || !b ? null : a / b);
   const sumaCat = (c, a) => { let t = 0; for (let m = 1; m <= hasta; m++) { if (!gas[k(a, m)]) return null; t += gas[k(a, m)][c] ?? 0; } return hasta > 0 ? t : null; };
-  return { hoyA, hoyM, P, k, S, hasta, suma, ult12, suma12, cierre, div, gas, flu, grupo, sumaCat };
+  return { hoyA, hoyM, P, k, S, hasta, hastaInf, suma, ult12, suma12, cierre, div, gas, flu, grupo, sumaCat };
 }
 function finIndicadores(D, f, M) {
-  const { suma, div, cierre, hasta, hoyA } = M, A = f.anio, B = A - 1;
+  const { suma, div, cierre, hasta, hastaInf, hoyA } = M, A = f.anio, B = A - 1;
   const ing = suma('ingresos', A), ingB = suma('ingresos', B), eb = suma('ebitda', A), ebB = suma('ebitda', B), un = suma('neta', A), unB = suma('neta', B);
   const crec = ing != null && ingB ? ing / ingB - 1 : null, margen = div(eb, ing), margenB = div(ebB, ingB), mneto = div(un, ing), mnetoB = div(unB, ingB);
   const nom = div(suma('nomina', A), ing), nomB = div(suma('nomina', B), ingB);
-  const porCia = {}; for (const [a, m, c, , , q] of D.com) if (a === A && m <= hasta) porCia[c] = (porCia[c] ?? 0) + (+q || 0);
+  const porCia = {}; for (const [a, m, c, , , q] of D.com) if (a === A && m <= hastaInf) porCia[c] = (porCia[c] ?? 0) + (+q || 0);
   const totCia = Object.values(porCia).reduce((a, b) => a + b, 0), mayor = Object.entries(porCia).sort((a, b) => b[1] - a[1])[0], depCia = mayor && totCia ? mayor[1] / totCia : null;
   const actual = A === hoyA; // retención, clientes principales y pendientes son fotos de hoy: solo se muestran para el año en curso
   const top10 = actual && +D.cli_total[0] > 0 ? D.cli.slice(0, 10).reduce((t, x) => t + (+x[1] || 0), 0) / D.cli_total[0] : null;
-  const retCli = actual && D.ret.base ? D.ret.siguen / D.ret.base : null, retCom = actual && +D.ret.com_base ? D.ret.com_hoy / D.ret.com_base : null;
+  const retCli = actual && D.ret.base ? 1 - D.ret.perdidos / D.ret.base : null;
   const pend = D.conc.filter((x) => ESTADOS_PEND.includes(x[0])).reduce((t, x) => t + (+x[2] || 0), 0);
   const periodo = `${A}-${String(hasta || 1).padStart(2, '0')}`, emp = finDato(D, 'empleados', periodo), ope = finDato(D, 'operativos', periodo), comer = finDato(D, 'comerciales', periodo);
   const ing12 = M.suma12('ingresos'), eb12 = M.suma12('ebitda'), cierreIng = cierre('ingresos'), cierreEb = cierre('ebitda'), cierreUn = cierre('neta');
   const totalB = suma('ingresos', B, 12), crecCierre = cierreIng != null && totalB ? cierreIng / totalB - 1 : null;
   const regla20 = crec != null && margen != null ? crec * 100 + margen * 100 / 2 : null;
-  const tasa = div(suma('comisiones', A), suma('primas', A)), tasaB = div(suma('comisiones', B), suma('primas', B));
-  return { ing, ingB, eb, ebB, un, unB, crec, margen, margenB, mneto, mnetoB, nom, nomB, porCia, totCia, mayor, depCia, actual, top10, retCli, retCom, pend, emp, ope, comer, ing12, eb12, cierreIng, cierreEb, cierreUn, crecCierre, regla20, tasa, tasaB };
+  const pri = suma('primas', A, hastaInf), priB = suma('primas', B, hastaInf), tasa = div(suma('comisiones', A, hastaInf), pri), tasaB = div(suma('comisiones', B, hastaInf), priB);
+  return { ing, ingB, eb, ebB, un, unB, crec, margen, margenB, mneto, mnetoB, nom, nomB, porCia, totCia, mayor, depCia, actual, top10, retCli, pend, emp, ope, comer, ing12, eb12, cierreIng, cierreEb, cierreUn, crecCierre, regla20, tasa, tasaB, pri, priB };
 }
 // Alertas de la especificación, con los umbrales de los parámetros. Cada una: [nivel, título, detalle].
 function finAlertas(D, f, M, I) {
@@ -959,7 +960,7 @@ function finAlertas(D, f, M, I) {
   if (I.actual && +D.sin_pago[0] > 0) a.push(['alerta', 'Comisiones sin recibir', `${n(D.sin_pago[0])} pólizas con más de ${n(P.fin_alerta_comision_dias)} días de vigencia y sin ningún pago de comisión: ${cop(D.sin_pago[1])} esperados a hoy. Detalle en Conciliación.`]);
   const tope = I.ing12 != null && I.tasa != null ? I.ing12 * P.fin_alerta_cliente_pct / 100 : null;
   if (I.actual && tope != null) for (const [nombre, prima, fecha] of D.perd) if (prima * I.tasa > tope) a.push(['mal', `Cliente perdido: ${nombre}`, `Tenía ${cop(prima)} en primas (unos ${cop(prima * I.tasa)} de comisión al año con la tasa efectiva, más del ${n(P.fin_alerta_cliente_pct)}% de los ingresos). Última póliza: ${fecha ?? 'sin fecha'}.`]);
-  if (I.retCli != null && I.retCli * 100 < P.fin_ret_clientes_objetivo) a.push([I.retCli * 100 < P.fin_ret_clientes_alerta ? 'mal' : 'alerta', 'Retención de clientes por debajo del objetivo', `${pctTxt(I.retCli)}: de ${n(D.ret.base)} clientes con póliza hace 12 meses, ${n(D.ret.siguen)} siguen. Objetivo ${n(P.fin_ret_clientes_objetivo)}%.`]);
+  if (I.retCli != null && I.retCli * 100 < P.fin_ret_clientes_objetivo) a.push([I.retCli * 100 < P.fin_ret_clientes_alerta ? 'mal' : 'alerta', 'Retención de clientes por debajo del objetivo', `${pctTxt(I.retCli)}: de ${n(D.ret.base)} clientes con póliza hace 12 meses, ${n(D.ret.perdidos)} ya no tienen ninguna. Objetivo ${n(P.fin_ret_clientes_objetivo)}%.`]);
   if (I.depCia != null && I.depCia * 100 > P.fin_aseguradora_objetivo) a.push([I.depCia * 100 > P.fin_aseguradora_alerta ? 'mal' : 'alerta', `Dependencia de ${I.mayor[0]}`, `${pctTxt(I.depCia)} de las comisiones del periodo vienen de ${I.mayor[0]}; el objetivo es menos de ${n(P.fin_aseguradora_objetivo)}%.`]);
   if (I.actual && D.ren_alerta.length) a.push(['alerta', 'Renovaciones importantes sin gestionar', `${n(D.ren_alerta.length)} pólizas de ${cop(P.fin_alerta_renovacion_prima)} o más vencen en menos de ${n(P.fin_alerta_renovacion_dias)} días y siguen pendientes: ${cop(D.ren_alerta.reduce((t, x) => t + (+x[5] || 0), 0))} en primas.`]);
   const rev = D.conc.find((x) => x[0] === 'Revisar');
@@ -973,17 +974,17 @@ const FIN_VISTAS = {
     const flu = M.suma('flujo', A), fluB = M.suma('flujo', B), sinGasto = `movimientos de caja de todos los meses de ${A}`;
     const tarjetas = [
       { t: 'Ingresos por comisiones', v: copN(I.ing), var: vs(I.ing, I.ingB), serie: ult12('ingresos'), pie: cierra(I.cierreIng == null ? null : cop(I.cierreIng)) },
-      { t: 'Primas intermediadas', v: copN(M.suma('primas', A)), var: vs(M.suma('primas', A), M.suma('primas', B)), serie: ult12('primas'), pie: cierra(cierre('primas') == null ? null : cop(cierre('primas'))) },
+      { t: `Primas intermediadas${M.hastaInf && M.hastaInf < hasta ? ` · a ${MESES[M.hastaInf - 1].toLowerCase()}` : ''}`, v: copN(I.pri), var: vs(I.pri, I.priB), serie: ult12('primas', M.k(A, M.hastaInf)), pie: cierra(cierre('primas', M.hastaInf) == null ? null : cop(cierre('primas', M.hastaInf))) },
       { t: 'Crecimiento orgánico', v: pctTxt(I.crec), sem: semaforo(I.crec * 100, P.fin_crecimiento_alerta, P.fin_crecimiento_objetivo), var: I.crec == null ? '' : `vs ${B}, mismo periodo`, pie: cierra(I.crecCierre == null ? null : pctTxt(I.crecCierre)), falta: I.crec == null && `ingresos de ${B} para comparar` },
       { t: 'EBITDA', v: copN(I.eb), var: vs(I.eb, I.ebB), serie: ult12('ebitda'), pie: cierra(I.cierreEb == null ? null : cop(I.cierreEb)) },
       { t: 'Margen EBITDA', v: pctTxt(I.margen), sem: semaforo(I.margen * 100, P.fin_ebitda_alerta, P.fin_ebitda_objetivo), var: I.margenB == null ? '' : `${puntos(I.margen, I.margenB)} vs ${B}`, serie: razon('ebitda', 'ingresos'), pie: cierra(I.cierreEb == null || !I.cierreIng ? null : pctTxt(I.cierreEb / I.cierreIng)) },
       { t: 'Utilidad neta aproximada', v: copN(I.un), sem: semaforo(I.mneto * 100, P.fin_neto_alerta, P.fin_neto_objetivo), var: I.un == null ? '' : `Margen ${pctTxt(I.mneto)}${I.unB == null ? '' : ` · ${pct(I.un, I.unB)} vs ${B}`}`, serie: ult12('neta'), pie: cierra(I.cierreUn == null ? null : cop(I.cierreUn)) },
       { t: 'Flujo de caja neto', v: copN(flu), var: vs(flu, fluB), serie: ult12('flujo'), pie: cierra(cierre('flujo') == null ? null : cop(cierre('flujo'))) },
       { t: 'Comisiones pendientes', v: I.actual ? cop(I.pend) : '—', var: 'Esperado y no pagado a hoy, según Conciliación', pie: '' },
-      { t: 'Retención de clientes', v: pctTxt(I.retCli), sem: semaforo(I.retCli * 100, P.fin_ret_clientes_alerta, P.fin_ret_clientes_objetivo), var: `${Number(D.ret.siguen).toLocaleString('es-CO')} de ${Number(D.ret.base).toLocaleString('es-CO')} clientes de hace 12 meses`, pie: I.retCom == null ? '' : `Retención de comisiones: ${pctTxt(I.retCom)}` },
+      { t: 'Retención de clientes', v: pctTxt(I.retCli), sem: semaforo(I.retCli * 100, P.fin_ret_clientes_alerta, P.fin_ret_clientes_objetivo), var: I.retCli == null ? '' : `${Number(D.ret.perdidos).toLocaleString('es-CO')} perdidos de ${Number(D.ret.base).toLocaleString('es-CO')} clientes de hace 12 meses`, pie: '' },
       { t: 'Ingresos por empleado', v: I.emp && I.ing12 != null ? cop(I.ing12 / I.emp) : '—', var: I.emp ? `Últimos 12 meses ÷ ${Number(I.emp).toLocaleString('es-CO')} empleados` : '', pie: I.emp && I.eb12 != null ? `EBITDA por empleado: ${cop(I.eb12 / I.emp)}` : '' },
     ];
-    const metas = [['Crecimiento orgánico anual', I.crec, 'fin_crecimiento', false], ['Margen EBITDA', I.margen, 'fin_ebitda', false], ['Margen neto', I.mneto, 'fin_neto', false], ['Retención de clientes', I.retCli, 'fin_ret_clientes', false], ['Retención de comisiones', I.retCom, 'fin_ret_comisiones', false],
+    const metas = [['Crecimiento orgánico anual', I.crec, 'fin_crecimiento', false], ['Margen EBITDA', I.margen, 'fin_ebitda', false], ['Margen neto', I.mneto, 'fin_neto', false], ['Retención de clientes', I.retCli, 'fin_ret_clientes', false],
       ['Nómina ÷ ingresos', I.nom, 'fin_nomina', true], [`Dependencia de una aseguradora${I.mayor ? ` (${I.mayor[0]})` : ''}`, I.depCia, 'fin_aseguradora', true], ['Concentración en 10 clientes', I.top10, 'fin_top10', true]];
     const r20 = I.regla20, meta20 = P.fin_regla20_meta;
     return { html: `<div class="kpis">${tarjetas.filter((x) => x.v !== '—').map((x) => `<div class="kpi"><small>${x.t}</small><strong>${x.v}</strong><small>${x.var ?? ''} ${chipSem(x.sem)}</small>${x.serie ? chispa(x.serie) : ''}<small>${x.pie || '&nbsp;'}</small></div>`).join('')}</div>
@@ -1004,7 +1005,7 @@ const FIN_VISTAS = {
     const clasif = D.cla.length ? D.cla.map((x) => `${x[0] === 'banco' ? 'extracto del banco' : 'movimientos mensuales'}: ${pctTxt(1 - (+x[3] || 0) / x[2])} del valor clasificado (${x[1]} meses)`).join(' · ') : '';
     return { html: `<div class="card scroll"><h2>Estado de resultados · ene–${MESES[Math.max(hasta, 1) - 1].toLowerCase()} ${A}</h2>
       <table><tr><th></th><th class="n">${A}</th><th class="n">% ingresos</th><th class="n">${B}</th><th class="n">Variación</th></tr>
-        ${fila('Primas intermediadas', suma('primas', A), suma('primas', B), '', '(informes de las compañías, no es ingreso)')}
+        ${fila('Primas intermediadas', I.pri, I.priB, '', `(informes de las compañías a ${MESES[Math.max(M.hastaInf, 1) - 1].toLowerCase()}; no es ingreso)`)}
         ${fila('Comisiones de renovación', tipo('renovacion', A), tipo('renovacion', B), '', '(detalle por póliza)')}${fila('Comisiones de negocios nuevos', tipo('nueva', A), tipo('nueva', B), '', '(detalle por póliza)')}${fila('Comisiones sin cruzar con una póliza', tipo('sin', A), tipo('sin', B))}
         ${tot('Ingresos operacionales (facturado neto)', I.ing, I.ingB)}
         ${cats('operacional').map((c) => fila('− ' + esc(c[0]), sumaCat(c[0], A), sumaCat(c[0], B))).join('')}
@@ -1023,7 +1024,7 @@ const FIN_VISTAS = {
       } };
   },
   ingresos(D, f, M, I) {
-    const { hasta } = M, A = f.anio, B = A - 1, cias = {};
+    const hasta = M.hastaInf, A = f.anio, B = A - 1, cias = {};
     for (const [a, m, c, , p, q] of D.com) if ((a === A || a === B) && m <= hasta) { const x = (cias[c] ??= { p: 0, q: 0, pb: 0, qb: 0 }); if (a === A) { x.p += +p || 0; x.q += +q || 0; } else { x.pb += +p || 0; x.qb += +q || 0; } }
     const filas = Object.entries(cias).filter(([c]) => !f.cia || c === f.cia).sort((a, b) => b[1].q - a[1].q), tq = filas.reduce((t, [, x]) => t + x.q, 0), tp = filas.reduce((t, [, x]) => t + x.p, 0);
     const rep = {}; for (const [a, m, cod, v] of D.rep) if (a === A && m <= hasta) rep[cod] = (rep[cod] ?? 0) + (+v || 0);
@@ -1100,7 +1101,7 @@ const FIN_VISTAS = {
   valoracion(D, f, M, I) {
     const P = M.P, esc3 = [['Conservador', 'fin_multiplo_bajo'], ['Base', 'fin_multiplo_medio'], ['Optimista', 'fin_multiplo_alto']], fin = M.hasta ? `${MESES[M.hasta - 1].toLowerCase()} ${f.anio}` : '';
     return { html: `<div class="kpis">${kpiSi(`EBITDA de 12 meses · a ${fin}`, cop(I.eb12), `Margen ${pctTxt(M.div(I.eb12, I.ing12))} · sin ajustes de normalización`)}${kpiSi('Ingresos de 12 meses', copN(I.ing12), 'Facturado neto')}${kpiSi('Crecimiento orgánico', pctTxt(I.crec), 'Mismo periodo del año anterior')}
-        ${kpiSi('Retención de clientes', pctTxt(I.retCli), `Comisiones: ${pctTxt(I.retCom)}`)}${kpiSi('Mayor aseguradora', pctTxt(I.depCia), esc(I.mayor?.[0] ?? ''))}${kpiSi('10 clientes principales', pctTxt(I.top10), 'De la comisión que cruza con un cliente')}</div>
+        ${kpiSi('Retención de clientes', pctTxt(I.retCli), 'Clientes de hace 12 meses que siguen')}${kpiSi('Mayor aseguradora', pctTxt(I.depCia), esc(I.mayor?.[0] ?? ''))}${kpiSi('10 clientes principales', pctTxt(I.top10), 'De la comisión que cruza con un cliente')}</div>
       <div class="card"><h2>Simulador por múltiplo de EBITDA</h2><div class="kpis" style="margin-bottom:8px">${esc3.map(([t, c]) => `<div class="kpi"><small>${t}</small><strong data-val="${c}">${cop(I.eb12 * P[c])}</strong><small><label>Múltiplo <input type="number" data-mult="${c}" value="${P[c]}" min="0" max="50" step="0.5" style="width:84px"> veces</label></small></div>`).join('')}</div>
         <small class="muted">Valor = EBITDA de 12 meses × múltiplo. Cambia los múltiplos aquí para simular; los valores iniciales son supuestos sin fuente y se fijan en Gerencia → Automatizaciones. El EBITDA ya descuenta los honorarios de los socios-asesores y no tiene ajustes de normalización (gastos no recurrentes, remuneración de mercado de socios). No es una valoración formal.</small></div>`,
       despues: (m) => m.querySelectorAll('[data-mult]').forEach((i) => i.oninput = () => { m.querySelector(`[data-val="${i.dataset.mult}"]`).textContent = cop(I.eb12 * (Number(i.value) || 0)); }) };
@@ -1132,7 +1133,7 @@ async function finClasificar(caja, D, f, cambiar) {
 async function financiero(m, pref = prefFin()) {
   if (!finD || Date.now() - finHora > 3e5) {
     const { data, error } = await sb.rpc('financiero_tablero');
-    if (error || !data) { m.innerHTML = '<h1>Financiero</h1><div class="card"><p class="vacio">No se pudo cargar el tablero financiero. Intenta de nuevo.</p></div>'; return; }
+    if (error || !data?.cxa) { m.innerHTML = '<h1>Financiero</h1><div class="card"><p class="vacio">No se pudo cargar el tablero financiero. Intenta de nuevo.</p></div>'; return; }
     finD = data; finHora = Date.now();
   }
   const D = finD, hoyA = +D.hoy.slice(0, 4), f = { tab: 'resumen', anio: hoyA, hasta: 12, cia: '', ramo: '', asesor: '', tipo: '', dim: 'ramo', ...pref };
