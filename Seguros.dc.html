@@ -215,7 +215,9 @@ class Component extends DCLogic {
       return L('sura', 'allianz', 'axa', 'chubb', 'zurich', 'hdi', 'sbs', 'mapfre', 'mundial');
     };
     const slugify = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'y').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
-    const mk = (t, d, para) => ({ t, d, para, i: iconForName(t), logos: companiesFor(t), detalle: '/seguros/' + slugify(t) + '/', wa: wa('Hola Vera Seguros, quiero cotizar el seguro de ' + t + '.') });
+    // Coberturas sin página propia: van a la página que las incluye. Lo lee también tools/paginas-en.mjs.
+    const PAGINA = { 'incendio-y-terremoto': 'todo-riesgo-empresarial', 'rotura-de-maquinaria': 'todo-riesgo-empresarial', 'equipo-electronico': 'todo-riesgo-empresarial', 'lucro-cesante': 'todo-riesgo-empresarial', 'rc-extracontractual': 'responsabilidad-civil', 'rc-profesional': 'responsabilidad-civil', 'dyo': 'directivos-y-administradores', 'manejo': 'fraude', 'maquinaria-de-contratista': 'todo-riesgo-construccion', 'construccion-y-montaje': 'todo-riesgo-construccion', 'vida-grupo': 'vida-individual' };
+    const mk = (t, d, para) => ({ t, d, para, i: iconForName(t), logos: companiesFor(t), detalle: '/seguros/' + (PAGINA[slugify(t)] || slugify(t)) + '/', wa: wa('Hola Vera Seguros, quiero cotizar el seguro de ' + t + '.') });
     const personas = ['Auto','Moto','SOAT','Hogar','Arrendamiento','Salud','Vida individual','Accidentes personales','Exequias','Viajes y asistencia'];
     const data = [
       { key: 'personas', title: 'Seguros para personas', icon: 'P', fg: '#2d4777', bg: '#E7ECF8', items: [

@@ -397,8 +397,9 @@ ${cta(`Interested in ${e.nombre_en.toLowerCase()}?`, `Hi Vera Seguros! (English,
     if (n.includes('viaje')) return P('viaje'); if (n.includes('cyber')) return P('cyber'); if (n.includes('transporte')) return P('transporte');
     if (/cumplimiento|cauciones|garant|manejo/.test(n)) return P('cumplimiento'); if (/resp|civil|d&o/.test(n)) return P('rc'); if (n.includes('pyme')) return P('pyme');
     return P('empresa'); };
-  const item = (es, t, d, para) => { const sl = slugify(es), e2 = SEO_EN[sl] || (sl === 'salud' ? { slug_en: null } : null);
-    const href = sl === 'salud' ? '/en/health-insurance/' : e2 ? `/en/insurance/${e2.slug_en}/` : `/seguros/${sl}/`;
+  const PAGINA = Function('return ' + ((SEG.match(/const PAGINA = (\{.*?\});/) || [])[1] || '{}'))();
+  const item = (es, t, d, para) => { const sl = slugify(es), pag = PAGINA[sl] || sl, e2 = SEO_EN[pag] || (sl === 'salud' ? { slug_en: null } : null);
+    const href = sl === 'salud' ? '/en/health-insurance/' : e2 ? `/en/insurance/${e2.slug_en}/` : `/seguros/${pag}/`;
     const logos = (BYS[sl] || ['sura', 'allianz', 'axa', 'chubb']).slice(0, 6).map((k) => `<img src="/assets/lg/${LGS[k]}.png" alt="" loading="lazy">`).join('');
     return { t, d, para, href, logos, ico: ICO_SEG(es), wa: WA(`Hi Vera Seguros! (English, please) I would like a quote: ${t}.`) }; };
   const GRUPOS = [
