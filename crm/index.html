@@ -320,7 +320,23 @@ const guardo = async (consulta, texto = 'No se pudo guardar. Intenta de nuevo.')
 // Funciones del servidor: el mensaje real viene en el cuerpo aunque la respuesta sea un error (tope diario, datos faltantes…).
 const llamar = async (fn, body) => { const { data, error } = await sb.functions.invoke(fn, { body }); return data ?? (await error?.context?.json?.().catch(() => null)) ?? { error: 'error de conexión' }; };
 
+// Invitación por correo: el enlace solo se gasta al pulsar el botón; luego cada quien crea su contraseña.
+function pantallaInvitacion(token, tipo) {
+  app.innerHTML = `<form class="login card" id="f"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"><h2>Bienvenido al CRM</h2>
+    <p class="muted">Pulsa el botón y crea tu contraseña.</p><button class="b">Continuar</button><p id="msg" class="vencida" role="alert"></p><p><a href="#" id="login">Ya tengo contraseña</a></p></form>`;
+  document.getElementById('login').onclick = (e) => { e.preventDefault(); history.replaceState(null, '', location.pathname); inicio(); };
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    history.replaceState(null, '', location.pathname);
+    const habia = arrancado, { error } = await sb.auth.verifyOtp({ token_hash: token, type: tipo });
+    if (error) { document.getElementById('msg').textContent = 'El enlace ya se usó o venció. Pídele a gerencia otro.'; return; }
+    if (habia) inicio(); // había otra sesión abierta: onAuthStateChange no vuelve a arrancar
+  };
+}
 async function inicio() {
+  const inv = location.hash.match(/^#invitacion=([\w-]+)&t=(invite|recovery)$/);
+  if (inv) return pantallaInvitacion(inv[1], inv[2]);
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return pantallaLogin();
   const { data, error: sinRed } = await sb.rpc('mi_empleado');
