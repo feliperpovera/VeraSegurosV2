@@ -46,9 +46,10 @@
 .v-nav-links a{font-size:14px;letter-spacing:-.01em;color:var(--ink-2);text-decoration:none;padding:10px 0;transition:color .2s ease}
 .v-nav-links a:hover,.v-nav-links a[aria-current="page"]{color:var(--ink)}
 .v-nav-links a[aria-current="page"]{font-weight:600}
-.v-sub{position:relative;display:flex;align-items:center}.v-sub>a::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+/* .v-sub también es el subtítulo del sitio: lo del menú va siempre bajo .v-nav */
+.v-nav .v-sub{position:relative;display:flex;align-items:center;margin:0;max-width:none;line-height:inherit}.v-nav .v-sub>a::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .v-sub-m{position:absolute;top:100%;left:-16px;min-width:270px;padding:8px;background:#fff;border:1px solid var(--hairline);border-radius:16px;box-shadow:0 18px 40px -16px rgba(0,0,0,.28);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .15s ease,transform .15s ease,visibility .15s;z-index:60}
-.v-sub:hover .v-sub-m,.v-sub:focus-within .v-sub-m{opacity:1;visibility:visible;transform:none}.v-sub-m a{display:block;padding:12px 14px!important;border-radius:10px;font-size:15px!important}.v-sub-m a:hover,.v-sub-m a:focus-visible{background:var(--parchment)}
+.v-nav .v-sub:hover .v-sub-m,.v-nav .v-sub:focus-within .v-sub-m{opacity:1;visibility:visible;transform:none}.v-sub-m a{display:block;padding:12px 14px!important;border-radius:10px;font-size:15px!important}.v-sub-m a:hover,.v-sub-m a:focus-visible{background:var(--parchment)}
 @media (prefers-reduced-motion:reduce){.v-sub-m{transition:none;transform:none}}
 .v-nav .v-btn{font-size:14px;padding:7px 15px;gap:6px}
 .v-lang{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:34px;padding:0 10px;border:1px solid var(--hairline);border-radius:980px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink-2);text-decoration:none;transition:color .2s ease,border-color .2s ease}
@@ -292,7 +293,7 @@ body ul.v-grid{display:flex;flex-wrap:wrap;justify-content:center}
 body ul.v-grid>li{flex:0 0 calc(33.33% - 8px);max-width:150px}
 @media (min-width:834px){body ul.v-grid>li{flex-basis:150px}}
 /* ---------- Fotos por tema en los encabezados (data-tema lo pone conversion.js) ---------- */
-html[data-tema=salud]{--foto:url(/assets/fotos/salud.jpg)}html[data-tema=autos]{--foto:url(/assets/fotos/autos.jpg)}html[data-tema=hogar]{--foto:url(/assets/fotos/hogar.jpg)}html[data-tema=vida]{--foto:url(/assets/fotos/vida.jpg)}html[data-tema=empresas]{--foto:url(/assets/fotos/empresas.jpg)}html[data-tema=viaje]{--foto:url(/assets/fotos/viaje.jpg)}html[data-tema=general]{--foto:url(/assets/fotos/general.jpg)}
+html[data-tema=salud]{--foto:url(/assets/fotos/salud.jpg)}html[data-tema=autos]{--foto:url(/assets/fotos/autos.jpg)}html[data-tema=hogar]{--foto:url(/assets/fotos/hogar.jpg)}html[data-tema=vida]{--foto:url(/assets/fotos/vida.jpg)}html[data-tema=empresas]{--foto:url(/assets/fotos/empresas.jpg)}html[data-tema=viaje]{--foto:url(/assets/fotos/viaje.jpg)}html[data-tema=carga]{--foto:url(/assets/fotos/carga.jpg)}html[data-tema=general]{--foto:url(/assets/fotos/general.jpg)}
 html[data-tema] body .hero,html[data-tema] body .v-hero,html[data-tema] body .v-page-hero{background:linear-gradient(180deg,rgba(15,24,45,.72),rgba(19,31,56,.94)),var(--foto) center/cover no-repeat;color:#fff;border-radius:0 0 34px 34px}
 html[data-tema] body .v-hero h1,html[data-tema] body .v-page-hero h1,html[data-tema] body .v-page-hero h2{color:#fff}
 html[data-tema] body .v-hero p,html[data-tema] body .v-hero li,html[data-tema] body .v-page-hero p{color:#dbe2ee}
@@ -377,3 +378,7 @@ body ul.relacionados.v-grid>li{border:0}
 body ul.relacionados.v-grid a.v-app{text-decoration:none;min-height:0;justify-content:flex-start;color:#1d2433}
 body ul.relacionados.v-grid a.v-app::after{content:none}
 body .v-hero .en-badge{display:none}
+/* Utilitarios: velo más claro en el centro para que se vean los camiones; oscuro donde hay texto */
+@media (min-width:834px){html[data-tema=carga] body section.cot:not(.abierto){background:linear-gradient(180deg,rgba(15,24,45,.8) 0,rgba(15,24,45,.7) 190px,rgba(15,24,45,.3) 330px,rgba(15,24,45,.35) 72%,rgba(19,31,56,.9) 100%),var(--foto) 62% 60%/cover no-repeat}}
+/* Con las ofertas abiertas el cotizador va sobre fondo claro, sin foto */
+html[data-tema] body section.cot.abierto{background:none}

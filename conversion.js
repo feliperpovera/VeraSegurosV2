@@ -40,6 +40,7 @@
 (function () {
   var r = location.pathname.toLowerCase(), t = 'general';
   if (/salud|health|prepagada|medic|eps|embaraz/.test(r)) t = 'salud';
+  else if (/utilitari|camion|\/carga|cargo|mercanc|logistic|taxi/.test(r)) t = 'carga';
   else if (/auto|carro|moto|soat|vehic|\/car/.test(r)) t = 'autos';
   else if (/hogar|arrend|home/.test(r)) t = 'hogar';
   else if (/vida|pension|exequi|life|accident/.test(r)) t = 'vida';
