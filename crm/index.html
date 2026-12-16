@@ -2650,11 +2650,24 @@ async function revisar(m) {
 // Vigía (función vigia_revisar, cada 15 min): hallazgos abiertos por regla. Se cierran solos cuando el dato se corrige.
 const VIGIA = { vence_sin_renovar: 'Vencen en 3 días sin renovar', renovada_sin_periodo: 'Renovadas sin periodo nuevo', renovada_sin_pago: 'Renovadas sin pago de la aseguradora', prima_caratula: 'Prima distinta a la carátula',
   prima_maestro: 'Prima menor a lo que reporta la aseguradora', comision_pct: 'Comisiones que no cuadran con el %', pagada_sin_poliza: 'Pagadas por la aseguradora y no están en el CRM',
-  sin_cliente: 'Pólizas sin cliente', sin_vigencia: 'Sin fecha de fin', prima_cero: 'Con prima $0', sin_contacto: 'Clientes sin celular ni correo' };
+  sin_cliente: 'Pólizas sin cliente', sin_vigencia: 'Sin fecha de fin', prima_cero: 'Sin prima en el CRM', sin_contacto: 'Clientes sin celular ni correo' };
+// Cada alerta explica por qué pasa y qué hacer, en palabras del equipo.
+const VIGIA_AYUDA = {
+  vence_sin_renovar: 'Si nadie la gestiona, el cliente queda sin cobertura. Llámalo hoy y marca el resultado en Renovaciones.',
+  renovada_sin_periodo: 'Alguien la marcó como renovada, pero no está la carátula del año nuevo. Cárgala, o cambia el estado si no renovó.',
+  renovada_sin_pago: 'Dice renovada y la aseguradora no ha pagado comisión después del vencimiento. Puede que el cliente no pagara o que renovara con otro número. Confírmalo con la aseguradora.',
+  prima_caratula: 'El valor escrito en el CRM y el leído en la carátula son distintos. Abre el PDF y deja el de la carátula.',
+  prima_maestro: 'La aseguradora ha recaudado más de lo que dice el CRM. Suele pasar en colectivas con ingresos de personas, cuando hubo un aumento de valor, o cuando en el CRM quedó una sola cuota en vez del año.',
+  comision_pct: 'La comisión pagada no es el porcentaje que dice el mismo informe. Si pagaron de menos, reclámalo; si es un ajuste o una devolución, no hay que hacer nada.',
+  pagada_sin_poliza: 'Vera cobró comisión de una póliza que no está en el CRM. Busca la carátula y cárgala. Las de ARL no traen carátula anual: se afilian una vez y cotizan cada mes.',
+  sin_cliente: 'La póliza existe pero no está unida a ninguna persona o empresa. Ábrela y asígnale el tomador.',
+  sin_vigencia: 'Sin fecha de fin no avisa la renovación. Escríbela desde la carátula. En salud suele ser un año después del inicio; las de ARL no tienen fecha de fin.',
+  prima_cero: 'Casi nunca es una póliza gratis: normalmente la prima no se leyó del PDF. Cada caso dice la causa y qué hacer. Los seguros saldados, los prorrogados y los anexos del banco no salen aquí, porque es normal que no cobren.',
+  sin_contacto: 'No le llegan avisos de pago ni de renovación, y no puede entrar al portal. Pídele al menos el celular.' };
 function tarjetaVigia(v) {
   const grupos = Object.keys(VIGIA).map((r) => [r, v.filter((x) => x.regla === r)]).filter(([, l]) => l.length);
   return `<div class="card"><h2>Vigía de pólizas y cifras · ${v.length}</h2><p class="muted">Se revisa solo cada 15 minutos. Al corregir el dato, el caso desaparece en la siguiente revisión.</p>
-    ${grupos.length ? grupos.map(([r, l]) => `<details${l.some((x) => x.urgente) ? ' open' : ''}><summary><b>${VIGIA[r]}</b> · ${l.length}</summary><ul class="lt">${l.slice(0, 100).map((x) =>
+    ${grupos.length ? grupos.map(([r, l]) => `<details${l.some((x) => x.urgente) ? ' open' : ''}><summary><b>${VIGIA[r]}</b> · ${l.length}</summary>${VIGIA_AYUDA[r] ? `<p class="muted" style="margin:8px 0">${VIGIA_AYUDA[r]}</p>` : ''}<ul class="lt">${l.slice(0, 100).map((x) =>
       `<li>${x.persona_id ? `<a href="#" data-p="${x.persona_id}">${esc(x.texto)}</a>` : esc(x.texto)}</li>`).join('')}</ul>${l.length > 100 ? `<p class="muted">Se muestran 100 de ${l.length}.</p>` : ''}</details>`).join('')
       : '<p class="vacio">Todo en orden.</p>'}</div>`;
 }
