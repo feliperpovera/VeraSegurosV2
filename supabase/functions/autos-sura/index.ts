@@ -6,6 +6,7 @@
 // Acciones (POST JSON): cotizar (individual o colectiva), expedir (guarda la solicitud y pide cobrar), pagado (asesor: comprobante → SURA expide), estado.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { credenciales } from "../_shared/credenciales.ts";
+import { codigoOk, codigoWaOk } from "../_shared/codigo_wa.ts";
 
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 // Primero lo guardado en CRM → APIs propias → API SURA (se relee en cada solicitud), luego los secretos.
@@ -37,7 +38,7 @@ async function sura(url: string, init: RequestInit = {}) {
   return { status: r.status, body };
 }
 
-// Twilio Verify: el mismo servicio que el cotizador general (el SMS lo envía la función autos).
+// Reserva (2026-12-16): la página usa WhatsApp o correo. Twilio Verify: el mismo servicio que el cotizador general (el SMS lo envía la función autos).
 async function smsOk(tel: string, code: string) {
   if (!code) return false;
   const r = await fetch(`https://verify.twilio.com/v2/Services/${env("TWILIO_VERIFY_SID")}/VerificationCheck`, { method: "POST",
@@ -93,7 +94,13 @@ async function cotizar(b: any, ip: string, emp: any) {
   const nac = /^\d{4}-\d{2}-\d{2}$/.test(b.nacimiento) ? b.nacimiento : "", tel = dig(b.telefono, 10), email = txt(b.email, 120);
   if ((!placa && !(fasecolda && modelo)) || (placa && !/^[A-Z0-9]{5,7}$/.test(placa)) || doc.length < 5 || ciudad.length < 4 || !nombres || !apellidos || !nac
     || !/^3\d{9}$/.test(tel) || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email) || b.acepta !== true) return { status: 400, body: { ok: false, error: "datos" } };
-  if (!emp && !(await smsOk(tel, dig(b.codigo, 8)))) return { status: 200, body: { ok: false, error: "codigo" } };
+  const cod = dig(b.codigo, 8);
+  // Identidad de prueba: código fijo, sin guardar, sin correos y sin llamar a SURA.
+  if (!emp && email.toLowerCase() === "pruebas@veraseguros.com" && tel === "3000000000") {
+    const { data: k } = await db.from("config_interna").select("v").eq("k", "prueba_codigo").maybeSingle();
+    return { status: 200, body: cod && cod === k?.v ? { ok: false, error: "agentemotor", prueba: true } : { ok: false, error: "codigo" } };
+  }
+  if (!emp && !(b.via === "whatsapp" ? await codigoWaOk(db, tel, cod) : b.via === "correo" ? await codigoOk(db, email.toLowerCase(), cod) : await smsOk(tel, cod))) return { status: 200, body: { ok: false, error: "codigo" } };
 
   const ip_hash = await sha(ip + new Date().toISOString().slice(0, 10)), desde = new Date(Date.now() - 86_400_000).toISOString();
   const [{ count: mias }, { count: total }] = await Promise.all([
@@ -102,7 +109,7 @@ async function cotizar(b: any, ip: string, emp: any) {
   if ((!emp && (mias ?? 0) >= POR_IP_DIA) || (total ?? 0) >= TOPE_DIA) return { status: 429, body: { ok: false, error: "limite" } };
 
   const [n1, ...n2] = nombres.split(" "), [a1, ...a2] = apellidos.split(" ");
-  const datos = { placa, fasecolda, modelo, ceroKm, ...(colectiva ? { colectiva } : {}), tipoDoc, doc, ciudad, nombres, apellidos, nac, tel, email, utm: emp ? { source: "crm", medium: "asesor" } : b.utm ?? null, ...(emp ? { empleado: emp.email, empleado_nombre: emp.nombre } : {}),
+  const datos = { placa, fasecolda, modelo, ceroKm, ...(colectiva ? { colectiva } : {}), tipoDoc, doc, ciudad, nombres, apellidos, nac, tel, email, utm: emp ? { source: "crm", medium: "asesor" } : b.utm ?? null, ...(emp ? {} : { codigo_via: b.via === "correo" || b.via === "whatsapp" ? b.via : "sms" }), ...(emp ? { empleado: emp.email, empleado_nombre: emp.nombre } : {}),
     consentimiento: { fecha: new Date().toISOString(), version: "2026-11-27" } };
   const t = crypto.randomUUID().replace(/-/g, "");
   const { data: c, error } = await db.from("sura_cotizacion").insert({ token: t, ip_hash, datos }).select("id").single();
@@ -275,7 +282,7 @@ function htmlInterno(d: any, planes: any[], nota: string) {
   return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;color:#1d2433">
   <h2 style="color:#0033a0;margin:0 0 12px">Autos SURA (${d.empleado ? "CRM · " + esc(d.empleado_nombre || d.empleado) : "landing de pauta"}): ${esc(d.nombres)} ${esc(d.apellidos)}</h2>
   ${nota ? `<p style="background:#fff8e1;padding:10px 12px;border-radius:8px">${nota}</p>` : ""}
-  <table style="font-size:14px;border-collapse:collapse">${f("Celular", d.tel)}${f("Correo", d.email)}${f("Documento", `${d.tipoDoc} ${d.doc}`)}${f("Nacimiento", d.nac)}${f("Ciudad (DANE)", d.ciudad)}${f("Vehículo", d.placa ? "Placa " + d.placa : `0 km · Fasecolda ${d.fasecolda} · ${d.modelo}`)}${d.colectiva ? f("Póliza colectiva", d.colectiva) : ""}${f("Origen", d.utm ? [d.utm.source, d.utm.medium, d.utm.campaign].filter(Boolean).join(" / ") : "")}</table>
+  <table style="font-size:14px;border-collapse:collapse">${f("Celular", d.tel + (d.codigo_via === "correo" ? " (sin confirmar)" : ""))}${f("Correo", d.email)}${f("Documento", `${d.tipoDoc} ${d.doc}`)}${f("Nacimiento", d.nac)}${f("Ciudad (DANE)", d.ciudad)}${f("Vehículo", d.placa ? "Placa " + d.placa : `0 km · Fasecolda ${d.fasecolda} · ${d.modelo}`)}${d.colectiva ? f("Póliza colectiva", d.colectiva) : ""}${f("Origen", d.utm ? [d.utm.source, d.utm.medium, d.utm.campaign].filter(Boolean).join(" / ") : "")}</table>
   ${planes.length ? `<h3 style="color:#0033a0">Planes</h3><table style="width:100%;font-size:14px;border-collapse:collapse">${planes.map((p) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e2e3e8">${esc(p.nombre)}</td><td style="padding:6px 0;border-bottom:1px solid #e2e3e8;text-align:right">${p.ok ? `<b>${peso(p.pagos?.[0]?.primaTotal ?? 0)}</b> · cot. ${esc(p.idCotizacion)}` : esc(p.motivo)}</td></tr>`).join("")}</table>` : ""}
   <p style="margin:20px 0"><a href="${wa}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">Escribirle por WhatsApp</a></p></div>`;
 }

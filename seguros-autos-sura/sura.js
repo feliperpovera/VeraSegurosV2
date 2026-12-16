@@ -129,7 +129,7 @@
     evento('vehiculo', { modo: st.modo }); paso('p-per'); $('doc').focus();
   };
 
-  // Paso 2: SMS y cotización
+  // Paso 2: código y cotización
   var per = null;
   function leerPer() {
     var d = { tipoDoc: st.doc, doc: $('doc').value.replace(/\D/g, ''), nombres: $('nombres').value.trim(), apellidos: $('apellidos').value.trim(), nacimiento: fecha('nac'),
@@ -144,26 +144,32 @@
     if (!$('acepta').checked) return mal('acepta', 'e-per', 'Para cotizar debes autorizar el tratamiento de tus datos.');
     return d;
   }
-  function enviarSms() {
-    $('b-per').disabled = true;
-    return post('autos', { accion: 'sms', telefono: per.telefono }).then(function (r) {
+  // Código por WhatsApp (confirma el celular); si no sale o el cliente lo pide, por correo.
+  var VIA = 'whatsapp';
+  function enviarCodigo(via) {
+    VIA = via; $('b-per').disabled = true;
+    return post('autos', via === 'correo' ? { accion: 'codigo_correo', correo: per.email } : { accion: 'codigo_wa', telefono: per.telefono }).then(function (r) {
+      if (!r.ok && via === 'whatsapp' && r.error !== 'limite') return enviarCodigo('correo');
       $('b-per').disabled = false;
-      if (!r.ok) return mal('tel', 'e-per', 'No pudimos enviar el SMS a ese celular. Revísalo o escríbenos por WhatsApp.');
-      $('c-codigo').hidden = false; $('b-per').textContent = 'Ver mis precios'; $('codigo').focus();
+      if (!r.ok) return mal(via === 'correo' ? 'email' : 'tel', 'e-per', r.error === 'limite' ? 'Ya pediste varios códigos. Espera unos minutos.' : 'No pudimos enviar el código. Revisa tu celular y tu correo, o escríbenos por WhatsApp.');
+      $('codigo-l').textContent = via === 'correo' ? 'Código que te enviamos a ' + per.email : 'Código que te enviamos por WhatsApp';
+      $('por-correo').hidden = via === 'correo';
+      $('c-codigo').hidden = false; $('b-per').textContent = 'Ver mis precios'; $('codigo').value = ''; $('codigo').focus();
       $('e-per').textContent = '';
     });
   }
-  $('reenviar').onclick = function () { if (per) enviarSms(); };
+  $('reenviar').onclick = function () { if (per) enviarCodigo(VIA); };
+  $('por-correo').onclick = function () { if (per) enviarCodigo('correo'); };
   $('p-per').onsubmit = function (e) {
     e.preventDefault(); $('e-per').textContent = '';
     var d = leerPer(); if (!d) return;
     if (CRM) { per = d; $('b-per').disabled = true; $('b-per').textContent = 'Cotizando…'; return cotizar(Object.assign({ accion: 'cotizar', acepta: true, utm: utm }, veh, per)); } // sesión del asesor: sin SMS
-    if ($('c-codigo').hidden || !per || per.telefono !== d.telefono) { per = d; return enviarSms(); }
+    if ($('c-codigo').hidden || !per || per.telefono !== d.telefono || (VIA === 'correo' && per.email !== d.email)) { per = d; return enviarCodigo('whatsapp'); }
     per = d;
     var codigo = $('codigo').value.replace(/\D/g, '');
-    if (codigo.length < 4) return mal('codigo', 'e-per', 'Escribe el código que te llegó por SMS.');
+    if (codigo.length < 4) return mal('codigo', 'e-per', 'Escribe el código que te enviamos.');
     $('b-per').disabled = true; $('b-per').textContent = 'Verificando…';
-    cotizar(Object.assign({ accion: 'cotizar', codigo: codigo, acepta: true, utm: utm }, veh, per));
+    cotizar(Object.assign({ accion: 'cotizar', codigo: codigo, via: VIA, acepta: true, utm: utm }, veh, per));
   };
 
   function cotizar(body) {

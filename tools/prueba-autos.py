@@ -29,6 +29,13 @@ def main(codigo):
         return r
     r = post(API, {"accion": "codigo_correo", "correo": CLIENTE["email"]}); paso("código por correo (no se envía)", r, r.get("ok"))
     r = post(API, {"accion": "sms", "telefono": CLIENTE["telefono"]}); paso("código por SMS (sin Twilio)", r, r.get("ok"))
+    r = post(API, {"accion": "codigo_wa", "telefono": CLIENTE["telefono"]}); paso("código por WhatsApp (no se envía)", r, r.get("ok"))
+    r = post(API, {"accion": "codigo_wa", "telefono": "604"}); paso("celular inválido se rechaza", r, r.get("error") == "telefono")
+    r = post(API, {"accion": "cotizar", **CLIENTE, "email": "pruebas2@veraseguros.com", "via": "whatsapp", "codigo": "000001"}); paso("WhatsApp: código sin pedir se rechaza", r, r.get("error") == "codigo")
+    sura = {"accion": "cotizar", "placa": "ABC123", "doc": "1000000000", "ciudad": "05001", "nombres": "Prueba", "apellidos": "Vera", "nacimiento": "1990-01-01", "telefono": CLIENTE["telefono"], "email": CLIENTE["email"], "acepta": True, "via": "whatsapp"}
+    r = post(API + "-sura", {**sura, "codigo": "000001"}); paso("SURA: código equivocado se rechaza", r, r.get("error") == "codigo")
+    r = post(API + "-sura", {**sura, "codigo": codigo}); paso("SURA: código correcto", r, r.get("prueba"))
+    r = post(API + "-sura", {**sura, "email": "pruebas2@veraseguros.com", "codigo": codigo}); paso("SURA: el código fijo no sirve con otro correo", r, r.get("error") == "codigo")
     r = post(API, {"accion": "cotizar", **CLIENTE, "codigo": "000001"}); paso("código equivocado se rechaza", r, r.get("error") == "codigo")
     r = post(API, {"accion": "cotizar", **CLIENTE, "cedula": CLIENTE["telefono"], "codigo": codigo}); paso("cédula igual al celular se explica", r, r.get("error") == "iguales")
     r = post(API, {"accion": "cotizar", **CLIENTE, "uso": "taxi_urbano", "placa_tipo": "publico", "codigo": codigo}); paso("cotizar utilitario/público", r, r.get("ok") and r.get("prueba"))

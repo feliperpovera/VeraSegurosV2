@@ -230,7 +230,7 @@ footer p+p{margin-top:8px}footer a{color:#fff}
         <button class="btn btn-azul ancho" type="submit">Continuar</button>
       </form>
 
-      <!-- Paso 2: datos y SMS -->
+      <!-- Paso 2: datos y código (WhatsApp o correo) -->
       <form id="p-per" novalidate hidden>
         <div class="seg" role="group" aria-label="Tipo de documento"><button type="button" class="on" data-doc="C" aria-pressed="true">Cédula</button><button type="button" data-doc="E" aria-pressed="false">Cédula de extranjería</button></div>
         <label for="doc">Número de documento</label><input id="doc" inputmode="numeric" maxlength="12" autocomplete="off">
@@ -239,7 +239,7 @@ footer p+p{margin-top:8px}footer a{color:#fff}
         <label>Género</label><div class="seg" role="group" aria-label="Género"><button type="button" data-gen="M" aria-pressed="false">Masculino</button><button type="button" data-gen="F" aria-pressed="false">Femenino</button></div>
         <div class="dos"><div><label for="tel">Celular</label><input id="tel" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national"></div><div><label for="email">Correo</label><input id="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120"></div></div>
         <label class="chk"><input type="checkbox" id="acepta"> <span>Autorizo a Vera Asesores Ltda. y a Seguros Generales Suramericana S.A. a tratar mis datos para cotizar y expedir mi seguro, según la <a href="/politica-tratamiento-datos.html" target="_blank" rel="noopener">política de datos</a>.</span></label>
-        <div id="c-codigo" hidden><label for="codigo">Código que te enviamos por SMS</label><input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8" class="codigo"><button type="button" class="link" id="reenviar">Reenviar código</button></div>
+        <div id="c-codigo" hidden><label for="codigo" id="codigo-l">Código que te enviamos por WhatsApp</label><input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="8" class="codigo"><button type="button" class="link" id="reenviar">Reenviar código</button> · <button type="button" class="link" id="por-correo">Recibirlo por correo</button></div>
         <p class="err" id="e-per" role="alert"></p>
         <div class="acc"><button type="button" class="btn btn-borde" data-volver="p-veh">Atrás</button><button class="btn btn-azul" type="submit" id="b-per">Enviar código</button></div>
       </form>
@@ -358,6 +358,6 @@ footer p+p{margin-top:8px}footer a{color:#fff}
 </footer>
 
 <a class="wa-flot" href="https://wa.me/573156705627?text=Hola%2C%20quiero%20cotizar%20el%20seguro%20de%20autos%20SURA" aria-label="Escribir por WhatsApp" data-wa="flotante"><svg aria-hidden="true"><use href="#wa"/></svg></a>
-<script src="/seguros-autos-sura/sura.js" defer></script>
+<script src="/seguros-autos-sura/sura.js?v=20261216" defer></script>
 </body>
 </html>

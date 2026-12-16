@@ -3,6 +3,7 @@
 // Agente Motor llama a ?cb=<id>.<token> con cada oferta (policy_list) o error (error_message).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import * as qualitas from "../_shared/qualitas.ts";
+import { codigoWaOk, enviarCodigoWa } from "../_shared/codigo_wa.ts";
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const API = "https://apipro.agentemotor.com";
 const SUPA = Deno.env.get("SUPABASE_URL")!;
@@ -36,6 +37,7 @@ async function agm(path: string, init: RequestInit = {}) {
   if (r.status >= 400) console.error(`agm ${path.split("?")[0]} ${r.status} ${JSON.stringify(body).slice(0, 200)} tenant=${TENANT}`);
   return { status: r.status, body };
 }
+// Reserva desde 2026-12-16: las páginas piden el código por WhatsApp (_shared/codigo_wa.ts) o correo.
 // Verificación por SMS con Twilio Verify (secretos TWILIO_SID, TWILIO_TOKEN, TWILIO_VERIFY_SID). Sin secretos no se cotiza.
 async function verify(path: string, form: Record<string, string>) {
   const r = await fetch(`https://verify.twilio.com/v2/Services/${(Deno.env.get("TWILIO_VERIFY_SID") ?? "").trim()}/${path}`, { method: "POST",
@@ -300,7 +302,7 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   // Sin límite de cotizaciones (decisión de Felipe, 2026-12-09): toda persona con el celular verificado por SMS puede cotizar.
   const ip_hash = await sha(ip + new Date().toISOString().slice(0, 10));
   const porCorreo = b.via === "correo", prueba = !emp && esPrueba(email, tel);
-  if (prueba ? !codigo || codigo !== await codigoPrueba() : !previo && !emp && !viaSura && (!codigo || !(porCorreo ? await codigoCorreoOk(email.toLowerCase(), codigo) : (await verify("VerificationCheck", { To: "+57" + tel, Code: codigo }))?.status === "approved")))
+  if (prueba ? !codigo || codigo !== await codigoPrueba() : !previo && !emp && !viaSura && (!codigo || !(porCorreo ? await codigoCorreoOk(email.toLowerCase(), codigo) : b.via === "whatsapp" ? await codigoWaOk(db, tel, codigo) : (await verify("VerificationCheck", { To: "+57" + tel, Code: codigo }))?.status === "approved")))
     return { status: 200, body: { ok: false, error: "codigo" } };
 
   // El valor Fasecolda lo consulta el servidor (consulta sin costo), no se confía en el del navegador.
@@ -339,7 +341,9 @@ async function cotizar(b: any, ip: string, emp: string | null) {
 
   const guia0 = factura && b.marca ? Number((await versiones(b.marca, modelo, b.ref, true).catch(() => [])).find((x: any) => String(x.fasecolda) === fasecolda)?.valor) || 0 : 0; // solo para comparar
   const quien = emp ? (await db.from("empleado").select("nombre").eq("email", emp).maybeSingle()).data?.nombre ?? emp : null;
-  const datos = { placa, fasecolda, modelo, ceroKm, doc, ciudad, nac, genero, nombre, apellido, email, tel, ...(uso || previo?.datos?.uso ? { uso: uso || previo.datos.uso } : {}), ...(placaPub || previo?.datos?.placa_tipo ? { placa_tipo: "publico" } : {}), // al retomar por correo se conserva el uso utm: emp ? { source: "crm", medium: "asesor" } : b.utm ?? null,
+  const codigo_via = emp || viaSura ? null : previo ? previo.datos?.codigo_via : porCorreo ? "correo" : b.via === "whatsapp" ? "whatsapp" : "sms"; // correo = celular sin confirmar
+  const datos = { ...(codigo_via ? { codigo_via } : {}), placa, fasecolda, modelo, ceroKm, doc, ciudad, nac, genero, nombre, apellido, email, tel, ...(uso || previo?.datos?.uso ? { uso: uso || previo.datos.uso } : {}), ...(placaPub || previo?.datos?.placa_tipo ? { placa_tipo: "publico" } : {}), // al retomar por correo se conserva el uso
+    utm: emp ? { source: "crm", medium: "asesor" } : b.utm ?? null,
     ...(empresa ? { empresa } : {}), ...(factura ? { factura, guia0 } : {}), ...(ren ? { renovacion: ren } : {}), ...(excluir.length ? { excluir } : {}),
     ...(valor ? { guia, valor, pct, consentimiento: { fecha: new Date().toISOString(), version: "2026-11-24" } } : {}), ...(emp ? { empleado: emp, empleado_nombre: quien } : {}) };
   const t = crypto.randomUUID().replace(/-/g, "");
@@ -506,7 +510,7 @@ function htmlInterno(c: any, ofertas: any[], fallas: any[]) {
   const wa = `https://wa.me/57${d.tel}?text=` + encodeURIComponent(`Hola ${saludo(d)}, te escribo de Vera Seguros por la cotización de tu seguro todo riesgo${d.placa ? " para la placa " + d.placa : ""}${d.valor ? `, asegurado por ${peso(d.valor)}, por debajo del valor Fasecolda (${peso(d.guia)})` : ""}.${premium ? ` La mejor opción Premium en precio es ${lineaVera(premium)} al año.` : ""} Aquí está tu comparativo en PDF: ${pdfVera(c)}${premium ? " ¿Te ayudo a expedirla?" : ""}`);
   return `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;color:#1d2433">
   <h2 style="color:#203152;margin:0 0 12px">${delCrm(d) ? "Cotización de autos desde el CRM" : "Nueva cotización de autos"}: ${esc(d.nombre)} ${esc(d.apellido)}</h2>${avisoCrm(d)}
-  <table style="font-size:14px;border-collapse:collapse">${fila("Celular", d.tel)}${d.uso || d.placa_tipo ? fila("Uso del vehículo", `${String(d.uso || "particular").replace(/_/g, " ")}${d.placa_tipo === "publico" ? " · placa pública" : ""}`) : ""}${fila("Correo", d.email)}${d.empresa ? fila("Empresa", `${d.empresa.razon} · NIT ${d.empresa.nit}-${d.empresa.dv}`) + fila("Representante legal", `${d.empresa.rep.nombre} ${d.empresa.rep.apellido} · C.C. ${d.empresa.rep.doc}`) + (d.empresa.direccion ? fila("Dirección", d.empresa.direccion) : "") : fila("Cédula", d.doc)}${fila("Nacimiento", d.nac)}${fila("Género", d.genero)}${fila("Ciudad (código)", d.ciudad)}${fila("Vehículo", [d.placa ? "Placa " + d.placa : "0 km", c.veh?.brand ? `${c.veh.brand} ${c.veh.line ?? ""} · ${c.veh.model ?? ""}` : d.modelo ? "modelo " + d.modelo : ""].filter(Boolean).join(" · "))}${fila("Fasecolda", c.veh?.codification?.code ?? d.fasecolda)}${d.factura ? fila("Valor factura (cotizado)", peso(d.factura)) + fila("Valor Fasecolda 0 km", d.guia0 ? peso(d.guia0) : "") : d.valor ? fila("Valor Fasecolda", peso(d.guia)) + fila("Valor pedido", `${peso(d.valor)} (${d.pct}% por debajo de Fasecolda; el cliente aceptó)`) : fila("Valor asegurado", c.veh?.vehicle_risk?.commercial_price ? peso(c.veh.vehicle_risk.commercial_price) : "")}${fila("Estado", c.estado)}${fila("Ref. Agente Motor", c.opp_id)}${fila("Fecha", new Date(c.creado).toLocaleString("es-CO", { timeZone: "America/Bogota" }))}${fila("Origen", d.utm ? [d.utm.source, d.utm.medium, d.utm.campaign].filter(Boolean).join(" / ") : "")}</table>
+  <table style="font-size:14px;border-collapse:collapse">${fila("Celular", d.tel + (d.codigo_via === "correo" ? " (sin confirmar)" : ""))}${d.uso || d.placa_tipo ? fila("Uso del vehículo", `${String(d.uso || "particular").replace(/_/g, " ")}${d.placa_tipo === "publico" ? " · placa pública" : ""}`) : ""}${fila("Correo", d.email)}${d.empresa ? fila("Empresa", `${d.empresa.razon} · NIT ${d.empresa.nit}-${d.empresa.dv}`) + fila("Representante legal", `${d.empresa.rep.nombre} ${d.empresa.rep.apellido} · C.C. ${d.empresa.rep.doc}`) + (d.empresa.direccion ? fila("Dirección", d.empresa.direccion) : "") : fila("Cédula", d.doc)}${fila("Nacimiento", d.nac)}${fila("Género", d.genero)}${fila("Ciudad (código)", d.ciudad)}${fila("Vehículo", [d.placa ? "Placa " + d.placa : "0 km", c.veh?.brand ? `${c.veh.brand} ${c.veh.line ?? ""} · ${c.veh.model ?? ""}` : d.modelo ? "modelo " + d.modelo : ""].filter(Boolean).join(" · "))}${fila("Fasecolda", c.veh?.codification?.code ?? d.fasecolda)}${d.factura ? fila("Valor factura (cotizado)", peso(d.factura)) + fila("Valor Fasecolda 0 km", d.guia0 ? peso(d.guia0) : "") : d.valor ? fila("Valor Fasecolda", peso(d.guia)) + fila("Valor pedido", `${peso(d.valor)} (${d.pct}% por debajo de Fasecolda; el cliente aceptó)`) : fila("Valor asegurado", c.veh?.vehicle_risk?.commercial_price ? peso(c.veh.vehicle_risk.commercial_price) : "")}${fila("Estado", c.estado)}${fila("Ref. Agente Motor", c.opp_id)}${fila("Fecha", new Date(c.creado).toLocaleString("es-CO", { timeZone: "America/Bogota" }))}${fila("Origen", d.utm ? [d.utm.source, d.utm.medium, d.utm.campaign].filter(Boolean).join(" / ") : "")}</table>
   <h3 style="color:#203152;margin:20px 0 8px">Ofertas (${ofertas.length})</h3>
   ${ofertas.length ? `<table style="width:100%;font-size:14px;border-collapse:collapse">${ofertas.map((o) => `<tr><td style="padding:6px 0;border-bottom:1px solid #e2e3e8">${esc(o.aseguradora)} · ${esc(o.plan)}${o.nivel ? ` <span style="color:#646a78">(${esc(o.nivel)})</span>` : ""}${d.valor || d.factura ? ` · asegura ${esc(vaDe(o) || "por confirmar")}` : ""}${o.id && (o.pdf_vera || o.pdf) ? ` · <a href="${SUPA}/functions/v1/autos?pdf=${c.id}.${c.token}&o=${o.id}" style="color:#2d4777">PDF</a>` : ""}</td><td style="padding:6px 0;border-bottom:1px solid #e2e3e8;text-align:right;font-weight:700">${peso(o.precio)}</td></tr>`).join("")}</table>` : "<p>Sin ofertas.</p>"}
   ${fallas.length ? `<p style="font-size:13px;color:#646a78">No cotizaron: ${fallas.map((f) => esc(`${f.aseguradora} (${f.estado || f.mensaje})`)).join(", ")}</p>` : ""}
@@ -962,6 +966,12 @@ Deno.serve(async (req) => {
         if ((mias ?? 0) >= 60 || (total ?? 0) >= 3000) return res({ ok: false, error: "limite" }, 429); // solo antifraude de SMS: en celular muchas personas comparten IP
         await db.from("auto_sms").insert({ ip_hash });
         return res({ ok: !!(await verify("Verifications", { To: "+57" + tel, Channel: "sms", Locale: "es" })) });
+      }
+      case "codigo_wa": { // código por WhatsApp (Woztell); los topes están en _shared/codigo_wa.ts
+        const tel = txt(b.telefono, 15).replace(/\D/g, "");
+        if (tel === PRUEBA.tel) return res({ ok: true }); // ambiente de prueba: el código es fijo, no se envía
+        const r = await enviarCodigoWa(db, tel, await sha((req.headers.get("x-forwarded-for")?.split(",")[0] ?? "") + new Date().toISOString().slice(0, 10)));
+        return res(r.ok ? { ok: true } : { ok: false, error: r.error });
       }
       case "codigo_correo": { // código al correo (sin costo); mismos topes por IP que el SMS + 3 cada 15 min y 8 al día por correo
         const correo = txt(b.correo, 120).toLowerCase();

@@ -69,7 +69,7 @@ export const SEO = {
       },
       {
         "q": "¿Cómo cotizo el seguro todo riesgo en línea?",
-        "a": "Escribe la placa, tus datos y tu celular; te enviamos un código por SMS para confirmar y en 1 a 3 minutos ves las ofertas de varias aseguradoras. Si el vehículo es nuevo (0 km), lo eliges por marca, año y versión."
+        "a": "Escribe la placa, tus datos y tu celular; te enviamos un código por WhatsApp o correo para confirmar y en 1 a 3 minutos ves las ofertas de varias aseguradoras. Si el vehículo es nuevo (0 km), lo eliges por marca, año y versión."
       },
       {
         "q": "¿Qué necesito para asegurar mi carro o moto?",
