@@ -604,6 +604,10 @@ const pdfVera = (c: any) => `https://veraseguros.com/seguros/auto/?ver=${c.id}.$
 // Botones de ambas plantillas, en este orden: 0 "Hablar con un asesor", 1 "No me interesa" (respuestas rápidas).
 // WOZTELL_TOKEN2 = enviar + mover a carpeta ED (esta función). WOZTELL_TOKEN = solo enviar (lo usa la función enviar del CRM).
 const wozToken = () => Deno.env.get("WOZTELL_TOKEN2") ?? Deno.env.get("WOZTELL_TOKEN") ?? "";
+// resultado_cotizacion_autos_v1: plantilla de Utilidad (aprobada 2026-12-16). Reemplaza a cotizacion_autos_ofertas_v1_1, que es de Marketing y Meta
+// bloqueaba en la mitad de los casos. Sin precios ni frases de venta: si se agregan, Meta la vuelve Marketing. Solo para quien pidió la cotización.
+const whatsappResultado = (c: any) => whatsapp(c, "resultado_cotizacion_autos_v1", [saludo(c.datos).split(" ")[0] || "cliente",
+  c.datos?.placa ? "tu vehículo de placa " + c.datos.placa : "tu vehículo 0 km", `https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}#cotizador`]);
 async function whatsapp(c: any, plantilla: string, vars: string[]) {
   const llave = wozToken();
   if (!llave) return false; // sin token: no se marca como enviado
@@ -680,7 +684,7 @@ async function tareas() {
     for (const c of porWa ?? []) {
       const top = destacadas(await ofertasUnicas(c.id));
       if (!top.length || !/^3\d{9}$/.test(c.datos?.tel ?? "")) continue;
-      if (await whatsapp(c, "cotizacion_autos_ofertas_v1_1", [nombre(c), vehiculo(c), linea(top[0]), linea(top[1]), linea(top[2])])) { await db.from("auto_cotizacion").update({ whatsapp_enviado: new Date().toISOString() }).eq("id", c.id); whatsapps++; }
+      if (await whatsappResultado(c)) { await db.from("auto_cotizacion").update({ whatsapp_enviado: new Date().toISOString() }).eq("id", c.id); whatsapps++; }
     }
     const hora = (new Date(ahora).getUTCHours() + 19) % 24; // Bogotá = UTC−5
     if (hora >= 7 && hora < 20) {
@@ -964,15 +968,14 @@ Deno.serve(async (req) => {
       case "auth": { await token(); return res({ ok: tok !== "" }); } // diagnóstico sin costo
       case "cotizar": { const r = await cotizar(b, req.headers.get("x-forwarded-for")?.split(",")[0] ?? "", await empleado(req)); return res(r.body, r.status); }
       case "expedir": { const r = await expedir(b); return res(r.body, r.status); }
-      case "wz": { // botón "Enviar por Woztell" del correo interno: plantilla aprobada con la Premium de mejor precio y el comparativo
+      case "wz": { // botón "Enviar por Woztell" del correo interno: plantilla de Utilidad con el enlace a sus ofertas
         const { data: c } = await db.from("auto_cotizacion").select("id,token,datos,whatsapp_manual,wa_fallo").eq("id", txt(b.id, 40)).maybeSingle();
         if (!c || c.token !== b.t) return res({ ok: false }, 403);
         if (c.wa_fallo && Date.now() - Date.parse(c.wa_fallo) < 24 * 3_600_000) return res({ ok: false, error: "bloqueado" }); // Meta ya lo bloqueó hoy: insistir no sirve
         if (c.whatsapp_manual && Date.now() - Date.parse(c.whatsapp_manual) < 12 * 3_600_000) return res({ ok: false, error: "reciente" });
-        const of = await ofertasUnicas(c.id), p = of.find((o) => o.nivel === "Premium"), d = c.datos ?? {};
+        const of = await ofertasUnicas(c.id), d = c.datos ?? {};
         if (!of.length || !/^3\d{9}$/.test(d.tel ?? "")) return res({ ok: false, error: "datos" });
-        const top = [...(p ? [p] : []), ...destacadas(of).filter((o) => o !== p)];
-        const ok = await whatsapp(c, "cotizacion_autos_ofertas_v1_1", [saludo(d).split(" ")[0], vehTxt(d), lineaVera(top[0]), lineaVera(top[1]), `Comparativo en PDF: ${pdfVera(c)}`]);
+        const ok = await whatsappResultado(c);
         if (ok) await db.from("auto_cotizacion").update({ whatsapp_manual: new Date().toISOString() }).eq("id", c.id);
         return res({ ok, nombre: d.nombre ?? "" });
       }
