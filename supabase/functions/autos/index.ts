@@ -607,8 +607,15 @@ const wozToken = () => Deno.env.get("WOZTELL_TOKEN2") ?? Deno.env.get("WOZTELL_T
 // resultado_cotizacion_autos_v1: plantilla de Utilidad (aprobada 2026-12-16). Reemplaza a cotizacion_autos_ofertas_v1_1, que es de Marketing y Meta
 // bloqueaba en la mitad de los casos. Sin precios ni frases de venta: si se agregan, Meta la vuelve Marketing. Solo para quien pidió la cotización.
 // v2 (corta, con el enlace en el botón "Ver mi cotización") se activa con config_interna wa_autos_plantilla = "v2" cuando Meta la apruebe.
+const varsResultado = (c: any) => [primerNombre(saludo(c.datos)).trim() || "cliente", c.datos?.placa ? "tu vehículo de placa " + c.datos.placa : "tu vehículo 0 km"];
+// Seguimiento de 24 h: seguimiento_cotizacion_autos_v1 (Utilidad) se activa con config_interna wa_autos_24h = "v1" cuando Meta la apruebe; si no, la de Marketing.
+async function whatsapp24(c: any, top: any) {
+  const { data } = await db.from("config_interna").select("v").eq("k", "wa_autos_24h").maybeSingle();
+  return data?.v === "v1" ? whatsapp(c, "seguimiento_cotizacion_autos_v1", varsResultado(c), `${c.id}.${c.token}`)
+    : whatsapp(c, "cotizacion_autos_ofertas_24h_v1_1", [saludo(c.datos).split(" ")[0], vehTxt(c.datos), linea(top)]);
+}
 async function whatsappResultado(c: any) {
-  const ref = `${c.id}.${c.token}`, vars = [primerNombre(saludo(c.datos)).trim() || "cliente", c.datos?.placa ? "tu vehículo de placa " + c.datos.placa : "tu vehículo 0 km"];
+  const ref = `${c.id}.${c.token}`, vars = varsResultado(c);
   const { data } = await db.from("config_interna").select("v").eq("k", "wa_autos_plantilla").maybeSingle();
   return data?.v === "v2" ? whatsapp(c, "resultado_cotizacion_autos_v2", vars, ref)
     : whatsapp(c, "resultado_cotizacion_autos_v1", [...vars, `https://veraseguros.com/seguros/auto/?ver=${ref}#cotizador`]);
@@ -685,8 +692,6 @@ async function tareas() {
   let whatsapps = 0;
   const { data: on } = await db.from("config_interna").select("v").eq("k", "wa_autos").maybeSingle();
   if (on?.v === "on") {
-    const nombre = (c: any) => saludo(c.datos).split(" ")[0];
-    const vehiculo = (c: any) => vehTxt(c.datos);
     const { data: porWa } = await db.from("auto_cotizacion").select("id,token,datos").eq("estado", "aceptada").is("datos->renovacion", null).is("whatsapp_enviado", null).lte("creado", hace(4)).gte("creado", hace(60)).limit(10);
     for (const c of porWa ?? []) {
       const top = destacadas(await ofertasUnicas(c.id));
@@ -695,10 +700,10 @@ async function tareas() {
     }
     const hora = (new Date(ahora).getUTCHours() + 19) % 24; // Bogotá = UTC−5
     if (hora >= 7 && hora < 20) {
-      const { data: por24 } = await db.from("auto_cotizacion").select("id,token,datos").not("whatsapp_enviado", "is", null).is("whatsapp_24h", null).is("datos->renovacion", null).is("wa_respuesta", null).is("wa_eleccion", null).lte("creado", hace(23 * 60)).gte("creado", hace(30 * 60)).limit(10);
+      const { data: por24 } = await db.from("auto_cotizacion").select("id,token,datos").not("whatsapp_enviado", "is", null).is("whatsapp_24h", null).is("datos->renovacion", null).is("wa_respuesta", null).is("wa_eleccion", null).or(`whatsapp_manual.is.null,whatsapp_manual.lt."${hace(20 * 60)}"`).lte("creado", hace(23 * 60)).gte("creado", hace(30 * 60)).limit(10);
       for (const c of por24 ?? []) {
         const top = destacadas(await ofertasUnicas(c.id));
-        if (await whatsapp(c, "cotizacion_autos_ofertas_24h_v1_1", [nombre(c), vehiculo(c), linea(top[0])])) { await db.from("auto_cotizacion").update({ whatsapp_24h: new Date().toISOString() }).eq("id", c.id); whatsapps++; }
+        if (await whatsapp24(c, top[0])) { await db.from("auto_cotizacion").update({ whatsapp_24h: new Date().toISOString() }).eq("id", c.id); whatsapps++; }
       }
     }
   }
@@ -876,7 +881,7 @@ Deno.serve(async (req) => {
       for (const c of cs ?? []) {
         const top = destacadas(await ofertasUnicas(c.id));
         if (!top.length || !/^3\d{9}$/.test(c.datos?.tel ?? "")) continue;
-        if (await whatsapp(c, "cotizacion_autos_ofertas_24h_v1_1", [saludo(c.datos).split(" ")[0], vehTxt(c.datos), linea(top[0])])) {
+        if (await whatsapp24(c, top[0])) {
           await db.from("auto_cotizacion").update({ whatsapp_24h: new Date().toISOString() }).eq("id", c.id); enviados++;
         }
       }
