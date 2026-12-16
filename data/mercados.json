@@ -1,6 +1,11 @@
 {
  "trm": [
   {
+   "valor": 3505.18,
+   "desde": "2026-12-16",
+   "hasta": "2026-12-16"
+  },
+  {
    "valor": 3502.5,
    "desde": "2026-12-15",
    "hasta": "2026-12-15"
@@ -149,259 +154,302 @@
    "valor": 3148.02,
    "desde": "2026-10-28",
    "hasta": "2026-10-28"
-  },
-  {
-   "valor": 3157.94,
-   "desde": "2026-10-27",
-   "hasta": "2026-10-27"
   }
  ],
  "monedas": {
-  "fecha": "2026-12-14",
+  "fecha": "2026-12-15",
   "cop": {
-   "usd": 3502.59482016,
-   "eur": 3767.4852784429154,
-   "gbp": 4510.82751548067,
-   "cny": 523.4504497127638,
-   "jpy": 21.637310865159662,
-   "mxn": 175.97793158513127,
-   "brl": 606.8102393712454,
-   "ars": 2.149529832612184,
-   "clp": 3.4023994968140836,
-   "pen": 1009.3126011008843,
-   "ves": 3.7335434772064313,
-   "cad": 2429.8108697242897,
-   "aud": 2271.7260818089944,
-   "chf": 4048.322684781857,
-   "uyu": 84.26019466405168,
-   "bob": 291.19115912471113,
-   "dop": 56.580066976240445,
-   "crc": 7.895016204288213,
-   "gtq": 457.49231006418023,
-   "pab": 3502.59482016,
-   "krw": 2.6432383042668,
-   "inr": 38.00325709183579,
-   "rub": 42.073545134609915,
-   "try": 68.37023113087204,
-   "aed": 953.7358257753574,
-   "sek": 333.51221325273593,
-   "nok": 349.6330315769015,
-   "dkk": 503.9651733967721,
-   "hkd": 447.1511759543092,
-   "sgd": 2696.6866453414123,
-   "nzd": 1879.6006616830898,
-   "zar": 199.16822516545102,
-   "ils": 1054.665740416688
+   "usd": 3505.53588092,
+   "eur": 3774.543196031024,
+   "gbp": 4503.375725592644,
+   "cny": 523.1490403245092,
+   "jpy": 21.668282785089897,
+   "mxn": 176.0498707522927,
+   "brl": 605.9954571429083,
+   "ars": 2.1558849848204433,
+   "clp": 3.4349280888007176,
+   "pen": 1007.958060391335,
+   "ves": 3.736943275686389,
+   "cad": 2431.8168886917156,
+   "aud": 2257.2904477050074,
+   "chf": 4039.837985105476,
+   "uyu": 84.36703899544482,
+   "bob": 293.94943156212264,
+   "dop": 56.6915779916204,
+   "crc": 7.915832309060671,
+   "gtq": 457.9180770046385,
+   "pab": 3505.53588092,
+   "krw": 2.6141925370942105,
+   "inr": 38.109868405178474,
+   "rub": 42.20364784668393,
+   "try": 68.39724457994959,
+   "aed": 954.5366592021784,
+   "sek": 332.93829817162896,
+   "nok": 347.31055838752854,
+   "dkk": 504.89629617168515,
+   "hkd": 447.42873067681603,
+   "sgd": 2696.4281295764486,
+   "nzd": 1879.5671188746453,
+   "zar": 198.88996484727483,
+   "ils": 1035.2189856941081
   }
  },
  "noticias": [
   {
-   "titulo": "Grupo Argos, Gobierno, Antioquia y aliados entregaron nuevo colegio e iniciaron la construcción del alcantarillado de Nueva Colonia",
-   "enlace": "https://www.valoraanalitik.com/grupo-argos-gobierno-antioquia-y-aliados-entregaron-nuevo-colegio-e-iniciaron-la-construccion-del-alcantarillado-de-nueva-colonia/",
+   "titulo": "En vivo | MinHacienda dice que la reforma tributaria que se debate en plenarias del Congreso tendría un efecto fiscal de solo $53 billones",
+   "enlace": "https://www.valoraanalitik.com/en-vivo-arranca-discusion-de-la-reforma-tributaria-en-las-plenarias-de-senado-y-camara-de-forma-simultanea/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Institucion-Etnoeducativa-29-de-Noviembre.jpg",
-   "fecha": "2026-12-16T00:44:05.000Z"
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Debate-plenaria-Senado-tributaria-15122026.jpg",
+   "fecha": "2026-12-16T04:50:00.000Z"
   },
   {
-   "titulo": "Estas multas en Colombia van a ser más caras en 2027 con el nuevo salario mínimo",
-   "enlace": "https://www.valoraanalitik.com/estas-multas-en-colombia-van-a-ser-mas-caras-en-2027-con-el-nuevo-salario-minimo/",
-   "medio": "Valora Analitik",
+   "titulo": "Ransomware empresarial: qué hacer legalmente ante el secuestro de datos",
+   "enlace": "https://www.portafolio.co/economia/ransomware-empresarial-que-hacer-legalmente-ante-el-secuestro-de-datos-508404",
+   "medio": "Portafolio",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Estas-multas-en-Colombia-van-a-ser-mas-caras-en-2027-con-el-nuevo-salario-minimo.jpg",
-   "fecha": "2026-12-16T00:20:09.000Z"
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/10/19/6ad63fe8273ff.jpeg",
+   "fecha": "2026-12-16T03:46:19.000Z"
   },
   {
-   "titulo": "Estos son los precios que suben igual que el aumento del salario mínimo en Colombia",
-   "enlace": "https://www.valoraanalitik.com/estos-son-los-precios-que-suben-igual-que-el-aumento-del-salario-minimo-en-colombia/",
-   "medio": "Valora Analitik",
+   "titulo": "Ministro de Hacienda alerta que la tributaria ya perdió $ 27 billones en el Congreso y advierte riesgo de crisis fiscal",
+   "enlace": "https://www.eltiempo.com/economia/sectores/ministro-de-hacienda-alerta-que-la-tributaria-ya-perdio-27-billones-en-el-congreso-y-advierte-riesgo-de-crisis-fiscal-3609681",
+   "medio": "El Tiempo",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/salario-minimo-colombia-definicion-precios.jpg",
-   "fecha": "2026-12-16T00:00:00.000Z"
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/15/6b21dec3c81b7.jpeg",
+   "fecha": "2026-12-16T03:24:53.000Z"
   },
   {
-   "titulo": "Dólar en Colombia cierra a la baja, pero logra sostenerse por encima de los $3.500",
-   "enlace": "https://www.valoraanalitik.com/dolar-en-colombia-cierra-a-la-baja-pero-logra-sostenerse-por-encima-de-los-3-500/",
-   "medio": "Valora Analitik",
+   "titulo": "Prima de fin de año 2026: ¿los aprendices del Sena tienen derecho a recibir el pago en diciembre? Así aplica la ley según la etapa de formación",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/prima-de-fin-de-ano-2026-los-aprendices-del-sena-tienen-derecho-a-recibir-el-pago-en-diciembre-asi-aplica-la-ley-segun-la-etapa-de-formacion-3609498",
+   "medio": "El Tiempo",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/11/dolar-en-colombia-lo-que-lo-condiciona.jpg",
-   "fecha": "2026-12-15T23:46:00.000Z"
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/08/28/68b0786451be0.r_d.1130-638-0.png",
+   "fecha": "2026-12-16T03:13:49.000Z"
   },
   {
-   "titulo": "Confirmado: Más de 2 millones de pensionados en Colombia tendrán este aumento de la mesada con nuevo salario mínimo",
-   "enlace": "https://www.valoraanalitik.com/confirmado-mas-de-2-millones-de-pensionados-en-colombia-tendran-este-aumento-de-la-mesada-con-nuevo-salario-minimo/",
-   "medio": "Valora Analitik",
+   "titulo": "Precios mayoristas en EE. UU. bajan al 5,7% en noviembre",
+   "enlace": "https://www.portafolio.co/economia/precios-mayoristas-en-ee-uu-bajan-al-5-7-en-noviembre-508402",
+   "medio": "Portafolio",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/nueva-mesada-pensionados-colombia-2027.jpg",
-   "fecha": "2026-12-15T23:35:51.000Z"
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/01/29/697b96803ebb9.jpeg",
+   "fecha": "2026-12-16T03:07:29.000Z"
   },
   {
-   "titulo": "Atención | Salario mínimo en Colombia subirá 10,1 % para 2027: quedará en $2.222.000 con auxilio de transporte",
-   "enlace": "https://www.valoraanalitik.com/atencion-salario-minimo-en-colombia-subira-11-para-2027-quedara-en-1-943-505/",
-   "medio": "Valora Analitik",
+   "titulo": "Así reaccionaron gremios y sindicatos al salario mínimo de 10,1 %: el clima en la mesa de concertación de políticas salariales y laborales",
+   "enlace": "https://www.eltiempo.com/economia/asi-reaccionaron-gremios-y-sindicatos-al-salario-minimo-de-10-1-el-clima-en-la-mesa-de-concertacion-de-politicas-salariales-y-laborales-3609671",
+   "medio": "El Tiempo",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Ministra-de-Trabajo-Natalia-Lopez-1.jpg",
-   "fecha": "2026-12-15T23:21:00.000Z"
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/15/6b21f2b0134bf.r_d.731-647-0.jpeg",
+   "fecha": "2026-12-16T02:52:12.000Z"
   },
   {
-   "titulo": "Industria colombiana creció 1 % en octubre, mientras servicios reportaron avances",
-   "enlace": "https://www.valoraanalitik.com/industria-colombiana-crecio-1-en-octubre-mientras-servicios-reportaron-avances/",
+   "titulo": "Lotería de la Cruz Roja del martes 15 de diciembre de 2026: resultado, número ganador y serie del último sorteo",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/loteria-de-la-cruz-roja-del-martes-15-de-diciembre-de-2026-resultado-numero-ganador-y-serie-del-ultimo-sorteo-3609664",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/01/13/696711feb327f.r_d.445-226-0.png",
+   "fecha": "2026-12-16T01:30:33.000Z"
+  },
+  {
+   "titulo": "Davivienda propone distribuir a sus accionistas $708.336 millones en dividendos en diciembre",
+   "enlace": "https://www.valoraanalitik.com/davivienda-propone-distribuir-a-sus-accionistas-708-336-millones-en-dividendos-en-diciembre/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Comportamiento-de-la-industria-en-Colombia.png",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2025/11/Davivienda-2.jpg",
+   "fecha": "2026-12-16T01:30:00.000Z"
+  },
+  {
+   "titulo": "Lotería del Huila del martes 15 de diciembre de 2026: conozca los resultados, número ganador y premios del sorteo",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/loteria-del-huila-del-martes-15-de-diciembre-de-2026-conozca-los-resultados-numero-ganador-y-premios-del-sorteo-3609662",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/01/13/6966ed7d6e3d8.r_d.406-333-0.png",
+   "fecha": "2026-12-16T01:15:45.000Z"
+  },
+  {
+   "titulo": "Doble golpe a la factura de energía por la reforma tributaria: así subiría el recibo si se aprueban dos artículos",
+   "enlace": "https://www.eltiempo.com/economia/sectores/doble-golpe-a-la-factura-de-energia-por-la-reforma-tributaria-asi-subiria-el-recibo-si-se-aprueban-dos-articulos-3609656",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/04/23/6808ff7a4e9dd.r_d.411-215-0.jpeg",
+   "fecha": "2026-12-16T00:48:52.000Z"
+  },
+  {
+   "titulo": "SIC multa a Claro con $2.809 millones por contactar a usuarios de otros operadores sin autorización",
+   "enlace": "https://www.valoraanalitik.com/sic-multa-a-claro-con-2-809-millones-por-contactar-a-usuarios-de-otros-operadores-sin-autorizacion/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Claro.jpg",
+   "fecha": "2026-12-16T00:40:00.000Z"
+  },
+  {
+   "titulo": "Continúa la tensión entre Colombia y China: Cancillería lanza fuerte advertencia al embajador y cuestiona su papel",
+   "enlace": "https://www.portafolio.co/economia/gobierno/continua-la-tension-entre-colombia-y-china-cancilleria-lanza-fuerte-advertencia-al-embajador-y-cuestiona-su-papel-508399",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/15/6b21da6947609.png",
+   "fecha": "2026-12-16T00:34:07.000Z"
+  },
+  {
+   "titulo": "SIC multa a Claro con más de $2.800 millones por usar números telefónicos para publicidad: ¿qué dijo la compañía?",
+   "enlace": "https://www.portafolio.co/economia/sic-multa-a-claro-con-mas-de-2-800-millones-por-usar-numeros-telefonicos-para-publicidad-que-dijo-la-compania-508397",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/03/04/69a83e95c1e93.r_d.325-213-1.jpeg",
+   "fecha": "2026-12-15T23:51:48.000Z"
+  },
+  {
+   "titulo": "El límite salarial de los trabajadores que pueden acceder al auxilio de transporte, que en 2027 subirá 18,13%",
+   "enlace": "https://www.portafolio.co/economia/auxilio-de-transporte-subio-a-294-254-para-2027-cuanto-debe-ganar-para-recibirlo-508394",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/15/6b219075f37ef.png",
+   "fecha": "2026-12-15T23:35:32.000Z"
+  },
+  {
+   "titulo": "Clic Air estrenará ruta directa entre Villavicencio e Inírida en enero de 2027: tiquetes desde $ 320.000",
+   "enlace": "https://www.eltiempo.com/economia/sectores/clic-air-estrenara-ruta-directa-entre-villavicencio-e-inirida-en-enero-de-2027-tiquetes-desde-320-3609640",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/15/6b21cac934575.jpeg",
+   "fecha": "2026-12-15T23:34:19.000Z"
+  },
+  {
+   "titulo": "Salario mínimo de 2027: el monto que recibirían trabajadores después de descuentos de salud y pensión; así puede calcularlo con aumento del 10,10 %",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/salario-minimo-de-2027-este-es-el-monto-que-recibirian-los-trabajadores-despues-de-descuentos-de-salud-y-pension-y-con-aumento-del-10-10-por-ciento-3609637",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/10/6b1ab4fe42431.r_d.976-265-0.png",
+   "fecha": "2026-12-15T23:27:18.000Z"
+  },
+  {
+   "titulo": "¿Desde cuándo debe pagar el empleador el aumento del salario mínimo de 2027 y qué hacer si no cumple?",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/desde-cuando-debe-pagar-el-empleador-el-aumento-del-salario-minimo-de-2027-y-que-hacer-si-no-cumple-3609551",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/14/6b1fc91c77969.r_d.255-538-0.png",
+   "fecha": "2026-12-15T23:20:09.000Z"
+  },
+  {
+   "titulo": "María Catalina Escobar, ex Ecopetrol, es la nueva vicepresidenta financiera de Promigas",
+   "enlace": "https://www.valoraanalitik.com/maria-catalina-escobar-ex-ecopetrol-es-la-nueva-vicepresidenta-financiera-de-promigas/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Maria-Catalina-Escobar-ex-Ecopetrol-es-la-nueva-vicepresidenta-financiera-de-Promigas.png",
    "fecha": "2026-12-15T23:20:00.000Z"
   },
   {
-   "titulo": "Así será la transformación de Presto bajo el control de Nutresa (Gilinski); rescata su logo original y ajusta el menú",
-   "enlace": "https://www.valoraanalitik.com/presto-control-nutresa-gilinski-logo/",
+   "titulo": "Santander busca atraer millonarias inversiones y fortalecer su economía con grandes eventos: esta es la estrategia que se lidera en la región",
+   "enlace": "https://www.valoraanalitik.com/santander-busca-atraer-millonarias-inversiones-y-fortalecer-su-economia-con-grandes-eventos-esta-es-la-estrategia-que-se-lidera-en-la-region/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Presto-bajo-el-control-de-Nutresa-Gilinski.jpg",
-   "fecha": "2026-12-15T23:00:00.000Z"
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Viviana-Velasco-directora-de-la-agencia-de-promocion-Destino-Santander-en-encuentro-con-Mauricio-G.jpg",
+   "fecha": "2026-12-15T23:19:25.000Z"
   },
   {
-   "titulo": "¿Los CDT tendrán más impuestos? Reforma tributaria tomó decisión que impacta a más de 2,6 millones de colombianos",
-   "enlace": "https://www.valoraanalitik.com/cdt-impuestos-reforma-tributaria/",
-   "medio": "Valora Analitik",
+   "titulo": "SIC multa a Claro con $ 2.809 millones por contactar sin permiso a usuarios de otros operadores",
+   "enlace": "https://www.eltiempo.com/economia/empresas/sic-multa-a-claro-con-2-809-millones-por-contactar-sin-permiso-a-usuarios-de-otros-operadores-3609633",
+   "medio": "El Tiempo",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Finanzas-en-el-Congreso-Colombiano.png",
-   "fecha": "2026-12-15T23:00:00.000Z"
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2023/09/12/6500b852b41d4.png",
+   "fecha": "2026-12-15T23:17:10.000Z"
   },
   {
-   "titulo": "Vicepresidente pide mantener facultades extraordinarias en la Ley de Rescate para simplificar el Estado",
-   "enlace": "https://www.valoraanalitik.com/vicepresidente-pide-mantener-facultades-extraordinarias-en-la-ley-de-rescate-para-simplificar-el-estado/",
+   "titulo": "Bogotá propone acelerar los procesos por hurto de celulares y fleteo: así funcionaría la nueva ley",
+   "enlace": "https://www.portafolio.co/economia/regiones/bogota-propone-acelerar-los-procesos-por-hurto-de-celulares-y-fleteo-asi-funcionaria-la-nueva-ley-508396",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2024/05/17/6647bdad62138.png",
+   "fecha": "2026-12-15T23:06:44.000Z"
+  },
+  {
+   "titulo": "MinVivienda entrega reconocimiento a Grupo Argos por su aporte al desarrollo territorial mediante Obras por Impuestos",
+   "enlace": "https://www.valoraanalitik.com/minvivienda-entrega-reconocimiento-a-grupo-argos-por-su-aporte-al-desarrollo-territorial-mediante-obras-por-impuestos/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Vicepresidente-Jose-Manuel-Restrepo.jpg",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Presidente-de-Grupo-Argos-Juan-Esteban-Calle.jpg",
    "fecha": "2026-12-15T22:40:00.000Z"
   },
   {
-   "titulo": "Betano amplía su apuesta por el fútbol sudamericano y será patrocinador de la Libertadores y la Sudamericana",
-   "enlace": "https://www.valoraanalitik.com/betano-amplia-su-apuesta-por-el-futbol-sudamericano-y-sera-patrocinador-de-la-libertadores-y-la-sudamericana/",
+   "titulo": "Salario mínimo 2027 encarecerá la vigilancia privada: así subirá el precio de un puesto de 24 horas",
+   "enlace": "https://www.portafolio.co/economia/salario-minimo-2027-encarecera-la-vigilancia-privada-asi-subira-el-precio-de-un-puesto-de-24-horas-508395",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/12/30/69542640a47c1.png",
+   "fecha": "2026-12-15T22:34:20.000Z"
+  },
+  {
+   "titulo": "Nueva EPS postuló $1,81 billones para pagar a más de 1.600 hospitales y clínicas en Colombia",
+   "enlace": "https://www.valoraanalitik.com/nueva-eps-postulo-181-billones-para-pagar-a-mas-de-1-600-hospitales-y-clinicas-en-colombia/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Betano-amplia-su-apuesta-por-el-futbol-sudamericano.jpg",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2024/01/Nueva-EPS.jpg",
    "fecha": "2026-12-15T22:20:00.000Z"
   },
   {
-   "titulo": "Impuesto de renta en la Ley de Rescate Económico: propuesta alternativa busca reducir pago de $5,5 millones a $391.000",
-   "enlace": "https://www.valoraanalitik.com/impuesto-de-renta-en-la-ley-de-rescate-economico-propuesta-alternativa-busca-reducir-pago-de-55-millones-a-391-000/",
+   "titulo": "Juan Daniel Oviedo lanza advertencia sobre el salario mínimo de 2027: pide revelar cuánto costará",
+   "enlace": "https://www.portafolio.co/economia/gobierno/juan-daniel-oviedo-lanza-advertencia-sobre-el-salario-minimo-de-2027-pide-revelar-cuanto-costara-508393",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/01/25/6976b068c536c.r_d.717-588-0.jpeg",
+   "fecha": "2026-12-15T22:01:03.000Z"
+  },
+  {
+   "titulo": "¿Le cobran una deuda de hace años? Consejo de Estado aclaró hasta cuándo pueden hacerlo",
+   "enlace": "https://www.valoraanalitik.com/le-cobran-una-deuda-de-hace-anos-consejo-de-estado-aclaro-hasta-cuando-pueden-hacerlo/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2023/07/Peso-colombia-4.jpg",
-   "fecha": "2026-12-15T22:04:44.000Z"
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/¿Le-cobran-una-deuda-de-hace-anos_-Consejo-de-Estado-aclaro-hasta-cuando-pueden-hacerlo.jpg",
+   "fecha": "2026-12-15T22:00:00.000Z"
   },
   {
-   "titulo": "Tributaria llega a plenarias con más contribuyentes, mayores costos de nómina y una deuda que seguiría subiendo",
-   "enlace": "https://www.eltiempo.com/economia/sectores/tributaria-llega-a-plenarias-con-mas-contribuyentes-mayores-costos-de-nomina-y-una-deuda-que-seguiria-subiendo-3609543",
-   "medio": "El Tiempo",
+   "titulo": "Abonos de más de $3 millones y entradas VIP a conciertos: la apuesta comercial de Blessd en el Deportivo Pereira",
+   "enlace": "https://www.valoraanalitik.com/abonos-de-mas-de-3-millones-y-entradas-vip-a-conciertos-la-apuesta-comercial-de-blessd-en-el-deportivo-pereira/",
+   "medio": "Valora Analitik",
    "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/04/6b12fbf20900d.jpeg",
-   "fecha": "2026-12-15T19:43:18.000Z"
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/la-apuesta-comercial-de-Blessd-en-el-Deportivo-Pereira.jpg",
+   "fecha": "2026-12-15T21:40:00.000Z"
   },
   {
-   "titulo": "Aumento de salario mínimo 2027 | La CUT y la Confederación de Pensionados se apartan del acuerdo sobre el incremento",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/aumento-de-salario-minimo-2027-la-cut-y-la-confederacion-de-pensionados-se-apartan-del-acuerdo-sobre-el-incremento-3609558",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/14/6b2021a37008c.r_d.800-535-0.jpeg",
-   "fecha": "2026-12-15T19:34:46.000Z"
-  },
-  {
-   "titulo": "Vivienda de Interés Social será de $289 millones en 2027 tras alza del mínimo: subió casi $100 millones desde 2024",
-   "enlace": "https://www.portafolio.co/economia/gobierno/vivienda-de-interes-social-sera-de-289-millones-en-2027-tras-alza-del-minimo-subio-casi-100-millones-desde-508378",
+   "titulo": "Criptomonedas en Colombia: proyecto de ley busca proteger el dinero de usuarios si quiebran las plataformas",
+   "enlace": "https://www.portafolio.co/economia/gobierno/criptomonedas-en-colombia-proyecto-de-ley-busca-proteger-el-dinero-de-usuarios-si-quiebran-las-plataformas-508391",
    "medio": "Portafolio",
    "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/01/06/695d23cf41d7c.png",
-   "fecha": "2026-12-15T19:34:34.000Z"
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/11/03/6aea4b8de7202.jpeg",
+   "fecha": "2026-12-15T21:26:39.000Z"
   },
   {
-   "titulo": "¿En cuánto queda el salario mínimo en Colombia tras el aumento del 10,10 % para 2027? Este será el nuevo monto para el próximo año",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/en-cuanto-queda-el-salario-minimo-en-colombia-tras-aumento-del-10-10-para-2027-este-seria-el-nuevo-monto-3609545",
-   "medio": "El Tiempo",
+   "titulo": "Postobón se suma a Juntos por Urabá de Grupo Argos con la entrega de 300 piezas de mobiliario escolar en Nueva Colonia",
+   "enlace": "https://www.valoraanalitik.com/postobon-se-suma-a-juntos-por-uraba-de-grupo-argos-con-la-entrega-de-300-piezas-de-mobiliario-escolar-en-nueva-colonia/",
+   "medio": "Valora Analitik",
    "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/14/6b2020b6320d8.r_d.600-267-0.jpeg",
-   "fecha": "2026-12-15T19:31:36.000Z"
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Piezas-de-mobiliario-escolar.jpg",
+   "fecha": "2026-12-15T21:20:00.000Z"
   },
   {
-   "titulo": "'Colombia sigue derrotando la narrativa de la lucha de clases': gremios reaccionan a ajuste del salario mínimo",
-   "enlace": "https://www.portafolio.co/economia/gobierno/colombia-sigue-derrotando-la-narrativa-de-la-lucha-de-clases-gremios-reaccionan-a-ajuste-del-salario-minimo-508375",
+   "titulo": "Mercado Libre alcanza récord histórico y supera las 1.900 tiendas oficiales en Colombia tras sumar 725 nuevas marcas en 2026",
+   "enlace": "https://www.valoraanalitik.com/mercado-libre-alcanza-record-historico-y-supera-las-1-900-tiendas-oficiales-en-colombia-tras-sumar-725-nuevas-marcas-en-2026/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Mercado-Libre.jpg",
+   "fecha": "2026-12-15T21:13:51.000Z"
+  },
+  {
+   "titulo": "Atentado contra Abelardo de la Espriella: Fiscalía confirma la captura de una quinta persona",
+   "enlace": "https://www.portafolio.co/economia/gobierno/atentado-contra-abelardo-de-la-espriella-fiscalia-confirma-la-captura-de-una-quinta-persona-508388",
    "medio": "Portafolio",
    "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/07/31/688bab44cc0f1.jpeg",
-   "fecha": "2026-12-15T19:20:52.000Z"
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/06/09/684703a940c09.jpeg",
+   "fecha": "2026-12-15T20:51:13.000Z"
   },
   {
-   "titulo": "Acuerdo para el salario mínimo 2027: así se dividieron las centrales obreras frente al aumento del 10,1 %",
-   "enlace": "https://www.portafolio.co/economia/empleo/acuerdo-para-el-salario-minimo-2027-asi-se-dividieron-las-centrales-obreras-frente-al-aumento-del-10-508373",
-   "medio": "Portafolio",
+   "titulo": "Salario mínimo de 2027: lo bueno y lo malo del nuevo incremento, según expertos",
+   "enlace": "https://www.valoraanalitik.com/salario-minimo-de-2027-lo-bueno-y-lo-malo-del-nuevo-incremento/",
+   "medio": "Valora Analitik",
    "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/03/31/67eaffca8ea9c.jpeg",
-   "fecha": "2026-12-15T19:16:25.000Z"
-  },
-  {
-   "titulo": "Salario mínimo aumentará 10,10 por ciento en 2027: así quedará auxilio de transporte para el próximo año tras acuerdo en mesa de negociación",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/salario-minimo-aumentara-10-10-por-ciento-en-2027-tras-acuerdo-en-mesa-de-negociacion-asi-quedara-auxilio-de-transporte-para-el-proximo-ano-3609550",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2023/11/29/6567470b1ac0f.png",
-   "fecha": "2026-12-15T19:10:00.000Z"
-  },
-  {
-   "titulo": "¿Cuánto se debe pagar de parafiscales por un trabajador que gana el salario mínimo en Colombia en 2027?",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/cuanto-se-debe-pagar-de-parafiscales-por-un-trabajador-que-gana-el-salario-minimo-en-colombia-en-3609549",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/15/6b218b87d4261.png",
-   "fecha": "2026-12-15T19:05:13.000Z"
-  },
-  {
-   "titulo": "Salario mínimo 2027 quedó en $2.222.000 con auxilio de transporte tras aumento de 10,1%",
-   "enlace": "https://www.portafolio.co/economia/gobierno/salario-minimo-2027-quedo-en-2-222-000-con-auxilio-de-transporte-tras-aumento-de-10-508374",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/11/10/6af31ced0f9a3.r_d.738-348-0.png",
-   "fecha": "2026-12-15T18:53:33.000Z"
-  },
-  {
-   "titulo": "Presidente Abelardo De la Espriella celebra acuerdo del salario mínimo para 2027: '¡Colombia, lo logramos!'",
-   "enlace": "https://www.portafolio.co/economia/gobierno/presidente-abelardo-de-la-espriella-celebra-acuerdo-del-salario-minimo-para-2027-colombia-lo-logramos-508371",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/09/15/6aaa0870e90a2.r_d.889-726-0.jpeg",
-   "fecha": "2026-12-15T18:52:41.000Z"
-  },
-  {
-   "titulo": "Por consenso, salario mínimo 2027 queda en $ 1.927.746 y auxilio de transporte en $ 294.254: así quedan las cuentas con el incremento de 10,1 %",
-   "enlace": "https://www.eltiempo.com/economia/salario-minimo-2027-queda-en-1927746-por-ciento-ministerio-del-trabajo-anuncia-la-cifra-definitiva-despues-de-tres-anos-sin-consenso-en-la-negociacion-3609537",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/11/27/6b09e40d446ad.jpeg",
-   "fecha": "2026-12-15T18:51:24.000Z"
-  },
-  {
-   "titulo": "Salario mínimo 2027: tras tres años sin consenso, Gobierno, empresarios y sindicatos acuerdan un alza de 10,1%",
-   "enlace": "https://www.portafolio.co/economia/salario-minimo-2027-luego-de-3-anos-se-logra-un-acuerdo-y-subira-10-508366",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/13/6b1f0190de4ec.jpeg",
-   "fecha": "2026-12-15T18:44:05.000Z"
-  },
-  {
-   "titulo": "Auxilio de transporte para 2027 sube 18,13% y llega a $294.254 al mes tras aumento del salario mínimo",
-   "enlace": "https://www.portafolio.co/economia/gobierno/auxilio-de-transporte-para-2027-sube-18-13-y-llega-a-294-254-al-mes-tras-aumento-del-salario-minimo-508370",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/01/06/695d602cee056.jpeg",
-   "fecha": "2026-12-15T18:40:09.000Z"
-  },
-  {
-   "titulo": "La tributaria no basta para estabilizar la deuda y en tres años o menos podría hacer falta un ajuste mayor, advierte el Carf",
-   "enlace": "https://www.eltiempo.com/economia/sectores/la-tributaria-no-basta-para-estabilizar-la-deuda-y-en-tres-anos-o-menos-podria-hacer-falta-un-ajuste-mayor-advierte-el-carf-3608473",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/04/22/69e9702104cd2.r_d.801-422-0.jpeg",
-   "fecha": "2026-12-15T18:34:47.000Z"
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Salario-minimo-de-2027_-lo-bueno-y-lo-malo-del-nuevo-incremento-segun-expertos.jpg",
+   "fecha": "2026-12-15T20:40:00.000Z"
   },
   {
    "titulo": "Así se ha movido el precio de compra y venta del dólar en la primera mitad de diciembre",
@@ -412,60 +460,12 @@
    "fecha": "2026-12-15T18:27:03.000Z"
   },
   {
-   "titulo": "El 60 % de los usuarios de billeteras digitales quiere más servicios en los corresponsales bancarios",
-   "enlace": "https://www.portafolio.co/economia/finanzas/el-60-de-los-usuarios-de-billeteras-digitales-quiere-mas-servicios-en-los-corresponsales-bancarios-508367",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/09/24/6ab529700c2f1.jpeg",
-   "fecha": "2026-12-15T18:25:11.000Z"
-  },
-  {
-   "titulo": "Las infecciones respiratorias presionan la salud en Colombia: ya hay más de 14.200 ingresos a UCI",
-   "enlace": "https://www.portafolio.co/economia/regiones/las-infecciones-respiratorias-presionan-la-salud-en-colombia-ya-hay-mas-de-14-200-ingresos-a-uci-508365",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/15/6b217ce8814c2.r_d.1747-641-0.jpeg",
-   "fecha": "2026-12-15T17:48:18.000Z"
-  },
-  {
-   "titulo": "Mientras se discute el incremento del salario mínimo, ¿qué es el salario solidario que propone el Gobierno para los informales?",
-   "enlace": "https://www.eltiempo.com/economia/sectores/mientras-se-discute-el-incremento-del-salario-minimo-que-es-el-salario-solidario-que-propone-el-gobierno-para-los-informales-3609267",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/14/6b2021a07fa21.jpeg",
-   "fecha": "2026-12-15T17:26:04.000Z"
-  },
-  {
-   "titulo": "Carf alerta que nueva regla fiscal podría aplazar la convergencia de la deuda pública hacia el 55% del PIB",
-   "enlace": "https://www.portafolio.co/economia/carf-alerta-que-nueva-regla-fiscal-podria-aplazar-la-convergencia-de-la-deuda-publica-hacia-el-55-del-pib-508363",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/03/16/69b86c2e2bbaa.png",
-   "fecha": "2026-12-15T17:25:14.000Z"
-  },
-  {
    "titulo": "Las bolsas globales retroceden ante dudas sobre la rentabilidad de la inteligencia artificial",
    "enlace": "https://www.larepublica.co/finanzas/bolsas-globales-retroceden-ante-dudas-sobre-la-rentabilidad-de-la-ia-4547372",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/15121426/Web_Fin_Bolsas_Mundo_15122026.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-15T17:14:47.000Z"
-  },
-  {
-   "titulo": "El comercio crece a doble dígito, mientras la industria manufacturera se quedó sin avance en octubre, revela el Dane",
-   "enlace": "https://www.eltiempo.com/economia/sectores/el-comercio-crece-a-doble-digito-mientras-la-industria-manufacturera-se-quedo-sin-avance-en-octubre-revela-el-dane-3609508",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/11/30/6b0df8f8488fd.r_d.759-292-0.png",
-   "fecha": "2026-12-15T16:54:04.000Z"
-  },
-  {
-   "titulo": "Un empleado de salario mínimo podría costarle hasta $3,4 millones a una empresa en 2027: así cambian las cuentas con las nuevas propuestas",
-   "enlace": "https://www.eltiempo.com/economia/un-empleado-de-salario-minimo-podria-costarle-hasta-3-4-millones-a-una-empresa-en-2027-asi-cambian-las-cuentas-con-las-nuevas-propuestas-3609474",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/11/21/6b01beca0a676.r_d.1052-633-0.webp",
-   "fecha": "2026-12-15T16:47:49.000Z"
   },
   {
    "titulo": "La Ley de Rescate Económico no eliminará beneficio para los rendimientos de CDT",
@@ -628,5 +628,5 @@
    "fecha": "2026-11-11T12:31:07.000Z"
   }
  ],
- "actualizado": "2026-12-15T19:56:56.209Z"
+ "actualizado": "2026-12-16T04:59:17.642Z"
 }
