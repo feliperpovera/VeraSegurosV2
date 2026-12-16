@@ -214,7 +214,7 @@ Deno.serve(async (req) => {
     for (const f of filas ?? []) {
       const blob = (await db.storage.from("caratulas").download(f.pdf_path)).data;
       const t = blob ? await getDocumentProxy(new Uint8Array(await blob.arrayBuffer()), { password: clave!.v }).then((d) => extractText(d, { mergePages: true })).then((r) => String(r.text)).catch(() => "") : "";
-      await db.from("caratula").update({ texto: t.replace(/\s+/g, " ").slice(0, 8000) }).eq("id", f.id);
+      await db.from("caratula").update({ texto: t.replace(/\s+/g, " ").slice(0, 200000) }).eq("id", f.id);
     }
     return json({ ok: true, n: filas?.length ?? 0 });
   }
