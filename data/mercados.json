@@ -157,67 +157,299 @@
   }
  ],
  "monedas": {
-  "fecha": "2026-12-16",
+  "fecha": "2026-12-17",
   "cop": {
-   "usd": 3510.38226589,
-   "eur": 3757.579760760076,
-   "gbp": 4480.181307729975,
-   "cny": 523.02976796708,
-   "jpy": 21.65728783933513,
-   "mxn": 176.31107451962578,
-   "brl": 606.5521146312432,
-   "ars": 2.1588954061314434,
-   "clp": 3.4833921468841575,
-   "pen": 1010.3398507807076,
-   "ves": 3.7380468743698665,
-   "cad": 2426.476113798876,
-   "aud": 2246.4930532239796,
-   "chf": 4028.487168949929,
-   "uyu": 84.67417082375812,
-   "bob": 295.1090712917098,
-   "dop": 56.81783264917405,
-   "crc": 7.945760894773511,
-   "gtq": 458.9792920360323,
-   "pab": 3510.38226589,
-   "krw": 2.589958021853597,
-   "inr": 38.100030930187685,
-   "rub": 41.981095738276814,
-   "try": 68.4604937686611,
-   "aed": 955.8563011272975,
-   "sek": 330.56851040291997,
-   "nok": 346.15664697578853,
-   "dkk": 502.6178341397698,
-   "hkd": 448.02838835365816,
-   "sgd": 2692.9345918831023,
-   "nzd": 1872.144016456647,
-   "zar": 198.2774113202834,
-   "ils": 1034.8951112379893
+   "usd": 3471.19408205,
+   "eur": 3706.5398276402652,
+   "gbp": 4432.541501770912,
+   "cny": 516.8444969758657,
+   "jpy": 21.41178256645139,
+   "mxn": 173.7853839744465,
+   "brl": 602.4154645287244,
+   "ars": 2.144243023919194,
+   "clp": 3.419402535704492,
+   "pen": 998.3327027546223,
+   "ves": 3.695543715181612,
+   "cad": 2399.6781044305303,
+   "aud": 2222.8581649241005,
+   "chf": 3977.0943653864974,
+   "uyu": 83.1245145529473,
+   "bob": 293.6283507847562,
+   "dop": 56.16291665888719,
+   "crc": 7.8469852781903455,
+   "gtq": 453.3585369585707,
+   "pab": 3471.19408205,
+   "krw": 2.5729146861081262,
+   "inr": 37.62382106765036,
+   "rub": 41.420892337141254,
+   "try": 67.65554507466058,
+   "aed": 945.1855907556161,
+   "sek": 325.88672498265834,
+   "nok": 342.71052097403617,
+   "dkk": 495.8048027632726,
+   "hkd": 443.1377653690197,
+   "sgd": 2661.553234456319,
+   "nzd": 1846.2534607205714,
+   "zar": 196.0189074817307,
+   "ils": 1027.261991747561
   }
  },
  "noticias": [
   {
-   "titulo": "Claro, Tigo y Movistar acumulan multas de la SIC por más de $37.500 millones en 2026",
-   "enlace": "https://www.portafolio.co/economia/gobierno/claro-tigo-y-movistar-acumulan-multas-de-la-sic-por-mas-de-37-500-millones-en-508486",
+   "titulo": "Relevante | Vanessa Palacio asume la gerencia de Valora Sports, la primera gran plataforma en Colombia de economía del deporte",
+   "enlace": "https://www.valoraanalitik.com/vanessa-palacio-asume-la-gerencia-de-valora-sports-la-primera-gran-plataforma-en-colombia-de-economia-del-deporte/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Vanessa-Palacio-nueva-gerente-de-Valora-Sports.jpg",
+   "fecha": "2026-12-17T17:00:00.000Z"
+  },
+  {
+   "titulo": "La letra menuda detrás del acuerdo con EE. UU. para eliminar arancel del 12,5 %: qué cede Colombia y las alertas que enciende",
+   "enlace": "https://www.eltiempo.com/economia/sectores/la-letra-menuda-detras-del-acuerdo-con-ee-uu-para-eliminar-arancel-del-12-5-que-cede-colombia-y-las-alertas-que-enciende-3610087",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/08/12/689b082a897c9.r_d.726-228-0.webp",
+   "fecha": "2026-12-17T16:53:30.000Z"
+  },
+  {
+   "titulo": "Así avanza la Ley de Rescate este 17 de diciembre: ayer eliminaron 13 artículos, incluyendo de Soat y combustibles",
+   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/asi-avanza-la-ley-de-rescate-este-17-de-diciembre-ayer-eliminaron-13-articulos-incluyendo-de-soat-y-combustibles-508539",
    "medio": "Portafolio",
    "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/16/6b234b9899d98.png",
-   "fecha": "2026-12-17T02:41:09.000Z"
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/17/6b240f730b7f4.png",
+   "fecha": "2026-12-17T16:43:35.000Z"
   },
   {
-   "titulo": "Gobierno habría aceptado mantener sin IVA boletas de conciertos, partidos y espectáculos",
-   "enlace": "https://www.valoraanalitik.com/gobierno-habria-aceptado-mantener-sin-iva-boletas-de-conciertos-partidos-y-espectaculos/",
-   "medio": "Valora Analitik",
+   "titulo": "Así es el plan de Minagricultura y Asocebú para transformar la genética de los hatos ganaderos del país",
+   "enlace": "https://www.portafolio.co/economia/agro/asi-es-el-plan-de-minagricultura-y-asocebu-para-transformar-la-genetica-de-los-hatos-ganaderos-del-pais-508542",
+   "medio": "Portafolio",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2024/06/Conciertos-en-Colombia.jpg",
-   "fecha": "2026-12-17T02:20:00.000Z"
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/17/6b2410790e553.jpeg",
+   "fecha": "2026-12-17T16:42:04.000Z"
   },
   {
-   "titulo": "Argentina entra en recesión técnica tras caída de 1,6 % del PIB en tercer trimestre de 2026",
-   "enlace": "https://www.valoraanalitik.com/argentina-recesion-tecnica-caida-pib-3t2026/",
+   "titulo": "MinHacienda ve posible aprobar hoy la reforma tributaria; no descarta ajuste presupuestal en 2027 por menor recaudo",
+   "enlace": "https://www.valoraanalitik.com/minhacienda-ve-posible-aprobar-hoy-la-reforma-tributaria-no-descarta-ajuste-presupuestal-en-2027-por-menor-recaudo/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2025/05/casa-rosada-argentina.jpg",
-   "fecha": "2026-12-17T02:00:00.000Z"
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Discusion-de-reforma-tributaria.jpg",
+   "fecha": "2026-12-17T16:40:00.000Z"
+  },
+  {
+   "titulo": "El vuelo chárter que dejó nueve muertos en Florida volaba sin grabadora de datos de vuelo y con alerta de tormentas",
+   "enlace": "https://www.portafolio.co/economia/el-vuelo-charter-que-dejo-nueve-muertos-en-florida-volaba-sin-grabadora-de-datos-de-vuelo-y-con-alerta-de-tormentas-508521",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/11/02/6ae8fd26bdd07.png",
+   "fecha": "2026-12-17T16:35:02.000Z"
+  },
+  {
+   "titulo": "Desnutrición infantil en Colombia: caen las muertes, pero persisten alertas por situación de menores de cinco años",
+   "enlace": "https://www.portafolio.co/economia/regiones/desnutricion-infantil-en-colombia-caen-las-muertes-pero-persisten-alertas-por-situacion-de-menores-de-cinco-anos-508537",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/09/02/6a98b927cbbdc.jpeg",
+   "fecha": "2026-12-17T16:29:10.000Z"
+  },
+  {
+   "titulo": "Colombia Mayor tendrá pago doble antes de Navidad: 2,8 millones de adultos mayores recibirán el giro",
+   "enlace": "https://www.portafolio.co/economia/gobierno/colombia-mayor-tendra-pago-doble-antes-de-navidad-2-8-millones-de-adultos-mayores-recibiran-el-giro-508535",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/04/17/69e2a2f1e2269.jpeg",
+   "fecha": "2026-12-17T16:22:51.000Z"
+  },
+  {
+   "titulo": "Emisión TIV V-19 de Titularizadora Colombiana atrae demanda por $231.500 millones",
+   "enlace": "https://www.valoraanalitik.com/emision-tiv-v-19-de-titularizadora-colombiana-atrae-demanda-por-231-500-millones/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2025/05/Titularizadora-Andres-Lozano-1.jpg",
+   "fecha": "2026-12-17T16:22:47.000Z"
+  },
+  {
+   "titulo": "Subsidio Colombia Mayor: 2,8 millones de adultos mayores recibirán pago doble antes de Navidad",
+   "enlace": "https://www.valoraanalitik.com/subsidio-colombia-mayor-28-millones-de-adultos-mayores-recibiran-pago-doble-antes-de-navidad/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Subsidio-Colombia-Mayor_-28-millones-de-adultos-mayores-recibiran-pago-doble-antes-de-Navidad.jpg",
+   "fecha": "2026-12-17T16:20:00.000Z"
+  },
+  {
+   "titulo": "Protección invirtió en espacios recreativos y culturales para niños afectados por el terremoto",
+   "enlace": "https://www.valoraanalitik.com/proteccion-invirtio-en-espacios-recreativos-y-culturales-para-ninos-afectados-por-el-terremoto/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Iniciativas-de-Proteccion.png",
+   "fecha": "2026-12-17T16:18:59.000Z"
+  },
+  {
+   "titulo": "Sector bancario propone ruta para que 1,5 millones de deudores vuelvan al crédito y se alejen del gota a gota",
+   "enlace": "https://www.portafolio.co/economia/gobierno/sector-bancario-propone-ruta-para-que-1-5-millones-de-deudores-vuelvan-al-credito-y-se-alejen-del-gota-a-gota-508536",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/17/6b240ad29177e.r_d.855-289-0.jpeg",
+   "fecha": "2026-12-17T16:16:38.000Z"
+  },
+  {
+   "titulo": "KFC lleva el modelo de ‘drive thru’ al pollo en Colombia e invierte más de $ 4.500 millones en su primer Autopollo",
+   "enlace": "https://www.eltiempo.com/economia/empresas/kfc-lleva-el-modelo-de-drive-thru-al-pollo-en-colombia-e-invierte-mas-de-4-500-millones-en-su-primer-autopollo-3610066",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/17/6b24029f59b20.r_d.288-389-0.jpeg",
+   "fecha": "2026-12-17T16:12:47.000Z"
+  },
+  {
+   "titulo": "Bancos en Colombia lanzan estrategia para sacar del gota a gota a cinco millones de colombianos en 4 años",
+   "enlace": "https://www.valoraanalitik.com/bancos-en-colombia-lanzan-estrategia-para-sacar-del-gota-a-gota-a-cinco-millones-de-colombianos-en-4-anos/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Junta-Directiva-de-Asobancaria.jpg",
+   "fecha": "2026-12-17T15:50:00.000Z"
+  },
+  {
+   "titulo": "Santa Fe conquistó su estrella 11 con la quinta plantilla más valiosa del FPC y 17 partidos más que Bucaramanga",
+   "enlace": "https://www.valoraanalitik.com/santa-fe-conquisto-su-estrella-11-con-la-quinta-plantilla-mas-valiosa-del-fpc-y-17-partidos-mas-que-bucaramanga/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Santa-Fe-conquisto-su-estrella-11-con-la-quinta-plantilla-mas-valiosa-del-FPC.jpg",
+   "fecha": "2026-12-17T15:47:00.000Z"
+  },
+  {
+   "titulo": "Subsidios de vivienda suben en 2027 tras salario mínimo de $1.927.746: estos son los montos y topes actualizados",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/subsidios-de-vivienda-suben-en-2027-tras-salario-minimo-de-1-927-746-estos-son-los-montos-y-topes-actualizados-3610054",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/12/30/6953f0f2a4c77.r_d.578-432-0.png",
+   "fecha": "2026-12-17T15:40:59.000Z"
+  },
+  {
+   "titulo": "Economía colombiana en 2027: cifras que marcarán el rumbo del crecimiento, inversión y costo de vida",
+   "enlace": "https://www.portafolio.co/economia/crecimiento/economia-colombiana-en-2027-cifras-que-marcaran-el-rumbo-del-crecimiento-inversion-y-costo-de-vida-508529",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/17/6b23fd013d1b0.jpeg",
+   "fecha": "2026-12-17T15:20:03.000Z"
+  },
+  {
+   "titulo": "Dólar en Colombia se mantiene por debajo de $3.500 mientras mercados siguen atentos a ley de rescate",
+   "enlace": "https://www.valoraanalitik.com/precio-del-dolar-en-colombia-jueves-17-de-diciembre-de-2026/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/10/dolar-colombia-lo-que-lo-mueve.jpg",
+   "fecha": "2026-12-17T15:20:01.000Z"
+  },
+  {
+   "titulo": "Venezuela plantea que fintech recauden impuestos y respondan por obligaciones tributarias de sus clientes",
+   "enlace": "https://www.valoraanalitik.com/venezuela-plantea-que-fintech-recauden-impuestos-y-respondan-por-obligaciones-tributarias-de-sus-clientes/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Los-cambios-que-prepara-Venezuela.jpg",
+   "fecha": "2026-12-17T15:20:00.000Z"
+  },
+  {
+   "titulo": "Así va la aprobación de artículos de la reforma tributaria en Senado y Cámara: ¿qué está ya listo y qué falta?",
+   "enlace": "https://www.valoraanalitik.com/asi-va-aprobacion-articulos-reforma-tributaria-senado-camara-que-esta-listo-y-que-falta/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Aprobacion-de-la-reforma-tributaria-en-el-Congreso.jpg",
+   "fecha": "2026-12-17T15:00:00.000Z"
+  },
+  {
+   "titulo": "Salario mínimo sube 10,1 % en 2027: más ingreso en hogares podría reactivar la venta de autopartes, dice gremio",
+   "enlace": "https://www.portafolio.co/economia/gobierno/salario-minimo-sube-10-1-en-2027-mas-ingreso-en-hogares-podria-reactivar-la-venta-de-autopartes-dice-gremio-508527",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/17/6b23f877ad7ff.webp",
+   "fecha": "2026-12-17T14:58:39.000Z"
+  },
+  {
+   "titulo": "Falta de gas natural en Cerro Matoso le cuesta $ 230.000 millones al país y más de US$ 90 millones a la compañía",
+   "enlace": "https://www.eltiempo.com/economia/sectores/falta-de-gas-natural-en-cerro-matoso-le-cuesta-230-000-millones-al-pais-y-mas-de-us-90-millones-a-la-compania-3610025",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/07/01/6a4586a740d35.r_d.1363-888-0.jpeg",
+   "fecha": "2026-12-17T14:33:28.000Z"
+  },
+  {
+   "titulo": "¿Qué cambiará en la ganadería colombiana? Estas son las apuestas de Augusto Beltrán al frente de Fedegán",
+   "enlace": "https://www.portafolio.co/economia/agro/que-cambiara-en-la-ganaderia-colombiana-estas-son-las-apuestas-de-augusto-beltran-al-frente-de-fedegan-508517",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/17/6b23f123b1cfc.jpeg",
+   "fecha": "2026-12-17T14:30:37.000Z"
+  },
+  {
+   "titulo": "Gobierno desembolsa $40.895 millones pendientes del programa Orquídeas de Gustavo Petro para mujeres investigadoras",
+   "enlace": "https://www.portafolio.co/economia/gobierno/gobierno-desembolsa-40-895-millones-pendientes-del-programa-orquideas-de-gustavo-petro-para-mujeres-investigadoras-508520",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/17/6b23ee4a3ec2a.jpeg",
+   "fecha": "2026-12-17T14:28:46.000Z"
+  },
+  {
+   "titulo": "Facultades extraordinarias a De la Espriella desatan críticas y anuncian demandas contra la Ley de Rescate",
+   "enlace": "https://www.valoraanalitik.com/facultades-extraordinarias-a-de-la-espriella-desatan-criticas-y-anuncian-demandas-contra-la-ley-de-rescate/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/11/Presidente-Abelardo-de-la-Espriella.jpg",
+   "fecha": "2026-12-17T14:20:00.000Z"
+  },
+  {
+   "titulo": "Las aseguradoras han pagado más de $2,87 billones tras el terremoto de agosto",
+   "enlace": "https://www.larepublica.co/finanzas/las-aseguradoras-han-pagado-2-87-billones-tras-el-terremoto-del-10-de-agosto-4548995",
+   "medio": "La República",
+   "tema": "finanzas",
+   "imagen": "https://img.lalr.co/cms/2026/12/17091819/WEB_Fin_PagosAseguradoras-Sismo.jpg?size=xl&ratio=r40_21&f=jpg",
+   "fecha": "2026-12-17T14:19:50.000Z"
+  },
+  {
+   "titulo": "Inflación en Colombia subiría más por aumento mayor al esperado del salario mínimo del 2027",
+   "enlace": "https://www.valoraanalitik.com/inflacion-en-colombia-subiria-mas-por-aumento-mayor-al-esperado-del-salario-minimo-del-2027/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/inflacion-en-colombia-por-mayor-salario-minimo.jpg",
+   "fecha": "2026-12-17T14:00:00.000Z"
+  },
+  {
+   "titulo": "El poder de los centros comerciales: por qué comprar vivienda a menos de un kilómetro es un buen negocio",
+   "enlace": "https://www.eltiempo.com/economia/sectores/el-poder-de-los-centros-comerciales-por-que-comprar-vivienda-a-menos-de-un-kilometro-es-un-buen-negocio-3609993",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/05/20/6a0dd39fb728f.r_d.142-244-0.png",
+   "fecha": "2026-12-17T13:20:25.000Z"
+  },
+  {
+   "titulo": "El precio del dólar cotiza $25 por debajo de la TRM del día, a un valor promedio de $3.450",
+   "enlace": "https://www.larepublica.co/finanzas/precio-del-dolar-y-petroleo-hoy-17-de-diciembre-4548937",
+   "medio": "La República",
+   "tema": "finanzas",
+   "imagen": "https://img.lalr.co/cms/2026/12/17075156/Dolar-42.jpg?size=xl&ratio=r40_21&f=jpg",
+   "fecha": "2026-12-17T13:04:09.000Z"
+  },
+  {
+   "titulo": "Ecopetrol invertirá hasta $ 25 billones en 2027: primer pozo con fracking en Colombia y meta de 730.000 barriles diarios",
+   "enlace": "https://www.eltiempo.com/economia/empresas/ecopetrol-invertira-hasta-25-billones-en-2027-primer-pozo-con-fracking-en-colombia-y-meta-de-730-000-barriles-diarios-3609977",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/08/11/689a5f26b1efd.r_d.686-479-0.jpeg",
+   "fecha": "2026-12-17T12:29:19.000Z"
+  },
+  {
+   "titulo": "Oro sube mientras repunte del dólar se estanca y la atención se centra en la FED",
+   "enlace": "https://www.larepublica.co/finanzas/oro-sube-mientras-repunte-del-dolar-se-estanca-y-la-atencion-se-centra-en-la-fed-4548895",
+   "medio": "La República",
+   "tema": "finanzas",
+   "imagen": "https://img.lalr.co/cms/2026/12/17063439/WEB_Fin_PrecioOro-47.jpg?size=xl&ratio=r40_21&f=jpg",
+   "fecha": "2026-12-17T11:34:58.000Z"
+  },
+  {
+   "titulo": "El crédito seguiría costoso otros seis meses pese al posible fin de las alzas de tasas de interés del Emisor; ¿por qué?",
+   "enlace": "https://www.eltiempo.com/economia/sector-financiero/el-credito-seguiria-costoso-otros-seis-meses-pese-al-posible-fin-de-las-alzas-de-tasas-de-interes-del-emisor-por-que-3609885",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2023/07/21/64bb35d2a8699.r_d.874-610-0.jpeg",
+   "fecha": "2026-12-17T09:05:00.000Z"
   },
   {
    "titulo": "Baloto y Baloto Revancha: conozca aquí los resultados del último sorteo del miércoles 16 de diciembre de 2026",
@@ -225,15 +457,7 @@
    "medio": "El Tiempo",
    "tema": "finanzas",
    "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/04/18/69e43d1da8e74.png",
-   "fecha": "2026-12-17T01:55:35.000Z"
-  },
-  {
-   "titulo": "Acuerdo comercial entre Colombia y EE. UU.: anuncian arancel cero para productos agrícolas",
-   "enlace": "https://www.portafolio.co/economia/acuerdo-comercial-entre-colombia-y-ee-uu-anuncian-arancel-cero-para-productos-agricolas-508485",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/10/13/6ace90d0337da.r_d.1250-393-0.png",
-   "fecha": "2026-12-17T01:55:00.000Z"
+   "fecha": "2026-12-17T06:19:38.000Z"
   },
   {
    "titulo": "Lotería de Manizales del miércoles 16 de diciembre de 2026: resultado, número ganador y premios del sorteo",
@@ -241,130 +465,34 @@
    "medio": "El Tiempo",
    "tema": "finanzas",
    "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/11/05/690bfafba2270.r_d.658-299-0.jpeg",
-   "fecha": "2026-12-17T01:45:14.000Z"
+   "fecha": "2026-12-17T06:07:02.000Z"
   },
   {
-   "titulo": "Lotería del Valle del miércoles 16 de diciembre de 2026: resultado, número ganador y premios del sorteo",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/loteria-del-valle-del-miercoles-16-de-diciembre-de-2026-resultado-numero-ganador-y-premios-del-sorteo-3609931",
+   "titulo": "“Buscamos movilizar US$10.000 millones en los próximos cinco años”",
+   "enlace": "https://www.larepublica.co/finanzas/entrevista-con-carolina-cardenas-representante-de-ifc-en-colombia-4548750",
+   "medio": "La República",
+   "tema": "finanzas",
+   "imagen": "https://img.lalr.co/cms/2026/12/16200406/Carolina-IFC.jpg?size=xl&ratio=r40_21&f=jpg",
+   "fecha": "2026-12-17T05:02:12.000Z"
+  },
+  {
+   "titulo": "Pichincha y Banco de Bogotá lideran las tasas de los CDT en la temporada de fin de año",
+   "enlace": "https://www.larepublica.co/finanzas/pichincha-y-banco-de-bogota-lideran-las-tasas-de-los-cdt-en-la-temporada-de-fin-de-ano-4548037",
+   "medio": "La República",
+   "tema": "finanzas",
+   "imagen": "https://img.lalr.co/cms/2026/12/16175405/Finanzas-TasasCDT-P14-15_2026-12-17-1080x900-1.jpg?size=xl&ratio=r40_21&f=jpg",
+   "fecha": "2026-12-17T05:01:50.000Z"
+  },
+  {
+   "titulo": "Cámara de Representantes mantiene el descuento del 50 % en el Soat durante debate de la reforma tributaria",
+   "enlace": "https://www.eltiempo.com/economia/sectores/camara-de-representantes-mantiene-el-descuento-del-50-en-el-soat-durante-debate-de-la-reforma-tributaria-3609943",
    "medio": "El Tiempo",
    "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/01/14/69683c730e9bd.r_d.735-284-0.png",
-   "fecha": "2026-12-17T01:33:30.000Z"
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2021/02/05/601e0f5370b9e.png",
+   "fecha": "2026-12-17T03:26:51.000Z"
   },
   {
-   "titulo": "Transportadores advierten que alza del diésel elevaría 17 % sus costos en 2027 y presionaría la inflación",
-   "enlace": "https://www.valoraanalitik.com/transportadores-diesel-inflacion-tributaria/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2025/06/Chatarrizacion-de-camiones-afectaria-al-gremio-de-transportadores.jpg",
-   "fecha": "2026-12-17T01:30:00.000Z"
-  },
-  {
-   "titulo": "Lotería del Meta del miércoles 16 de diciembre de 2026: resultado, número ganador y premios del sorteo",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/loteria-del-meta-del-miercoles-16-de-diciembre-de-2026-resultado-numero-ganador-y-premios-del-sorteo-3609929",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2025/08/20/68a67f7b53e80.webp",
-   "fecha": "2026-12-17T01:21:07.000Z"
-  },
-  {
-   "titulo": "Arancel cero y tarifas del 10%: los compromisos que adquiere Colombia con el acuerdo comercial con EE. UU.",
-   "enlace": "https://www.portafolio.co/economia/gobierno/arancel-cero-y-tarifas-del-10-los-compromisos-que-adquiere-colombia-con-el-acuerdo-comercial-con-ee-uu-508481",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/16/6b23215e11356.r_d.732-320-0.jpeg",
-   "fecha": "2026-12-17T01:04:07.000Z"
-  },
-  {
-   "titulo": "Cervecerías artesanales lanzan contrapropuesta para nuevo impuesto en reforma tributaria",
-   "enlace": "https://www.valoraanalitik.com/cervecerias-contrapropuesta-tributaria/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Degustacion-de-cervezas.-Imagen-generada-con-IA-para-fines-ilustrativos.png",
-   "fecha": "2026-12-17T01:00:00.000Z"
-  },
-  {
-   "titulo": "Tras 15 años de su regreso, Hilton prepara nuevas aperturas en el país y la renovación de su hotel en Bogotá",
-   "enlace": "https://www.eltiempo.com/economia/empresas/tras-15-anos-de-su-regreso-hilton-prepara-nuevas-aperturas-en-el-pais-y-la-renovacion-de-su-hotel-en-bogota-3609922",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/16/6b231bf141c50.jpeg",
-   "fecha": "2026-12-17T00:51:04.000Z"
-  },
-  {
-   "titulo": "Ecopetrol elimina cuatro vicepresidencias y reordena su cúpula desde enero para reducir costos y agilizar decisiones",
-   "enlace": "https://www.eltiempo.com/economia/empresas/ecopetrol-elimina-cuatro-vicepresidencias-y-reordena-su-cupula-desde-enero-para-reducir-costos-y-agilizar-decisiones-3609921",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/09/28/6aba9f9577dcd.r_d.1128-111-0.jpeg",
-   "fecha": "2026-12-17T00:48:01.000Z"
-  },
-  {
-   "titulo": "Exportadores celebran alivio arancelario con Estados Unidos, pero piden que entre pronto en vigor",
-   "enlace": "https://www.eltiempo.com/economia/sectores/exportadores-celebran-alivio-arancelario-con-estados-unidos-pero-piden-que-entre-pronto-en-vigor-3609918",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/04/08/69d6ddb9a5c99.r_d.851-478-0.jpeg",
-   "fecha": "2026-12-17T00:33:14.000Z"
-  },
-  {
-   "titulo": "Atención | Gobierno cede en reforma tributaria: alivia cargas de salud, parafiscales y renta a personas naturales",
-   "enlace": "https://www.valoraanalitik.com/gobierno-cede-reforma-tributaria-alivia-cargas-salud-parafiscales-renta-a-personas-naturales/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2025/07/Trabajadores-en-Colombia-y-cambios-en-salario.jpg",
-   "fecha": "2026-12-17T00:30:00.000Z"
-  },
-  {
-   "titulo": "Energía solar tendría nuevos impuestos: paneles solares pagarían IVA del 19 % desde 2028",
-   "enlace": "https://www.valoraanalitik.com/energia-solar-tendria-nuevos-impuestos-paneles-solares-pagarian-iva-del-19-desde-2028/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2024/05/Paneles-solares.jpg",
-   "fecha": "2026-12-17T00:00:00.000Z"
-  },
-  {
-   "titulo": "Ecopetrol lanza su plan 2027-2030: retoma el fracking, apunta a un millón de barriles diarios y buscará negocios en Argentina",
-   "enlace": "https://www.eltiempo.com/economia/sectores/ecopetrol-lanza-su-plan-2027-2030-retoma-el-fracking-apunta-a-un-millon-de-barriles-diarios-y-entrara-a-argentina-3609901",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2023/04/12/6436e64078c1d.r_d.601-330-0.jpeg",
-   "fecha": "2026-12-16T23:58:02.000Z"
-  },
-  {
-   "titulo": "Ecopetrol reduce sus vicepresidencias y reorganiza su estructura organizacional para reducir duplicidades",
-   "enlace": "https://www.valoraanalitik.com/ecopetrol-reduce-sus-vicepresidencias-2026/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/09/Joaquin-Gutierrez-sera-elegido-este-jueves-como-nuevo-presidente-de-Ecopetrol.jpg",
-   "fecha": "2026-12-16T23:40:00.000Z"
-  },
-  {
-   "titulo": "Assist Card y OxoHotel se alían para incorporar asistencia al viajero en más de 30 hoteles en Colombia",
-   "enlace": "https://www.eltiempo.com/economia/empresas/assist-card-y-oxohotel-se-alian-para-incorporar-asistencia-al-viajero-en-mas-de-30-hoteles-en-colombia-3609908",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/16/6b231af8b13ea.jpeg",
-   "fecha": "2026-12-16T23:23:02.000Z"
-  },
-  {
-   "titulo": "Adiós al arancel del 12,5 %: De la Espriella anuncia acuerdo comercial entre Colombia y Estados Unidos",
-   "enlace": "https://www.portafolio.co/economia/gobierno/adios-al-arancel-del-12-5-de-la-espriella-anuncia-acuerdo-comercial-entre-colombia-y-estados-unidos-508480",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/11/18/6afe505a16d55.r_d.511-276-0.png",
-   "fecha": "2026-12-16T23:21:21.000Z"
-  },
-  {
-   "titulo": "Ahora | Ecopetrol revela plan 2027-2030 con foco en gas, fracking y producción con mayor crecimiento financiero",
-   "enlace": "https://www.valoraanalitik.com/ahora-ecopetrol-revela-plan-2027-2030-con-foco-en-gas-fracking-y-produccion-con-mayor-crecimiento-financiero/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/ecopetrol_portada_1200x700_under_100kb.jpg.jpeg",
-   "fecha": "2026-12-16T23:12:00.000Z"
-  },
-  {
-   "titulo": "Bancolombia anunció los horarios de sus sucursales para cierre de 2026 e inicio de 2027",
+   "titulo": "Bancolombia anunció horarios de sus sucursales para cierre de 2026 e inicio de 2027",
    "enlace": "https://www.larepublica.co/finanzas/bancolombia-anuncio-los-horarios-de-sus-sucursales-para-cierre-de-2026-e-inicio-de-2027-4548481",
    "medio": "La República",
    "tema": "finanzas",
@@ -372,15 +500,7 @@
    "fecha": "2026-12-16T23:07:29.000Z"
   },
   {
-   "titulo": "Ahora | Colombia y EE. UU. logran acuerdo comercial para eliminar aranceles a productos clave",
-   "enlace": "https://www.valoraanalitik.com/colombia-ee-uu-logran-acuerdo-comercial-eliminar-aranceles-productos-clave/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Donald-Trump-y-Abelardo-de-la-Espriella-acuerdo-comercial-1.jpg",
-   "fecha": "2026-12-16T23:00:00.000Z"
-  },
-  {
-   "titulo": "Banco de Occidente y Corficolombiana lideraron acciones más valorizadas de la jornada",
+   "titulo": "Banco de Occidente y Corficolombiana, las acciones más valorizadas de la jornada",
    "enlace": "https://www.larepublica.co/finanzas/banco-de-occidente-y-corficolombiana-lideraron-acciones-mas-valorizadas-de-la-jornada-4548575",
    "medio": "La República",
    "tema": "finanzas",
@@ -388,87 +508,7 @@
    "fecha": "2026-12-16T22:40:55.000Z"
   },
   {
-   "titulo": "Cámara elimina de reforma tributaria artículo señalado de legalizar la ‘mermelada’ en el Congreso",
-   "enlace": "https://www.valoraanalitik.com/eliminan-articulo-reforma-tributaria-senalado-legalizar-la-mermelada/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2025/10/Camara-de-Representantes-aprobo-presupuesto-de-Colombia-del-2026.jpg",
-   "fecha": "2026-12-16T22:40:00.000Z"
-  },
-  {
-   "titulo": "Térmicas tienen problemas para conseguir carbón y generar energía durante El Niño: ¿por qué culpan al gobierno Petro?",
-   "enlace": "https://www.eltiempo.com/economia/sectores/termicas-tienen-problemas-para-conseguir-carbon-y-generar-energia-durante-el-nino-por-que-culpan-al-gobierno-petro-3609893",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2024/08/27/66ce1f55b1de1.r_d.1494-952-0.jpeg",
-   "fecha": "2026-12-16T22:33:31.000Z"
-  },
-  {
-   "titulo": "Ojo con los regalos que deja debajo del árbol de Navidad: estos tres juguetes podrían poner en riesgo a sus hijos",
-   "enlace": "https://www.portafolio.co/economia/gobierno/navidad-en-colombia-sic-advierte-sobre-tres-juguetes-que-podrian-poner-en-riesgo-a-los-ninos-508476",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2024/10/21/6715e4a12b05c.jpeg",
-   "fecha": "2026-12-16T22:18:32.000Z"
-  },
-  {
-   "titulo": "Adopta un Hogar, de Grupo Argos y Nicky Jam, llega a siete viviendas entregadas tras nuevas obras en Antioquia",
-   "enlace": "https://www.valoraanalitik.com/adopta-un-hogar-nueva-entrega-en-ciudad-bolivar-antioquia/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Adopta-un-Hogar-2.jpg",
-   "fecha": "2026-12-16T22:16:54.000Z"
-  },
-  {
-   "titulo": "Gobierno podrá aplazar o eliminar gastos del Presupuesto aun cuando hayan sido aprobados por ley en el Congreso",
-   "enlace": "https://www.valoraanalitik.com/gobierno-podra-aplazar-eliminar-gastos-presupuesto-aun-cuando-hayan-aprobados-congreso/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Presidente-De-la-Espriella-montaje-Congreso_Gemini.jpg",
-   "fecha": "2026-12-16T22:15:00.000Z"
-  },
-  {
-   "titulo": "Deuda de Colombia podría llegar al 91,2% del PIB en 2030 si no se hace un ajuste fiscal, según expertos",
-   "enlace": "https://www.portafolio.co/economia/deuda-de-colombia-podria-llegar-al-91-2-del-pib-en-2030-si-no-se-hace-un-ajuste-fiscal-segun-expertos-508478",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/10/28/6ae21f440140d.r_d.733-814-0.png",
-   "fecha": "2026-12-16T22:13:54.000Z"
-  },
-  {
-   "titulo": "Gabriela Tafur se alía con la Universidad Jorge Tadeo Lozano para que estudiantes ganen dinero con sus miniseries",
-   "enlace": "https://www.portafolio.co/economia/gabriela-tafur-se-alia-con-la-universidad-jorge-tadeo-lozano-para-que-estudiantes-ganen-dinero-con-sus-miniseries-508477",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/16/6b230701c72a1.jpeg",
-   "fecha": "2026-12-16T21:52:18.000Z"
-  },
-  {
-   "titulo": "Con otra fórmula, el diésel le habría costado $5,69 billones al Fepc y no $48,55 billones, según Fedetranscarga",
-   "enlace": "https://www.portafolio.co/economia/con-otra-formula-el-diesel-le-habria-costado-5-69-billones-al-fepc-y-no-48-55-billones-segun-fedetranscarga-508471",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/16/6b22f89361725.png",
-   "fecha": "2026-12-16T21:45:00.000Z"
-  },
-  {
-   "titulo": "Prima de Navidad: este es el porcentaje que debería ahorrar para cuidar sus finanzas en 2027",
-   "enlace": "https://www.portafolio.co/economia/prima-de-navidad-este-es-el-porcentaje-que-deberia-ahorrar-para-cuidar-sus-finanzas-en-508473",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/11/27/6b09ed75570d7.png",
-   "fecha": "2026-12-16T20:44:12.000Z"
-  },
-  {
-   "titulo": "Gobierno destina más de $49.000 millones para financiar 100 viviendas rurales en Providencia",
-   "enlace": "https://www.portafolio.co/economia/infraestructura/gobierno-destina-mas-de-49-000-millones-para-financiar-100-viviendas-rurales-en-providencia-508470",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/10/14/6acfacfdb8a7e.r_d.575-1372-0.jpeg",
-   "fecha": "2026-12-16T20:25:45.000Z"
-  },
-  {
-   "titulo": "Global66 se une a Avianca y lanza la primera tarjeta débito que acumula millas",
+   "titulo": "Global66 y Avianca Lifemiles se unen para acumular millas en la tarjeta débito Smart Card",
    "enlace": "https://www.larepublica.co/finanzas/global66-se-une-a-avianca-y-lanza-la-primera-tarjeta-debito-que-acumula-millas-4548255",
    "medio": "La República",
    "tema": "finanzas",
@@ -506,46 +546,6 @@
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/16082235/WEB_Fin_TendenciasPagos2027.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-16T13:22:48.000Z"
-  },
-  {
-   "titulo": "Precio del dólar cerró $28,29 por debajo de la TRM del día, a un valor promedio de $3.476",
-   "enlace": "https://www.larepublica.co/finanzas/precios-del-dolar-y-del-petroleo-hoy-16-de-diciembre-de-2026-4548042",
-   "medio": "La República",
-   "tema": "finanzas",
-   "imagen": "https://img.lalr.co/cms/2026/12/16064109/Dolar-1.jpg?size=xl&ratio=r40_21&f=jpg",
-   "fecha": "2026-12-16T13:08:04.000Z"
-  },
-  {
-   "titulo": "Davivienda pagará $708.000 millones en dividendos, a $1.452,49 por acción",
-   "enlace": "https://www.larepublica.co/finanzas/davivienda-propuso-pago-de-dividendos-por-708-336-millones-a-1-452-49-por-accion-4548068",
-   "medio": "La República",
-   "tema": "finanzas",
-   "imagen": "https://img.lalr.co/cms/2026/12/16074140/WEB_Fin_UtilidadesDavivienda.jpg?size=xl&ratio=r40_21&f=jpg",
-   "fecha": "2026-12-16T12:43:10.000Z"
-  },
-  {
-   "titulo": "Oro cae ante el repunte del dólar mientras los inversionistas analizan las tasas de la FED",
-   "enlace": "https://www.larepublica.co/finanzas/oro-cae-ante-el-repunte-del-dolar-mientras-los-inversores-analizan-las-perspectivas-de-la-fed-4548043",
-   "medio": "La República",
-   "tema": "finanzas",
-   "imagen": "https://img.lalr.co/cms/2026/12/16062959/WEB_Fin_PrecioOro-46.jpg?size=xl&ratio=r40_21&f=jpg",
-   "fecha": "2026-12-16T11:30:37.000Z"
-  },
-  {
-   "titulo": "Estos son los servicios que más están solicitando los usuarios de billeteras digitales",
-   "enlace": "https://www.larepublica.co/finanzas/los-servicios-que-mas-solicitan-los-usuarios-de-billeteras-digitales-4547698",
-   "medio": "La República",
-   "tema": "finanzas",
-   "imagen": "https://img.lalr.co/cms/2026/12/15174002/fina_billeteras_px_1080x900.jpg?size=xl&ratio=r40_21&f=jpg",
-   "fecha": "2026-12-16T05:01:41.000Z"
-  },
-  {
-   "titulo": "Mastercard es la franquicia que reina en tarjetas de crédito con 9,31 millones de plásticos",
-   "enlace": "https://www.larepublica.co/finanzas/mastercard-es-la-franquicia-que-reina-en-tarjetas-de-credito-con-9-31-millones-de-plasticos-4547721",
-   "medio": "La República",
-   "tema": "finanzas",
-   "imagen": "https://img.lalr.co/cms/2026/12/15184244/Fin_PanoramaTarjetasCredito_WEB.jpg?size=xl&ratio=r40_21&f=jpg",
-   "fecha": "2026-12-16T05:01:38.000Z"
   },
   {
    "titulo": "A cuatro meses del terremoto, aseguradoras alcanzan los $2,5 billones en pagos",
@@ -628,5 +628,5 @@
    "fecha": "2026-11-11T12:31:07.000Z"
   }
  ],
- "actualizado": "2026-12-17T03:09:07.717Z"
+ "actualizado": "2026-12-17T17:10:00.540Z"
 }
