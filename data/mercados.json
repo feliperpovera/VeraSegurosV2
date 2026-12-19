@@ -1,6 +1,11 @@
 {
  "trm": [
   {
+   "valor": 3445.69,
+   "desde": "2026-12-19",
+   "hasta": "2026-12-21"
+  },
+  {
    "valor": 3459.43,
    "desde": "2026-12-18",
    "hasta": "2026-12-18"
@@ -149,11 +154,6 @@
    "valor": 3182.99,
    "desde": "2026-10-31",
    "hasta": "2026-11-03"
-  },
-  {
-   "valor": 3166.91,
-   "desde": "2026-10-30",
-   "hasta": "2026-10-30"
   }
  ],
  "monedas": {
@@ -196,6 +196,214 @@
  },
  "noticias": [
   {
+   "titulo": "Software, nube y páginas web dejarían de estar libres de IVA: así cambiaría el costo para pymes y emprendedores con la Ley de Rescate",
+   "enlace": "https://www.eltiempo.com/economia/software-nube-y-paginas-web-dejarian-de-estar-libres-de-iva-asi-cambiaria-el-costo-para-pymes-y-emprendedores-con-la-ley-de-rescate-3610559",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/02/23/699cb40379d30.jpeg",
+   "fecha": "2026-12-19T01:32:54.000Z"
+  },
+  {
+   "titulo": "Nuevo impuesto al carbono podría encarecer los fertilizantes: alerta del sector agropecuario",
+   "enlace": "https://www.portafolio.co/economia/gobierno/nuevo-impuesto-al-carbono-podria-encarecer-los-fertilizantes-alerta-del-sector-agropecuario-508636",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/11/12/6af5d837678a6.png",
+   "fecha": "2026-12-19T01:17:08.000Z"
+  },
+  {
+   "titulo": "Manuel Villa, exsecretario privado de Federico Gutiérrez, será el candidato de Creemos a la Alcaldía de Medellín en 2027",
+   "enlace": "https://www.valoraanalitik.com/manuel-villa-candidato-alcaldia-medellin/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Manuel-Villa-sera-el-candidato-de-Creemos-a-la-Alcaldia-de-Medellin-en-2027.jpg",
+   "fecha": "2026-12-19T01:05:40.000Z"
+  },
+  {
+   "titulo": "Empresas en Colombia podrán pagar menos renta: Congreso aprobó beneficio tributario por 16 años",
+   "enlace": "https://www.portafolio.co/economia/empresas-en-colombia-podran-pagar-menos-renta-congreso-aprobo-beneficio-tributario-por-16-anos-508635",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/08/28/68b10a2b0676f.png",
+   "fecha": "2026-12-19T00:45:15.000Z"
+  },
+  {
+   "titulo": "trii aumentará las comisiones por operaciones con acciones colombianas desde enero de 2027",
+   "enlace": "https://www.valoraanalitik.com/trii-aumenta-comisiones-acciones-colombia/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/La-plataforma-de-inversiones-trii.jpg",
+   "fecha": "2026-12-19T00:33:02.000Z"
+  },
+  {
+   "titulo": "En vivo | Reforma tributaria está a 4 artículos de ser aprobada en la Cámara de Representantes",
+   "enlace": "https://www.valoraanalitik.com/en-vivo-camara-de-representantes-vota-la-reforma-tributaria/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Plenaria-de-la-Camara-de-Representantes-18122026.png",
+   "fecha": "2026-12-19T00:30:00.000Z"
+  },
+  {
+   "titulo": "Habi lleva su negocio de créditos de vivienda al mercado de capitales: ¿cómo funcionará?",
+   "enlace": "https://www.portafolio.co/economia/habi-lleva-su-negocio-de-creditos-de-vivienda-al-mercado-de-capitales-como-funcionara-508634",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/18/6b25ce6f912a3.r_d.640-384-0.jpeg",
+   "fecha": "2026-12-19T00:29:26.000Z"
+  },
+  {
+   "titulo": "BVC y Grupo Bolívar lideraron bolsa local mientras internacionales cerraron en positivo",
+   "enlace": "https://www.larepublica.co/finanzas/bvc-y-grupo-bolivar-lideraron-bolsa-local-mientras-internacionales-cerraron-en-positivo-4550230",
+   "medio": "La República",
+   "tema": "finanzas",
+   "imagen": "https://img.lalr.co/cms/2026/12/18192126/WEB_Fin_BolsasMundoDic18_V2.jpg?size=xl&ratio=r40_21&f=jpg",
+   "fecha": "2026-12-19T00:22:09.000Z"
+  },
+  {
+   "titulo": "¿Aún no compra los regalos de Navidad? Estas son las ofertas disponibles hasta el 24 de diciembre",
+   "enlace": "https://www.portafolio.co/economia/aun-no-compra-los-regalos-de-navidad-estas-son-las-ofertas-disponibles-hasta-el-24-de-diciembre-508633",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/12/11/693b62e020890.png",
+   "fecha": "2026-12-19T00:13:40.000Z"
+  },
+  {
+   "titulo": "Reforma Tributaria: trabajadores tendrían cambios en renta y las empresas pagarían más por aportes a la nómina",
+   "enlace": "https://www.eltiempo.com/economia/sectores/reforma-tributaria-trabajadores-tendrian-cambios-en-renta-y-las-empresas-pagarian-mas-por-aportes-a-la-nomina-3610545",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/17/6b246fa006e9a.jpeg",
+   "fecha": "2026-12-19T00:11:04.000Z"
+  },
+  {
+   "titulo": "Reprocesos, tiempos muertos y clientes que no vuelven: los costos ocultos que le restan rentabilidad a las empresas",
+   "enlace": "https://www.eltiempo.com/economia/reprocesos-tiempos-muertos-y-clientes-que-no-vuelven-los-costos-ocultos-que-le-restan-rentabilidad-a-las-empresas-3610536",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/08/05/6a73d8bf492de.jpeg",
+   "fecha": "2026-12-18T23:59:49.000Z"
+  },
+  {
+   "titulo": "Cormagdalena adjudicó contrato de dragado del puerto de Barranquilla para 2027, tras reparos de organismos de control",
+   "enlace": "https://www.valoraanalitik.com/cormagdalena-dragado-puerto-barranquilla/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/11/Puerto-de-Barranquilla.jpg",
+   "fecha": "2026-12-18T23:57:07.000Z"
+  },
+  {
+   "titulo": "Gasto en contratistas del Estado se multiplicó por nueve desde 2012: la Ley de Rescate no los reduciría todos",
+   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/gasto-en-contratistas-del-estado-se-multiplico-por-nueve-desde-2012-la-ley-de-rescate-no-los-reduciria-todos-508629",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/07/28/6887de9d176fc.jpeg",
+   "fecha": "2026-12-18T23:49:39.000Z"
+  },
+  {
+   "titulo": "Carros híbridos perderían beneficios tributarios con la reforma aprobada por el Senado: estos son los cambios",
+   "enlace": "https://www.eltiempo.com/economia/sectores/carros-hibridos-perderian-beneficios-tributarios-con-la-reforma-aprobada-por-el-senado-estos-son-los-cambios-3610541",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/11/23/6b0462fa56b6c.r_d.316-186-0.jpeg",
+   "fecha": "2026-12-18T23:39:44.000Z"
+  },
+  {
+   "titulo": "Cambios en el 4x1.000: aprueban exención para mover dinero entre cuentas del mismo titular en diferentes bancos",
+   "enlace": "https://www.portafolio.co/economia/finanzas/cambios-en-el-4x1-000-aprueban-exencion-para-mover-dinero-entre-cuentas-del-mismo-titular-en-diferentes-bancos-508631",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/05/22/682f4f0ef248f.jpeg",
+   "fecha": "2026-12-18T23:25:57.000Z"
+  },
+  {
+   "titulo": "¿Por qué cayó el dólar en Colombia esta semana? así se comportó la divisa durante la discusión de la Ley de Rescate",
+   "enlace": "https://www.portafolio.co/economia/por-que-cayo-el-dolar-en-colombia-esta-semana-asi-se-comporto-la-divisa-durante-la-discusion-de-la-ley-de-rescate-508630",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/16/6b22a9f5bc6a0.r_d.600-300-0.png",
+   "fecha": "2026-12-18T23:10:30.000Z"
+  },
+  {
+   "titulo": "Colectora, proyecto energético clave para el país, estaría lista en primer semestre de 2027",
+   "enlace": "https://www.valoraanalitik.com/colectora-listo-primer-semestre-2027/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/09/Proyecto-Colectora.-Imagen_-Enlaza-GEB-2.jpg",
+   "fecha": "2026-12-18T22:59:48.000Z"
+  },
+  {
+   "titulo": "Ley de Rescate en la recta final: esto es lo que dicen el ministerio de Hacienda, gremios y expertos del sector económico",
+   "enlace": "https://www.eltiempo.com/economia/ley-de-rescate-en-la-recta-final-esto-es-lo-que-dicen-el-ministerio-de-hacienda-gremios-y-expertos-del-sector-economico-3610514",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/18/6b25b55a408e7.png",
+   "fecha": "2026-12-18T22:51:32.000Z"
+  },
+  {
+   "titulo": "Pensionados en Colombia tendrán descuentos por salud en 2027: ¿cuánto dinero recibirán de su mesada?",
+   "enlace": "https://www.portafolio.co/economia/pensionados-en-colombia-tendran-descuentos-por-salud-en-2027-cuanto-dinero-recibiran-de-su-mesada-508565",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/17/6b245667b193b.jpeg",
+   "fecha": "2026-12-18T22:38:17.000Z"
+  },
+  {
+   "titulo": "¿Cómo hacer rendir la prima de diciembre? Cinco consejos para ahorrar y evitar gastos innecesarios en Navidad",
+   "enlace": "https://www.portafolio.co/economia/como-hacer-rendir-la-prima-de-diciembre-cinco-consejos-para-ahorrar-y-evitar-gastos-innecesarios-en-navidad-508564",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/17/6b2453416b0d4.jpeg",
+   "fecha": "2026-12-18T22:30:05.000Z"
+  },
+  {
+   "titulo": "Por primera vez, TransMilenio operará por la Avenida 68: estos son los nuevos tramos que abrirán desde el sábado",
+   "enlace": "https://www.valoraanalitik.com/por-primera-vez-transmilenio-operara-por-la-avenida-68-estos-son-los-nuevos-tramos-que-abriran-desde-el-sabado/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2024/10/Obras-TransMilenio-Avenida-68-1.jpg",
+   "fecha": "2026-12-18T22:30:00.000Z"
+  },
+  {
+   "titulo": "Banco de la República sube las tasas de interés a 12,50%: ¿qué significa para quienes tienen CDT?",
+   "enlace": "https://www.portafolio.co/economia/banco-de-la-republica-sube-las-tasas-a-12-50-que-significa-para-quienes-tienen-cdt-508626",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/06/22/6a3951272813e.r_d.544-327-1.webp",
+   "fecha": "2026-12-18T22:23:38.000Z"
+  },
+  {
+   "titulo": "Iniciaron obras del puente río Fundación, Magadalena: tendrá inversión de $44.564 millones",
+   "enlace": "https://www.valoraanalitik.com/iniciaron-obras-del-puente-rio-fundacion-magadalena-tendra-inversion-de-44-564-millones/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Primera-piedra-construccion-del-nuevo-puente-que-conecta-a-Aracataca.jpg",
+   "fecha": "2026-12-18T22:00:00.000Z"
+  },
+  {
+   "titulo": "Misión La Guajira, de Grupo Aval y Promigas, gana premio mundial por su impacto en comunidades wayuu",
+   "enlace": "https://www.eltiempo.com/economia/empresas/mision-la-guajira-de-grupo-aval-y-promigas-gana-premio-mundial-por-su-impacto-en-comunidades-wayuu-3610502",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2025/11/21/6920ba040a3fb.jpeg",
+   "fecha": "2026-12-18T21:40:29.000Z"
+  },
+  {
+   "titulo": "Fabricato avanza en su reorganización y se prepara para presentar acuerdo ante acreedores",
+   "enlace": "https://www.valoraanalitik.com/fabricato-reorganizacion-acuerdo-acreedores/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2025/01/gutavo-lenis-fabricato.jpg",
+   "fecha": "2026-12-18T21:40:00.000Z"
+  },
+  {
+   "titulo": "Fox le quita a ESPN los derechos del tenis femenino y acelera su regreso a Sudamérica",
+   "enlace": "https://www.valoraanalitik.com/fox-le-quita-a-espn-los-derechos-del-tenis-femenino-y-acelera-su-regreso-a-sudamerica/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/El-contrato-con-Fox-incluye-cerca-de-50-torneos-anuales.jpg",
+   "fecha": "2026-12-18T21:20:00.000Z"
+  },
+  {
    "titulo": "Canacol logra acuerdos con nueve compañías y sigue negociando contrato para Cerro Matoso: estos son los detalles",
    "enlace": "https://www.valoraanalitik.com/canacol-logra-acuerdos-sigue-negociando/",
    "medio": "Valora Analitik",
@@ -220,44 +428,12 @@
    "fecha": "2026-12-18T20:30:00.000Z"
   },
   {
-   "titulo": "Confecámaras advierte que 34 cámaras de comercio podrían dejar de operar por recorte de tarifas",
-   "enlace": "https://www.portafolio.co/economia/confecamaras-advierte-que-34-camaras-de-comercio-podrian-dejar-de-operar-por-recorte-de-tarifas-508622",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/04/6b12f08a29472.r_d.854-487-0.jpeg",
-   "fecha": "2026-12-18T20:23:27.000Z"
-  },
-  {
    "titulo": "¿Tiene ahorros en un CDT? Con la subida de intereses del Banco de la República, los mejores pagan casi el doble de lo que suben los precios",
    "enlace": "https://www.eltiempo.com/economia/tiene-ahorros-en-un-cdt-con-la-subida-de-intereses-del-banco-de-la-republica-los-mejores-pagan-casi-el-doble-de-lo-que-suben-los-precios-3610468",
    "medio": "El Tiempo",
    "tema": "finanzas",
    "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/03/13/69b468a903b5b.r_d.15-381-0.jpeg",
    "fecha": "2026-12-18T20:20:42.000Z"
-  },
-  {
-   "titulo": "Con Copiloto, empresas optimizan costos y operación en carretera: estos son los beneficios del pago electrónico",
-   "enlace": "https://www.valoraanalitik.com/con-copiloto-empresas-optimizan-costos-y-operacion-en-carretera-estos-son-los-beneficios-del-pago-electronico/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Pago-electronico-Copiloto.jpg",
-   "fecha": "2026-12-18T20:07:58.000Z"
-  },
-  {
-   "titulo": "Balance de Wingo en 2026: siete de sus diez rutas nuevas conectan regiones con otros destinos sin escala en Bogotá",
-   "enlace": "https://www.portafolio.co/economia/balance-de-wingo-en-2026-siete-de-sus-diez-rutas-nuevas-conectan-regiones-con-otros-destinos-sin-escala-en-bogota-508615",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/05/15/6a070632ad52e.webp",
-   "fecha": "2026-12-18T20:00:00.000Z"
-  },
-  {
-   "titulo": "Gerente del BanRep: reforma tributaria es un paso clave, pero el desajuste de Colombia sigue siendo “muy grande”",
-   "enlace": "https://www.valoraanalitik.com/gerente-banrep-destaca-reforma-tributaria-advierte-desajuste-es-muy-grande/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Leonardo-Villar-gerente-del-Banco-de-la-Republica.jpg",
-   "fecha": "2026-12-18T20:00:00.000Z"
   },
   {
    "titulo": "Pilas si su conjunto tiene reconocimiento facial: la SIC hizo advertencia sobre su regulación",
@@ -276,60 +452,12 @@
    "fecha": "2026-12-18T19:45:09.000Z"
   },
   {
-   "titulo": "¿Es independiente y no tiene caja de compensación? así puede afiliarse desde $11.000 mensuales",
-   "enlace": "https://www.portafolio.co/economia/es-independiente-y-no-tiene-caja-de-compensacion-asi-puede-afiliarse-desde-11-000-mensuales-508619",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/04/08/69d6d425eeb6f.png",
-   "fecha": "2026-12-18T19:40:33.000Z"
-  },
-  {
-   "titulo": "El costo oculto del salario mínimo: lo que deberán pagar las pequeñas empresas por sus trabajadores en 2027",
-   "enlace": "https://www.valoraanalitik.com/el-costo-oculto-del-salario-minimo-lo-que-deberan-pagar-las-pequenas-empresas-por-sus-trabajadores-en-2027/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/El-costo-oculto-del-salario-minimo_-lo-que-deberan-pagar-las-pequenas-empresas-por-sus-trabajadores.jpg",
-   "fecha": "2026-12-18T19:40:00.000Z"
-  },
-  {
-   "titulo": "En vivo | Cámara de Representantes ya votó casi el 80 % de la reforma tributaria y se prepara para evacuar 22 artículos más",
-   "enlace": "https://www.valoraanalitik.com/en-vivo-camara-de-representantes-vota-la-reforma-tributaria/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Plenaria-de-la-Camara-de-Representantes-18122026.png",
-   "fecha": "2026-12-18T19:30:00.000Z"
-  },
-  {
-   "titulo": "Tasa de interés sube a 12,5 %: Junta Directiva del Banco de la República toma su última decisión del año, marcada por el repunte de la inflación",
-   "enlace": "https://www.eltiempo.com/economia/tasa-de-interes-sube-a-12-5-junta-directiva-del-banco-de-la-republica-toma-su-ultima-decision-del-ano-marcada-por-el-repunte-de-la-inflacion-3610435",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/09/30/6abd5a6d7b72e.r_d.709-439-0.png",
-   "fecha": "2026-12-18T19:28:56.000Z"
-  },
-  {
-   "titulo": "Oviedo reaccionó a demanda del Dane que busca recuperar $584,6 millones: 'Atenderemos cada requerimiento'",
-   "enlace": "https://www.portafolio.co/economia/gobierno/oviedo-reacciono-a-demanda-del-dane-que-busca-recuperar-584-6-millones-atenderemos-cada-requerimiento-508617",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/02/6b107db462619.r_d.857-247-0.jpeg",
-   "fecha": "2026-12-18T19:28:06.000Z"
-  },
-  {
    "titulo": "Prima de servicios de diciembre 2026 en Colombia: fechas, montos y sanciones por incumplimiento",
    "enlace": "https://www.eltiempo.com/economia/finanzas-personales/prima-de-servicios-de-diciembre-2026-en-colombia-fechas-montos-y-sanciones-por-incumplimiento-3610454",
    "medio": "El Tiempo",
    "tema": "finanzas",
    "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/18/6b2587cd2be3d.jpeg",
    "fecha": "2026-12-18T19:22:10.000Z"
-  },
-  {
-   "titulo": "Dólar cierra la semana por debajo de los $3.450 previo a la decisión de tasas de interés en Colombia",
-   "enlace": "https://www.valoraanalitik.com/dolar-cierra-la-semana-por-debajo-de-los-3-450-previo-a-la-decision-de-tasas-de-interes-en-colombia/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Billete-100-dolares-Canva.jpg",
-   "fecha": "2026-12-18T19:20:00.000Z"
   },
   {
    "titulo": "MinCulturas y Asomicrofinanzas se unen para impulsar educación financiera del sector cultural",
@@ -340,92 +468,12 @@
    "fecha": "2026-12-18T19:19:52.000Z"
   },
   {
-   "titulo": "¿Colombia cumplirá las metas sobre el rumbo económico en 2027?",
-   "enlace": "https://www.portafolio.co/economia/crecimiento/colombia-cumplira-las-metas-sobre-el-rumbo-economico-en-508618",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/18/6b2584b271d90.jpeg",
-   "fecha": "2026-12-18T19:10:54.000Z"
-  },
-  {
-   "titulo": "Salario mínimo 2027 | Nuevo tope para recibir dotación de calzado y vestido de labor en Colombia; ¿quiénes tienen derecho y cuándo deben entregarla?",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/salario-minimo-2027-nuevo-tope-para-recibir-dotacion-de-calzado-y-vestido-de-labor-en-colombia-quienes-tienen-derecho-y-cuando-deben-entregarla-3610368",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/15/6b2193d491bab.r_d.1139-163-0.png",
-   "fecha": "2026-12-18T19:06:31.000Z"
-  },
-  {
-   "titulo": "Dian realizará su última subasta virtual del año 2026: conozca la fecha, los artículos disponibles y cómo participar en la venta",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/dian-realizara-su-ultima-subasta-virtual-del-ano-2026-conozca-la-fecha-los-articulos-disponibles-y-como-participar-en-la-venta-3610394",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/06/26/6a3e8e4d15cd3.png",
-   "fecha": "2026-12-18T18:48:48.000Z"
-  },
-  {
-   "titulo": "Relevante | Gerente BanRep advierte mayores presiones para la inflación y expectativa de tasas más altas en el mundo",
-   "enlace": "https://www.valoraanalitik.com/relevante-gerente-banrep-advierte-mayores-presiones-para-la-inflacion-y-expectativa-de-tasas-mas-altas-en-el-mundo/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Gerente-BanRep.jpg",
-   "fecha": "2026-12-18T18:48:00.000Z"
-  },
-  {
-   "titulo": "Banco de la República subió a 12,50% la tasa de interés en su última reunión del año",
-   "enlace": "https://www.portafolio.co/economia/crecimiento/banco-de-la-republica-subio-a-12-50-la-tasa-de-interes-en-su-ultima-reunion-del-ano-508616",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/10/31/6ae61d6f900a5.r_d.1129-465-0.png",
-   "fecha": "2026-12-18T18:36:55.000Z"
-  },
-  {
-   "titulo": "Los 16 artículos nuevos que agregó el Senado a la reforma tributaria: billeteras digitales, IVA, OnlyFans, vapeadores y cigarrillos",
-   "enlace": "https://www.eltiempo.com/economia/sectores/los-16-articulos-nuevos-que-agrego-el-senado-a-la-reforma-tributaria-billeteras-digitales-iva-vapeadores-cigarrillos-y-onlyfans-3610418",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/18/6b256a11dd223.r_d.764-605-0.jpeg",
-   "fecha": "2026-12-18T17:49:32.000Z"
-  },
-  {
-   "titulo": "Conclusiones de la última reunión del año del Banco de la República sobre tasas de interés",
-   "enlace": "https://www.portafolio.co/economia/crecimiento/conclusiones-de-la-ultima-reunion-del-ano-del-banco-de-la-republica-sobre-tasas-de-interes-508613",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/18/6b256cd237725.jpeg",
-   "fecha": "2026-12-18T17:28:08.000Z"
-  },
-  {
-   "titulo": "Atención | Banco de la República sorprende al mercado con aumento de tasas de interés a 12,50 %",
-   "enlace": "https://www.valoraanalitik.com/banco-de-la-republica-define-tasas-de-interes-ultima-reunion-del-2026/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/10/Gerente-del-Banco-de-la-Republica-Leonardo-Villar.jpg",
-   "fecha": "2026-12-18T17:25:00.000Z"
-  },
-  {
-   "titulo": "Gobierno De la Espriella prepara nueva regulación para determinar quién puede recibir una pensión de invalidez",
-   "enlace": "https://www.valoraanalitik.com/gobierno-de-la-espriella-prepara-nueva-regulacion-para-determinar-quien-puede-recibir-una-pension-de-invalidez/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Gobierno-De-la-Espriella-prepara-nueva-regulacion-para-determinar-quien-puede-recibir-una-pension-de.jpg",
-   "fecha": "2026-12-18T17:20:00.000Z"
-  },
-  {
    "titulo": "Bolsas de Europa y Asia repuntan en jornada marcada por tasas del BCE y tecnología",
    "enlace": "https://www.larepublica.co/finanzas/bolsas-de-europa-y-asia-repuntan-en-jornada-marcada-por-tasas-del-bce-y-tecnologia-4549985",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/18120849/Web_Fin_Bolsas_Mundo_18122026-1.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-18T17:13:18.000Z"
-  },
-  {
-   "titulo": "Arroz y pollo: las medidas que anuncia el Gobierno ante los cambios comerciales con Estados Unidos",
-   "enlace": "https://www.portafolio.co/economia/agro/arroz-y-pollo-las-medidas-que-anuncia-el-gobierno-ante-los-cambios-comerciales-con-estados-unidos-508610",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/08/04/6a7213b8837cf.png",
-   "fecha": "2026-12-18T17:13:00.000Z"
   },
   {
    "titulo": "Las deudas de Navidad podrían consumir más de 35% del salario mensual en 2027",
@@ -444,52 +492,20 @@
    "fecha": "2026-12-18T17:10:50.000Z"
   },
   {
-   "titulo": "Así quedarían los aportes a salud de independientes con la reforma tributaria: ¿quiénes pagarían más?",
-   "enlace": "https://www.valoraanalitik.com/asi-quedarian-los-aportes-a-salud-de-independientes-con-la-reforma-tributaria-quienes-pagarian-mas/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/trabajadores-independientes-en-colombia-mas-pago-salud.jpg",
-   "fecha": "2026-12-18T17:00:00.000Z"
-  },
-  {
-   "titulo": "Dane demandará a Juan Daniel Oviedo para recuperar $584 millones que habría pagado la entidad por condena judicial",
-   "enlace": "https://www.portafolio.co/economia/gobierno/dane-demandara-a-juan-daniel-oviedo-para-recuperar-los-584-millones-que-habria-pagado-por-condena-judicial-508604",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/03/11/69b179a5dae89.r_d.312-304-1.jpeg",
-   "fecha": "2026-12-18T16:31:26.000Z"
-  },
-  {
-   "titulo": "Congreso reduce el IVA a servicios tecnológicos del 19% al 5% y mantiene exclusión para instituciones educativas",
-   "enlace": "https://www.portafolio.co/economia/congreso-reduce-el-iva-a-servicios-tecnologicos-del-19-al-5-y-mantiene-exclusion-para-instituciones-educativas-508607",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/10/19/6ad69ae718ce0.r_d.796-876-0.jpeg",
-   "fecha": "2026-12-18T16:21:07.000Z"
-  },
-  {
-   "titulo": "Economía colombiana pierde fuerza: creció apenas 0,59 % en octubre y la industria y el agro registraron caídas",
-   "enlace": "https://www.eltiempo.com/economia/sectores/economia-colombiana-pierde-fuerza-crecio-apenas-0-59-en-octubre-y-la-industria-y-el-agro-registraron-caidas-3610380",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/10/23/6adbe2d907c0a.jpeg",
-   "fecha": "2026-12-18T16:02:08.000Z"
-  },
-  {
-   "titulo": "Senado aprobó sobretasa de energía para usuarios en la reforma tributaria, pero será menor a los $ 29 propuestos",
-   "enlace": "https://www.eltiempo.com/economia/sectores/senado-aprobo-sobretasa-de-energia-para-usuarios-en-la-reforma-tributaria-pero-sera-menor-a-los-29-propuestos-3610343",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2024/04/17/661fcbfb48b96.r_d.600-300-0.jpeg",
-   "fecha": "2026-12-18T15:02:57.000Z"
-  },
-  {
    "titulo": "Findeter ocupó el puesto 18 entre los mejores lugares para trabajar en Colombia",
    "enlace": "https://www.larepublica.co/finanzas/findeter-ocupo-el-puesto-18-entre-los-mejores-lugares-para-trabajar-en-colombia-4549805",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/18092036/LR-2026-12-18T092023.629.png?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-18T14:21:05.000Z"
+  },
+  {
+   "titulo": "Las entidades financieras no pueden negar darle le información a los clientes solo por reserva bancaria",
+   "enlace": "https://www.larepublica.co/finanzas/las-entidades-financieras-no-pueden-negar-darle-informacion-a-los-clientes-solo-por-reserva-bancaria-4549867",
+   "medio": "La República",
+   "tema": "finanzas",
+   "imagen": "https://img.lalr.co/cms/2026/12/18181128/image-2026-12-18T181007.589-1.jpg?size=xl&ratio=r40_21&f=jpg",
+   "fecha": "2026-12-18T14:05:42.000Z"
   },
   {
    "titulo": "El dólar cerró en un precio promedio de $3,445.91, $13,52 menos frente a la TRM del día",
@@ -530,22 +546,6 @@
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/17175706/Finanzas-Fallabela-P-_2026-12-18-1080x900-1.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-17T22:57:56.000Z"
-  },
-  {
-   "titulo": "AV Villas anunció que modificará horarios de atención durante Navidad y Año Nuevo",
-   "enlace": "https://www.larepublica.co/finanzas/av-villas-modificara-horarios-de-atencion-durante-navidad-y-ano-nuevo-4549192",
-   "medio": "La República",
-   "tema": "finanzas",
-   "imagen": "https://img.lalr.co/cms/2026/12/17162741/Finanzas-AvVillas-WEB_2026-12-17-1080x900-1.jpg?size=xl&ratio=r40_21&f=jpg",
-   "fecha": "2026-12-17T21:22:20.000Z"
-  },
-  {
-   "titulo": "Banco de Bogotá anunció los horarios de atención de sus oficinas durante Navidad",
-   "enlace": "https://www.larepublica.co/finanzas/banco-de-bogota-anuncio-horarios-de-atencion-de-sus-oficinas-durante-navidad-y-ano-nuevo-4549113",
-   "medio": "La República",
-   "tema": "finanzas",
-   "imagen": "https://img.lalr.co/cms/2026/12/17160801/web_fina_17122026_2026_horarios_bancos.jpg?size=xl&ratio=r40_21&f=jpg",
-   "fecha": "2026-12-17T21:08:17.000Z"
   },
   {
    "titulo": "A cuatro meses del terremoto, aseguradoras alcanzan los $2,5 billones en pagos",
@@ -628,5 +628,5 @@
    "fecha": "2026-11-11T12:31:07.000Z"
   }
  ],
- "actualizado": "2026-12-18T21:01:45.871Z"
+ "actualizado": "2026-12-19T01:58:07.373Z"
 }
