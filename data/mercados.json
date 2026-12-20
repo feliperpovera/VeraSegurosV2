@@ -157,44 +157,164 @@
   }
  ],
  "monedas": {
-  "fecha": "2026-12-20",
+  "fecha": "2026-12-19",
   "cop": {
-   "usd": 3433.08875331,
-   "eur": 3663.4402334941524,
-   "gbp": 4384.589929228954,
-   "cny": 512.0254324153283,
-   "jpy": 21.222757232582417,
-   "mxn": 170.62868684883992,
-   "brl": 605.404219156608,
-   "ars": 2.112929855754724,
-   "clp": 3.395281188177095,
-   "pen": 987.5585831934347,
-   "ves": 3.6530082205533843,
-   "cad": 2379.66003841849,
-   "aud": 2218.1049953915585,
-   "chf": 3947.86495922069,
-   "uyu": 82.51627638847785,
-   "bob": 292.4480355134329,
-   "dop": 55.926841609582404,
-   "crc": 7.749870688042506,
-   "gtq": 448.49403050935217,
-   "pab": 3433.08875331,
-   "krw": 2.551092342145307,
-   "inr": 37.17032967890329,
-   "rub": 41.10088066015698,
-   "try": 66.81233770844234,
-   "aed": 934.8097354145677,
-   "sek": 325.69507804268676,
-   "nok": 343.42985845810773,
-   "dkk": 489.851229565358,
-   "hkd": 438.14584378667456,
-   "sgd": 2636.0247701834346,
-   "nzd": 1837.0754282546625,
-   "zar": 193.48727189878966,
-   "ils": 1027.6939731686189
+   "usd": 3437.27504018,
+   "eur": 3666.671662747987,
+   "gbp": 4389.635022663557,
+   "cny": 512.5896690678544,
+   "jpy": 21.244575459323382,
+   "mxn": 170.82945669281,
+   "brl": 606.2490638557906,
+   "ars": 2.110227977098196,
+   "clp": 3.4000024677373957,
+   "pen": 989.4238849068955,
+   "ves": 3.649980107957207,
+   "cad": 2382.3537452899427,
+   "aud": 2220.568178211009,
+   "chf": 3955.495365645468,
+   "uyu": 82.74924500413314,
+   "bob": 293.04521259319796,
+   "dop": 55.828009999207836,
+   "crc": 7.7785106767809475,
+   "gtq": 448.92516509563876,
+   "pab": 3437.27504018,
+   "krw": 2.5573522240189597,
+   "inr": 37.18587695720981,
+   "rub": 41.27547605328871,
+   "try": 66.89413038234142,
+   "aed": 935.9496365364193,
+   "sek": 326.0790744262549,
+   "nok": 343.47742016923934,
+   "dkk": 490.45140137235785,
+   "hkd": 438.69022799273074,
+   "sgd": 2639.683300964794,
+   "nzd": 1840.3269989121093,
+   "zar": 193.56418475833962,
+   "ils": 1035.0766827251318
   }
  },
  "noticias": [
+  {
+   "titulo": "Gobierno cerró 2026 con emisiones de TES por $82,1 billones y prepara nuevas subastas para enero de 2027",
+   "enlace": "https://www.portafolio.co/economia/gobierno-cerro-2026-con-emisiones-de-tes-por-82-1-billones-y-prepara-nuevas-subastas-para-enero-de-508691",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/10/23/6adbe7f8b6f03.png",
+   "fecha": "2026-12-20T20:06:44.000Z"
+  },
+  {
+   "titulo": "James Rodríguez amplía su negocio en la moda colombiana con una apuesta que va más allá de la ropa deportiva",
+   "enlace": "https://www.valoraanalitik.com/james-rodriguez-amplia-su-negocio-en-la-moda-colombiana-con-una-apuesta-que-va-mas-alla-de-la-ropa-deportiva/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/James-Rodriguez-protagoniza-el-lanzamiento-de-Quest-Lab.jpg",
+   "fecha": "2026-12-20T20:00:00.000Z"
+  },
+  {
+   "titulo": "Estos barrios de Bogotá tendrán cortes de agua de hasta 24 horas este lunes 21 de diciembre por obras de la EAAB",
+   "enlace": "https://www.portafolio.co/economia/estos-barrios-de-bogota-tendran-cortes-de-agua-de-hasta-24-horas-este-lunes-21-de-diciembre-por-obras-de-la-eaab-508690",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/09/19/68cd71fb6e498.png",
+   "fecha": "2026-12-20T19:58:31.000Z"
+  },
+  {
+   "titulo": "Grupo Aval alerta por fraudes en temporada de prima y vacaciones y recomienda proteger claves y datos bancarios",
+   "enlace": "https://www.portafolio.co/economia/grupo-aval-alerta-por-fraudes-en-temporada-de-prima-y-vacaciones-y-recomienda-proteger-claves-y-datos-bancarios-508689",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/17/6b244eb0bcd10.jpeg",
+   "fecha": "2026-12-20T19:49:34.000Z"
+  },
+  {
+   "titulo": "Medellín suspende temporalmente el pico y placa por festividades de fin de año: conozca fechas, horarios y detalles de la medida",
+   "enlace": "https://www.valoraanalitik.com/medellin-suspende-temporalmente-el-pico-y-placa-por-festividades-de-fin-de-ano-conozca-fechas-horarios-y-detalles-de-la-medida/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/08/Medellin-2.png",
+   "fecha": "2026-12-20T19:42:39.000Z"
+  },
+  {
+   "titulo": "Cuando la infraestructura y el desarrollo inmobiliario se encuentran, la ciudad gana",
+   "enlace": "https://www.portafolio.co/economia/infraestructura/cuando-la-infraestructura-y-el-desarrollo-inmobiliario-se-encuentran-la-ciudad-gana-508688",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/11/30/6b0db443905a0.png",
+   "fecha": "2026-12-20T19:40:03.000Z"
+  },
+  {
+   "titulo": "Carga de arroz de EE. UU. llegaría $13.000 más barata que la colombiana, calcula Minagricultura ante cambios al TLC",
+   "enlace": "https://www.portafolio.co/economia/agro/carga-de-arroz-de-ee-uu-llegaria-13-000-mas-barata-que-la-colombiana-calcula-minagricultura-ante-cambios-al-tlc-508682",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/10/07/6ac659cc28031.png",
+   "fecha": "2026-12-20T19:13:01.000Z"
+  },
+  {
+   "titulo": "Colombia mueve dinero en segundos, pero es lento y caro cuando se transfiere hacia el exterior",
+   "enlace": "https://www.portafolio.co/economia/finanzas/colombia-mueve-dinero-en-segundos-pero-es-lento-y-caro-cuando-se-transfiere-hacia-el-exterior-508681",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/03/03/67c5d83bcac9c.jpeg",
+   "fecha": "2026-12-20T19:01:41.000Z"
+  },
+  {
+   "titulo": "Esta es la reforma tributaria que aprobó la Cámara de Representantes; 36 artículos deberán ser conciliados con Senado",
+   "enlace": "https://www.valoraanalitik.com/esta-es-la-reforma-tributaria-que-aprobo-la-camara-de-representantes-36-articulos-deberan-ser-conciliados-con-senado/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Plenarias-de-Camara-y-Senado.png",
+   "fecha": "2026-12-20T19:00:00.000Z"
+  },
+  {
+   "titulo": "Sobretasa a empresas, renta y 4x1.000: puntos claves que estarían en juego en la conciliación de la Ley de Rescate",
+   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/sobretasa-a-empresas-renta-y-4x1-000-puntos-claves-que-estarian-en-juego-en-la-conciliacion-de-la-ley-de-rescate-508679",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/03/09/69aeeb5a4962c.r_d.603-264-0.png",
+   "fecha": "2026-12-20T18:30:53.000Z"
+  },
+  {
+   "titulo": "Eventos, conectividad y nuevos clientes: la estrategia de Hilton Bogotá para crecer",
+   "enlace": "https://www.valoraanalitik.com/la-estrategia-de-hilton-bogota-para-crecer/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Agustin-Maddocks-gerente-de-Hilton-Bogota.png",
+   "fecha": "2026-12-20T18:00:00.000Z"
+  },
+  {
+   "titulo": "Contrabando de cigarrillos y alcohol: el negocio ilegal que amenaza el recaudo y la salud de los colombianos",
+   "enlace": "https://www.portafolio.co/economia/regiones/contrabando-de-cigarrillos-y-alcohol-el-negocio-ilegal-que-amenaza-el-recaudo-y-la-salud-de-los-colombianos-508620",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/20/6b27f91c73010.r_d.475-272-1.jpeg",
+   "fecha": "2026-12-20T17:24:15.000Z"
+  },
+  {
+   "titulo": "Hay capital, pero faltan proyectos: Colombia sacaría dos o tres obras al año y la mayoría son 'viejos conocidos'",
+   "enlace": "https://www.portafolio.co/economia/infraestructura/hay-capital-pero-faltan-proyectos-colombia-sacaria-dos-o-tres-obras-al-ano-y-la-mayoria-son-viejos-conocidos-508625",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/18/6b25aba7f0219.jpeg",
+   "fecha": "2026-12-20T17:20:31.000Z"
+  },
+  {
+   "titulo": "¿A cambio de qué? Arroz, leche y pollo, en alerta por los compromisos comerciales de Colombia con Estados Unidos",
+   "enlace": "https://www.portafolio.co/economia/agro/a-cambio-de-que-arroz-leche-y-pollo-en-alerta-por-los-compromisos-comerciales-de-colombia-con-estados-unidos-508623",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/03/18/69bac77d2a49f.jpeg",
+   "fecha": "2026-12-20T17:18:26.000Z"
+  },
+  {
+   "titulo": "Entrevista | Assist Card alista su salto a Asia y apunta a crecer a doble dígito en 2027",
+   "enlace": "https://www.valoraanalitik.com/entrevista-assist-card-apuesta-asia-planes-2026/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/assistcard2026.jpg",
+   "fecha": "2026-12-20T17:00:00.000Z"
+  },
   {
    "titulo": "La curiosa historia que conecta al papa León XIV con la nueva Toyota Hilux",
    "enlace": "https://www.valoraanalitik.com/la-curiosa-historia-que-conecta-al-papa-leon-xiv-con-la-nueva-toyota-hilux/",
@@ -204,44 +324,12 @@
    "fecha": "2026-12-20T16:00:00.000Z"
   },
   {
-   "titulo": "Impuesto a plásticos de un solo uso cuesta $2,62 por gramo: Congreso aprobó eliminarlo en la Ley de Rescate",
-   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/impuesto-a-plasticos-de-un-solo-uso-cuesta-2-62-por-gramo-congreso-aprobo-eliminarlo-en-la-ley-de-rescate-508671",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/20/6b27ef8e498da.jpeg",
-   "fecha": "2026-12-20T15:53:39.000Z"
-  },
-  {
-   "titulo": "La obra por impuestos más grande de Colombia ya arrancó en el Urabá: invierten $112.743 millones en alcantarillado",
-   "enlace": "https://www.portafolio.co/economia/infraestructura/la-obra-por-impuestos-mas-grande-de-colombia-ya-arranco-tendra-una-inversion-de-112-743-millones-508673",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/20/6b27f768ccdc0.jpeg",
-   "fecha": "2026-12-20T15:51:09.000Z"
-  },
-  {
    "titulo": "Senado de EE. UU. rechaza la nominación de Nathaniel Morris como embajador en Colombia",
    "enlace": "https://www.valoraanalitik.com/senado-de-ee-uu-rechaza-la-nominacion-de-nathaniel-morris-como-embajador-en-colombia/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
    "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/11/Presidente-Donald-Trump-y-Nate-Morris-1.jpg",
    "fecha": "2026-12-20T15:37:00.000Z"
-  },
-  {
-   "titulo": "Aumento del salario mínimo e impuesto al patrimonio: Uribe advierte sobre los riesgos para la inversión y el empleo",
-   "enlace": "https://www.portafolio.co/economia/empleo/aumento-del-salario-minimo-e-impuesto-al-patrimonio-uribe-advierte-sobre-los-riesgos-para-la-inversion-y-el-empleo-508670",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2025/10/21/68f7aa4b388ee.r_d.472-435-1.jpeg",
-   "fecha": "2026-12-20T15:16:01.000Z"
-  },
-  {
-   "titulo": "Petro arremete contra el Banco de la República por decisión de elevar al 12,50% la tasa de interés en Colombia",
-   "enlace": "https://www.portafolio.co/economia/crecimiento/petro-arremete-contra-el-banco-de-la-republica-por-decision-de-elevar-al-12-5-la-tasa-de-interes-en-colombia-508668",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/07/28/6a68bf42f414e.jpeg",
-   "fecha": "2026-12-20T14:57:02.000Z"
   },
   {
    "titulo": "Los 16 artículos nuevos que agregó el Senado a la reforma tributaria en último debate: billeteras digitales, IVA, OnlyFans y cigarrillos",
@@ -258,14 +346,6 @@
    "tema": "finanzas",
    "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Bandera-de-China.jpg",
    "fecha": "2026-12-20T14:00:00.000Z"
-  },
-  {
-   "titulo": "ANT destina $6.514 millones para recuperar viviendas de 800 familias afectadas por terremoto en Chocó",
-   "enlace": "https://www.portafolio.co/economia/regiones/ant-destina-6-514-millones-para-recuperar-viviendas-de-800-familias-afectadas-por-terremoto-en-choco-508666",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/20/6b27daa978828.r_d.1474-1544-0.jpeg",
-   "fecha": "2026-12-20T13:56:10.000Z"
   },
   {
    "titulo": "Así quedan los impuestos a las compras tras la aprobación de la reforma tributaria; turismo, licores, cigarrillos y sueros orales serían más caros",
@@ -340,14 +420,6 @@
    "fecha": "2026-12-19T22:57:27.000Z"
   },
   {
-   "titulo": "Centro Democrático pone condiciones para respaldar la Ley de Rescate en la recta final del trámite legislativo",
-   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/centro-democratico-pone-condiciones-para-respaldar-la-ley-de-rescate-en-la-recta-final-del-tramite-legislativo-508664",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/19/6b26ff662369c.jpeg",
-   "fecha": "2026-12-19T22:06:36.000Z"
-  },
-  {
    "titulo": "Tributaria elevó exigencias a Regla Fiscal y metas fiscales de próximos gobiernos",
    "enlace": "https://www.valoraanalitik.com/tributaria-elevo-exigencias-a-regla-fiscal-y-metas-fiscales-de-proximos-gobiernos/",
    "medio": "Valora Analitik",
@@ -372,84 +444,12 @@
    "fecha": "2026-12-19T21:43:40.000Z"
   },
   {
-   "titulo": "Confecámaras pide mantener la propuesta sobre tarifas mercantiles en la conciliación de la reforma tributaria",
-   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/confecamaras-pide-mantener-la-propuesta-sobre-tarifas-mercantiles-en-la-conciliacion-de-la-reforma-tributaria-508662",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/10/28/6ae2494a009fa.r_d.569-610-0.png",
-   "fecha": "2026-12-19T21:28:49.000Z"
-  },
-  {
-   "titulo": "Así quedaría el impuesto de renta para personas y empresas tras la aprobación de la reforma tributaria",
-   "enlace": "https://www.valoraanalitik.com/asi-quedaria-el-impuesto-de-renta-para-personas-y-empresas-tras-la-aprobacion-de-la-reforma-tributaria/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Contribuyente-navega-la-pagina-de-la-DIAN_Gemini.png",
-   "fecha": "2026-12-19T20:20:00.000Z"
-  },
-  {
-   "titulo": "Denuncian contratos por $84.000 millones con Foncolombia: son 28 convenios y ninguno tuvo licitación",
-   "enlace": "https://www.portafolio.co/economia/gobierno/denuncian-contratos-por-84-000-millones-con-foncolombia-son-28-convenios-y-ninguno-tuvo-licitacion-508660",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/01/09/69617c741bcd3.jpeg",
-   "fecha": "2026-12-19T20:17:06.000Z"
-  },
-  {
    "titulo": "Aplazan hasta julio de 2027 el nuevo marco tarifario del servicio de aseo: estas son las razones",
    "enlace": "https://www.eltiempo.com/economia/sectores/aplazan-hasta-julio-de-2027-el-nuevo-marco-tarifario-del-servicio-de-aseo-estas-son-las-razones-3610659",
    "medio": "El Tiempo",
    "tema": "finanzas",
    "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2019/09/27/5d8e923fb1656.jpeg",
    "fecha": "2026-12-19T20:13:40.000Z"
-  },
-  {
-   "titulo": "Seis planes en la Florida más allá de los parques temáticos",
-   "enlace": "https://www.valoraanalitik.com/planes-florida-mas-alla-parques-tematicos/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/03/kissimmeedisney.jpg",
-   "fecha": "2026-12-19T20:00:00.000Z"
-  },
-  {
-   "titulo": "Por primera vez ruedan buses de TransMilenio en tres tramos de la carrera 68: estas son las estaciones habilitadas",
-   "enlace": "https://www.portafolio.co/economia/infraestructura/por-primera-vez-ruedan-buses-de-transmilenio-en-tres-tramos-de-la-carrera-68-estas-son-las-estaciones-habilitadas-508658",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/19/6b26dc9347dce.jpeg",
-   "fecha": "2026-12-19T19:58:01.000Z"
-  },
-  {
-   "titulo": "Ley de rescate fiscal: Presidente tendría 6 meses para fusionar ministerios, entidades y reorganizar el Estado",
-   "enlace": "https://www.portafolio.co/economia/ley-de-rescate-fiscal-presidente-tendria-6-meses-para-fusionar-ministerios-entidades-y-reorganizar-el-estado-508659",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/09/17/6aac98e69e08b.r_d.1095-523-0.jpeg",
-   "fecha": "2026-12-19T19:43:23.000Z"
-  },
-  {
-   "titulo": "Diáspora, dólar barato, seguridad e impuestos: razones de caída de ingresos de hotelería en Colombia",
-   "enlace": "https://www.valoraanalitik.com/diaspora-dolar-barato-seguridad-e-impuestos-razones-de-caida-de-ingresos-de-hoteleria-en-colombia/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Caida-de-ingresos-de-hoteleria-en-Colombia.jpg",
-   "fecha": "2026-12-19T19:00:00.000Z"
-  },
-  {
-   "titulo": "Auditoría forense investiga presuntas inconsistencias en la millonaria compra de Brava Energy por Ecopetrol",
-   "enlace": "https://www.valoraanalitik.com/auditoria-forense-investiga-presuntas-inconsistencias-en-la-millonaria-compra-de-brava-energy-por-ecopetrol/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Fachadas-Brava-Energy-y-Ecopetrol_Gemini.png",
-   "fecha": "2026-12-19T17:21:33.000Z"
-  },
-  {
-   "titulo": "¿Cuánto tiempo tarda una fintech en lograr US$100 millones en ingresos? Así le fue a Nubank, Revout y Pomelo",
-   "enlace": "https://www.valoraanalitik.com/fintech-us100-millones-nubank-revout-pomelo/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Cuanto-tarda-una-fintech-en-lograr-US100-millones-en-ingresos.png",
-   "fecha": "2026-12-19T17:00:00.000Z"
   },
   {
    "titulo": "Ftse Russell y factores macroeconómicos presionaron a la Bolsa de Colombia",
@@ -628,5 +628,5 @@
    "fecha": "2026-11-11T12:31:07.000Z"
   }
  ],
- "actualizado": "2026-12-20T16:01:54.936Z"
+ "actualizado": "2026-12-20T20:31:42.222Z"
 }
