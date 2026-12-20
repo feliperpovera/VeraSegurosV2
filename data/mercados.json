@@ -157,44 +157,124 @@
   }
  ],
  "monedas": {
-  "fecha": "2026-12-18",
+  "fecha": "2026-12-19",
   "cop": {
-   "usd": 3456.87992159,
-   "eur": 3708.71016878039,
-   "gbp": 4422.059047693582,
-   "cny": 515.4944195865289,
-   "jpy": 21.458507297231474,
-   "mxn": 173.31537359986726,
-   "brl": 610.1850399290489,
-   "ars": 2.1346091775752187,
-   "clp": 3.4127198831554715,
-   "pen": 998.9038322974944,
-   "ves": 3.6824477853121085,
-   "cad": 2396.891463944511,
-   "aud": 2234.4683134794,
-   "chf": 3989.4819449359657,
-   "uyu": 82.92032587158212,
-   "bob": 295.1433204993269,
-   "dop": 56.35485979524246,
-   "crc": 7.841815051616528,
-   "gtq": 453.0103562970276,
-   "pab": 3467.6528092193457,
-   "krw": 2.5725140680452685,
-   "inr": 37.450848654956346,
-   "rub": 41.39802867106879,
-   "try": 67.25918069723234,
-   "aed": 941.2869633596047,
-   "sek": 328.13785373612507,
-   "nok": 345.5059077815518,
-   "dkk": 496.09867503873045,
-   "hkd": 441.2845925382982,
-   "sgd": 2657.247830712629,
-   "nzd": 1850.7313467345214,
-   "zar": 195.46137717409553,
-   "ils": 1037.2601472650913
+   "usd": 3437.27504018,
+   "eur": 3666.671662747987,
+   "gbp": 4389.635022663557,
+   "cny": 512.5896690678544,
+   "jpy": 21.244575459323382,
+   "mxn": 170.82945669281,
+   "brl": 606.2490638557906,
+   "ars": 2.110227977098196,
+   "clp": 3.4000024677373957,
+   "pen": 989.4238849068955,
+   "ves": 3.649980107957207,
+   "cad": 2382.3537452899427,
+   "aud": 2220.568178211009,
+   "chf": 3955.495365645468,
+   "uyu": 82.74924500413314,
+   "bob": 293.04521259319796,
+   "dop": 55.828009999207836,
+   "crc": 7.7785106767809475,
+   "gtq": 448.92516509563876,
+   "pab": 3437.27504018,
+   "krw": 2.5573522240189597,
+   "inr": 37.18587695720981,
+   "rub": 41.27547605328871,
+   "try": 66.89413038234142,
+   "aed": 935.9496365364193,
+   "sek": 326.0790744262549,
+   "nok": 343.47742016923934,
+   "dkk": 490.45140137235785,
+   "hkd": 438.69022799273074,
+   "sgd": 2639.683300964794,
+   "nzd": 1840.3269989121093,
+   "zar": 193.56418475833962,
+   "ils": 1035.0766827251318
   }
  },
  "noticias": [
+  {
+   "titulo": "Gobierno Nacional dicta nuevo decreto para beneficiar a damnificados por el terremoto del 10 de agosto de 2026",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/gobierno-nacional-dicta-nuevo-decreto-para-beneficiar-a-damnificados-por-el-terremoto-del-10-de-agosto-de-3610555",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/11/11/6af401a517935.jpeg",
+   "fecha": "2026-12-20T01:16:00.000Z"
+  },
+  {
+   "titulo": "Confecámaras celebra aprobación de propuesta para reducir tarifas de las cámaras de comercio",
+   "enlace": "https://www.eltiempo.com/economia/empresas/confecamaras-celebra-aprobacion-de-propuesta-para-reducir-tarifas-de-las-camaras-de-comercio-3610680",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2023/11/01/6542d68d539f8.r_d.1065-587-0.jpeg",
+   "fecha": "2026-12-19T22:57:27.000Z"
+  },
+  {
+   "titulo": "Centro Democrático pone condiciones para respaldar la Ley de Rescate en la recta final del trámite legislativo",
+   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/centro-democratico-pone-condiciones-para-respaldar-la-ley-de-rescate-en-la-recta-final-del-tramite-legislativo-508664",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/19/6b26ff662369c.jpeg",
+   "fecha": "2026-12-19T22:06:36.000Z"
+  },
+  {
+   "titulo": "Tributaria elevó exigencias a Regla Fiscal y metas fiscales de próximos gobiernos",
+   "enlace": "https://www.valoraanalitik.com/tributaria-elevo-exigencias-a-regla-fiscal-y-metas-fiscales-de-proximos-gobiernos/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Ministro-de-Hacienda-y-director-del-CARF.png",
+   "fecha": "2026-12-19T22:01:00.000Z"
+  },
+  {
+   "titulo": "Claro empresas lanza plataforma con modelos de IA para negocios; estas son las funcionalidades que ofrece",
+   "enlace": "https://www.valoraanalitik.com/claro-empresas-lanza-plataforma-con-modelos-de-ia-para-negocios-estas-son-las-funcionalidades-que-ofrece/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Claro-empresas-lanza-plataforma-que-reune-hasta-ocho-modelos-de-inteligencia-artificial-para-negocios.png",
+   "fecha": "2026-12-19T22:00:00.000Z"
+  },
+  {
+   "titulo": "MinTIC ha impuesto sanciones por más de 9.456 millones de pesos a operadores móviles desde agosto",
+   "enlace": "https://www.eltiempo.com/economia/empresas/mintic-ha-impuesto-sanciones-por-mas-de-9-456-millones-de-pesos-a-operadores-moviles-desde-agosto-3610670",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/09/23/6ab3eea2ce68d.png",
+   "fecha": "2026-12-19T21:43:40.000Z"
+  },
+  {
+   "titulo": "Confecámaras pide mantener la propuesta sobre tarifas mercantiles en la conciliación de la reforma tributaria",
+   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/confecamaras-pide-mantener-la-propuesta-sobre-tarifas-mercantiles-en-la-conciliacion-de-la-reforma-tributaria-508662",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/10/28/6ae2494a009fa.r_d.569-610-0.png",
+   "fecha": "2026-12-19T21:28:49.000Z"
+  },
+  {
+   "titulo": "Así quedaría el impuesto de renta para personas y empresas tras la aprobación de la reforma tributaria",
+   "enlace": "https://www.valoraanalitik.com/asi-quedaria-el-impuesto-de-renta-para-personas-y-empresas-tras-la-aprobacion-de-la-reforma-tributaria/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Contribuyente-navega-la-pagina-de-la-DIAN_Gemini.png",
+   "fecha": "2026-12-19T20:20:00.000Z"
+  },
+  {
+   "titulo": "Denuncian contratos por $84.000 millones con Foncolombia: son 28 convenios y ninguno tuvo licitación",
+   "enlace": "https://www.portafolio.co/economia/gobierno/denuncian-contratos-por-84-000-millones-con-foncolombia-son-28-convenios-y-ninguno-tuvo-licitacion-508660",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/01/09/69617c741bcd3.jpeg",
+   "fecha": "2026-12-19T20:17:06.000Z"
+  },
+  {
+   "titulo": "Aplazan hasta julio de 2027 el nuevo marco tarifario del servicio de aseo: estas son las razones",
+   "enlace": "https://www.eltiempo.com/economia/sectores/aplazan-hasta-julio-de-2027-el-nuevo-marco-tarifario-del-servicio-de-aseo-estas-son-las-razones-3610659",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2019/09/27/5d8e923fb1656.jpeg",
+   "fecha": "2026-12-19T20:13:40.000Z"
+  },
   {
    "titulo": "Seis planes en la Florida más allá de los parques temáticos",
    "enlace": "https://www.valoraanalitik.com/planes-florida-mas-alla-parques-tematicos/",
@@ -242,14 +322,6 @@
    "tema": "finanzas",
    "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Caida-de-ingresos-de-hoteleria-en-Colombia.jpg",
    "fecha": "2026-12-19T19:00:00.000Z"
-  },
-  {
-   "titulo": "Ley de Rescate Fiscal pasa a conciliación tras más de cuatro días de debate en Senado y Cámara",
-   "enlace": "https://www.portafolio.co/economia/ley-de-rescate-fiscal-pasa-a-conciliacion-tras-mas-de-cuatro-dias-de-debate-en-senado-y-camara-508644",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/19/6b26872f83cef.jpeg",
-   "fecha": "2026-12-19T18:29:01.000Z"
   },
   {
    "titulo": "Ley de Rescate Fiscal: así cambiaría el cobro del 4x1.000 para los colombianos que tienen cuentas en diferentes bancos; ¿quiénes quedarían exentos?",
@@ -332,36 +404,12 @@
    "fecha": "2026-12-19T14:35:27.000Z"
   },
   {
-   "titulo": "Presidenta de la Andi reconoce que acuerdo comercial con EE. UU. anticiparía eliminación de los aranceles al arroz",
-   "enlace": "https://www.portafolio.co/economia/agro/presidenta-de-la-andi-reconoce-que-acuerdo-comercial-con-ee-uu-anticiparia-eliminacion-de-los-aranceles-al-arroz-508647",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/11/18/6afdca85c3b35.r_d.1819-901-0.jpeg",
-   "fecha": "2026-12-19T14:34:48.000Z"
-  },
-  {
    "titulo": "United Airlines amplía su operación en Colombia con Cartagena y revela sus planes de expansión para 2027",
    "enlace": "https://www.valoraanalitik.com/united-airlines-amplia-su-operacion-en-colombia-con-cartagena-y-revela-sus-planes-de-expansion-para-2027/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
    "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Avion-de-United-Airlines.jpg",
    "fecha": "2026-12-19T14:00:00.000Z"
-  },
-  {
-   "titulo": "CGT celebra retiro de artículo de la Ley de Rescate que trasladaba recursos de cajas de compensación a la salud",
-   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/cgt-celebra-retiro-de-articulo-de-la-ley-de-rescate-que-trasladaba-recursos-de-cajas-de-compensacion-a-la-salud-508645",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/19/6b268c3f59da2.jpeg",
-   "fecha": "2026-12-19T13:59:25.000Z"
-  },
-  {
-   "titulo": "Gobierno Nacional dicta nuevo decreto para beneficiar a damnificados por el terremoto del 10 de agosto de 2026",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/gobierno-nacional-dicta-nuevo-decreto-para-beneficiar-a-damnificados-por-el-terremoto-del-10-de-agosto-de-3610555",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/11/11/6af401a517935.jpeg",
-   "fecha": "2026-12-19T13:48:20.000Z"
   },
   {
    "titulo": "Ftse Russell y factores macroeconómicos presionaron a la Bolsa de Colombia",
@@ -412,14 +460,6 @@
    "fecha": "2026-12-19T05:01:09.000Z"
   },
   {
-   "titulo": "En vivo | Cámara de Representantes aprueba la reforma tributaria; conciliación del texto sería el lunes",
-   "enlace": "https://www.valoraanalitik.com/en-vivo-camara-de-representantes-vota-la-reforma-tributaria/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Plenaria-de-la-Camara-de-Representantes-18122026.png",
-   "fecha": "2026-12-19T04:58:00.000Z"
-  },
-  {
    "titulo": "Lotería de Risaralda del viernes 18 de diciembre de 2026: resultado, número ganador y premios del sorteo",
    "enlace": "https://www.eltiempo.com/economia/finanzas-personales/loteria-de-risaralda-del-viernes-18-de-diciembre-de-2026-resultado-numero-ganador-y-premios-del-sorteo-3610588",
    "medio": "El Tiempo",
@@ -452,14 +492,6 @@
    "fecha": "2026-12-19T02:58:08.000Z"
   },
   {
-   "titulo": "Estas son las vías alternas ante cierre total de la Autopista Norte por volcamiento de camión que transportaba gas",
-   "enlace": "https://www.valoraanalitik.com/vias-cierre-autopista-norte-camion-gas/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Camion-cisterna-volcado-provoca-cierre-total-de-la-Autopista-Norte-en-Bogota.jpg",
-   "fecha": "2026-12-19T02:18:09.000Z"
-  },
-  {
    "titulo": "Ley de Rescate a pocos artículos de su aprobación en el Congreso: lo que ha decidido la Cámara y dónde choca con el Senado",
    "enlace": "https://www.eltiempo.com/economia/ley-de-rescate-a-pocos-articulos-de-su-aprobacion-en-el-congreso-lo-que-ha-decidido-la-camara-y-donde-choca-con-el-senado-3610564",
    "medio": "El Tiempo",
@@ -468,44 +500,12 @@
    "fecha": "2026-12-19T02:08:42.000Z"
   },
   {
-   "titulo": "Software, nube y páginas web dejarían de estar libres de IVA: así cambiaría el costo para pymes y emprendedores con la Ley de Rescate",
-   "enlace": "https://www.eltiempo.com/economia/software-nube-y-paginas-web-dejarian-de-estar-libres-de-iva-asi-cambiaria-el-costo-para-pymes-y-emprendedores-con-la-ley-de-rescate-3610559",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/02/23/699cb40379d30.jpeg",
-   "fecha": "2026-12-19T01:32:54.000Z"
-  },
-  {
-   "titulo": "Manuel Villa, exsecretario privado de Federico Gutiérrez, será el candidato de Creemos a la Alcaldía de Medellín en 2027",
-   "enlace": "https://www.valoraanalitik.com/manuel-villa-candidato-alcaldia-medellin/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Manuel-Villa-sera-el-candidato-de-Creemos-a-la-Alcaldia-de-Medellin-en-2027.jpg",
-   "fecha": "2026-12-19T01:05:40.000Z"
-  },
-  {
    "titulo": "Bolsas internacionales con cierre positivo mientras BVC y Grupo Bolívar lideraron local",
    "enlace": "https://www.larepublica.co/finanzas/bvc-y-grupo-bolivar-lideraron-bolsa-local-mientras-internacionales-cerraron-en-positivo-4550230",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/18192126/WEB_Fin_BolsasMundoDic18_V2.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-19T00:22:09.000Z"
-  },
-  {
-   "titulo": "Reforma Tributaria: trabajadores tendrían cambios en renta y las empresas pagarían más por aportes a la nómina",
-   "enlace": "https://www.eltiempo.com/economia/sectores/reforma-tributaria-trabajadores-tendrian-cambios-en-renta-y-las-empresas-pagarian-mas-por-aportes-a-la-nomina-3610545",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/17/6b246fa006e9a.jpeg",
-   "fecha": "2026-12-19T00:11:04.000Z"
-  },
-  {
-   "titulo": "Reprocesos, tiempos muertos y clientes que no vuelven: los costos ocultos que le restan rentabilidad a las empresas",
-   "enlace": "https://www.eltiempo.com/economia/reprocesos-tiempos-muertos-y-clientes-que-no-vuelven-los-costos-ocultos-que-le-restan-rentabilidad-a-las-empresas-3610536",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/08/05/6a73d8bf492de.jpeg",
-   "fecha": "2026-12-18T23:59:49.000Z"
   },
   {
    "titulo": "MinCulturas y Asomicrofinanzas se unen para impulsar educación financiera",
@@ -628,5 +628,5 @@
    "fecha": "2026-11-11T12:31:07.000Z"
   }
  ],
- "actualizado": "2026-12-19T20:10:37.959Z"
+ "actualizado": "2026-12-20T01:47:30.240Z"
 }
