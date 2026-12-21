@@ -157,44 +157,124 @@
   }
  ],
  "monedas": {
-  "fecha": "2026-12-19",
+  "fecha": "2026-12-20",
   "cop": {
-   "usd": 3437.27504018,
-   "eur": 3666.671662747987,
-   "gbp": 4389.635022663557,
-   "cny": 512.5896690678544,
-   "jpy": 21.244575459323382,
-   "mxn": 170.82945669281,
-   "brl": 606.2490638557906,
-   "ars": 2.110227977098196,
-   "clp": 3.4000024677373957,
-   "pen": 989.4238849068955,
-   "ves": 3.649980107957207,
-   "cad": 2382.3537452899427,
-   "aud": 2220.568178211009,
-   "chf": 3955.495365645468,
-   "uyu": 82.74924500413314,
-   "bob": 293.04521259319796,
-   "dop": 55.828009999207836,
-   "crc": 7.7785106767809475,
-   "gtq": 448.92516509563876,
-   "pab": 3437.27504018,
-   "krw": 2.5573522240189597,
-   "inr": 37.18587695720981,
-   "rub": 41.27547605328871,
-   "try": 66.89413038234142,
-   "aed": 935.9496365364193,
-   "sek": 326.0790744262549,
-   "nok": 343.47742016923934,
-   "dkk": 490.45140137235785,
-   "hkd": 438.69022799273074,
-   "sgd": 2639.683300964794,
-   "nzd": 1840.3269989121093,
-   "zar": 193.56418475833962,
-   "ils": 1035.0766827251318
+   "usd": 3433.08875331,
+   "eur": 3663.4402334941524,
+   "gbp": 4384.589929228954,
+   "cny": 512.0254324153283,
+   "jpy": 21.222757232582417,
+   "mxn": 170.62868684883992,
+   "brl": 605.404219156608,
+   "ars": 2.112929855754724,
+   "clp": 3.395281188177095,
+   "pen": 987.5585831934347,
+   "ves": 3.6530082205533843,
+   "cad": 2379.66003841849,
+   "aud": 2218.1049953915585,
+   "chf": 3947.86495922069,
+   "uyu": 82.51627638847785,
+   "bob": 292.4480355134329,
+   "dop": 55.926841609582404,
+   "crc": 7.749870688042506,
+   "gtq": 448.49403050935217,
+   "pab": 3433.08875331,
+   "krw": 2.551092342145307,
+   "inr": 37.17032967890329,
+   "rub": 41.10088066015698,
+   "try": 66.81233770844234,
+   "aed": 934.8097354145677,
+   "sek": 325.69507804268676,
+   "nok": 343.42985845810773,
+   "dkk": 489.851229565358,
+   "hkd": 438.14584378667456,
+   "sgd": 2636.0247701834346,
+   "nzd": 1837.0754282546625,
+   "zar": 193.48727189878966,
+   "ils": 1027.6939731686189
   }
  },
  "noticias": [
+  {
+   "titulo": "Posible cambio de control en Gasoriente, empresa del grupo Vanti: compañía británica acordó comprar la sociedad que controla el 64,3 % de la gasífera",
+   "enlace": "https://www.eltiempo.com/economia/empresas/posible-cambio-de-control-en-gasoriente-empresa-del-grupo-vanti-compania-britanica-acordo-comprar-la-sociedad-que-controla-el-64-3-de-la-gasifera-3610820",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2025/07/04/6867f95adc38d.jpeg",
+   "fecha": "2026-12-21T01:50:37.000Z"
+  },
+  {
+   "titulo": "Andeg respalda sobretasa del 25,25 % en la tarifa de energía y alerta por deudas de 4,4 billones de pesos",
+   "enlace": "https://www.eltiempo.com/economia/sectores/andeg-respalda-sobretasa-del-25-25-en-la-tarifa-de-energia-y-alerta-por-deudas-de-4-4-billones-de-pesos-3610818",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/10/29/6ae37d15c24c1.jpeg",
+   "fecha": "2026-12-21T01:29:22.000Z"
+  },
+  {
+   "titulo": "Andi y cafeteros piden retirar impuesto al patrimonio y gravamen a fertilizantes en conciliación de la ley",
+   "enlace": "https://www.eltiempo.com/economia/sectores/andi-y-cafeteros-piden-retirar-impuesto-al-patrimonio-y-gravamen-a-fertilizantes-en-conciliacion-de-la-ley-3610808",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/08/6b17b11211b9e.r_d.1013-482-0.png",
+   "fecha": "2026-12-21T00:52:41.000Z"
+  },
+  {
+   "titulo": "RUGE: el nuevo régimen que ofrece 16 años de estabilidad tributaria y baja el impuesto de renta al 20 %",
+   "enlace": "https://www.eltiempo.com/economia/sectores/ruge-el-nuevo-regimen-que-ofrece-16-anos-de-estabilidad-tributaria-y-baja-el-impuesto-de-renta-al-3610804",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/16/6b23046bbe45e.jpeg",
+   "fecha": "2026-12-21T00:28:49.000Z"
+  },
+  {
+   "titulo": "Visa será nuevo patrocinador de Rawayana para su regreso a Venezuela en 2027",
+   "enlace": "https://www.valoraanalitik.com/visa-sera-nuevo-patrocinador-de-rawayana-para-su-regreso-a-venezuela-en-2027/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Concierto-Rawayana.jpg",
+   "fecha": "2026-12-20T22:00:00.000Z"
+  },
+  {
+   "titulo": "La Andi pide sacar el impuesto al patrimonio de la ley fiscal por su impacto sobre la inversión empresarial",
+   "enlace": "https://www.portafolio.co/economia/la-andi-pide-sacar-el-impuesto-al-patrimonio-de-la-ley-fiscal-por-su-impacto-sobre-la-inversion-empresarial-508695",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/02/18/6995f9ab7f639.png",
+   "fecha": "2026-12-20T21:36:06.000Z"
+  },
+  {
+   "titulo": "Chocolate Sol 'pide disculpas' por exceso de sol en Bogotá: así convirtió el clima en una estrategia de marketing",
+   "enlace": "https://www.portafolio.co/economia/chocolate-sol-pide-disculpas-por-exceso-de-sol-en-bogota-asi-convirto-el-clima-en-una-estrategia-de-marketing-508693",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/20/6b283fc6cd5a8.jpeg",
+   "fecha": "2026-12-20T21:15:54.000Z"
+  },
+  {
+   "titulo": "Plan de vivienda de Bogotá suma 42.000 subsidios y la Alcaldía busca ampliar la cobertura el próximo año",
+   "enlace": "https://www.portafolio.co/economia/plan-de-vivienda-de-bogota-suma-42-000-subsidios-y-la-alcaldia-busca-ampliar-la-cobertura-el-proximo-ano-508694",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/20/6b2844460f7e2.jpeg",
+   "fecha": "2026-12-20T21:14:10.000Z"
+  },
+  {
+   "titulo": "Vacantes de empleo para trabajar con el Metro de Bogotá: hay salarios de hasta $10 millones",
+   "enlace": "https://www.valoraanalitik.com/vacantes-de-empleo-para-trabajar-con-el-metro-de-bogota-hay-salarios-de-hasta-10-millones/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/05/Metro-de-Bogota-2.jpg",
+   "fecha": "2026-12-20T21:00:00.000Z"
+  },
+  {
+   "titulo": "Fertilizantes quedarían por fuera del impuesto al carbono: Minagricultura anunció acuerdo con congresistas",
+   "enlace": "https://www.portafolio.co/economia/agro/fertilizantes-quedarian-por-fuera-del-impuesto-al-carbono-minagricultura-anuncio-acuerdo-con-congresistas-508692",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/04/13/69dd54ea702b9.jpeg",
+   "fecha": "2026-12-20T20:51:48.000Z"
+  },
   {
    "titulo": "Gobierno cerró 2026 con emisiones de TES por $82,1 billones y prepara nuevas subastas para enero de 2027",
    "enlace": "https://www.portafolio.co/economia/gobierno-cerro-2026-con-emisiones-de-tes-por-82-1-billones-y-prepara-nuevas-subastas-para-enero-de-508691",
@@ -268,44 +348,12 @@
    "fecha": "2026-12-20T19:00:00.000Z"
   },
   {
-   "titulo": "Sobretasa a empresas, renta y 4x1.000: puntos claves que estarían en juego en la conciliación de la Ley de Rescate",
-   "enlace": "https://www.portafolio.co/economia/reforma-tributaria/sobretasa-a-empresas-renta-y-4x1-000-puntos-claves-que-estarian-en-juego-en-la-conciliacion-de-la-ley-de-rescate-508679",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/03/09/69aeeb5a4962c.r_d.603-264-0.png",
-   "fecha": "2026-12-20T18:30:53.000Z"
-  },
-  {
    "titulo": "Eventos, conectividad y nuevos clientes: la estrategia de Hilton Bogotá para crecer",
    "enlace": "https://www.valoraanalitik.com/la-estrategia-de-hilton-bogota-para-crecer/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
    "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Agustin-Maddocks-gerente-de-Hilton-Bogota.png",
    "fecha": "2026-12-20T18:00:00.000Z"
-  },
-  {
-   "titulo": "Contrabando de cigarrillos y alcohol: el negocio ilegal que amenaza el recaudo y la salud de los colombianos",
-   "enlace": "https://www.portafolio.co/economia/regiones/contrabando-de-cigarrillos-y-alcohol-el-negocio-ilegal-que-amenaza-el-recaudo-y-la-salud-de-los-colombianos-508620",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/20/6b27f91c73010.r_d.475-272-1.jpeg",
-   "fecha": "2026-12-20T17:24:15.000Z"
-  },
-  {
-   "titulo": "Hay capital, pero faltan proyectos: Colombia sacaría dos o tres obras al año y la mayoría son 'viejos conocidos'",
-   "enlace": "https://www.portafolio.co/economia/infraestructura/hay-capital-pero-faltan-proyectos-colombia-sacaria-dos-o-tres-obras-al-ano-y-la-mayoria-son-viejos-conocidos-508625",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/18/6b25aba7f0219.jpeg",
-   "fecha": "2026-12-20T17:20:31.000Z"
-  },
-  {
-   "titulo": "¿A cambio de qué? Arroz, leche y pollo, en alerta por los compromisos comerciales de Colombia con Estados Unidos",
-   "enlace": "https://www.portafolio.co/economia/agro/a-cambio-de-que-arroz-leche-y-pollo-en-alerta-por-los-compromisos-comerciales-de-colombia-con-estados-unidos-508623",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/03/18/69bac77d2a49f.jpeg",
-   "fecha": "2026-12-20T17:18:26.000Z"
   },
   {
    "titulo": "Entrevista | Assist Card alista su salto a Asia y apunta a crecer a doble dígito en 2027",
@@ -402,54 +450,6 @@
    "tema": "finanzas",
    "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/19/6b26f73187f84.jpeg",
    "fecha": "2026-12-20T03:01:00.000Z"
-  },
-  {
-   "titulo": "Gobierno Nacional dicta nuevo decreto para beneficiar a damnificados por el terremoto del 10 de agosto de 2026",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/gobierno-nacional-dicta-nuevo-decreto-para-beneficiar-a-damnificados-por-el-terremoto-del-10-de-agosto-de-3610555",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/11/11/6af401a517935.jpeg",
-   "fecha": "2026-12-20T01:16:00.000Z"
-  },
-  {
-   "titulo": "Confecámaras celebra aprobación de propuesta para reducir tarifas de las cámaras de comercio",
-   "enlace": "https://www.eltiempo.com/economia/empresas/confecamaras-celebra-aprobacion-de-propuesta-para-reducir-tarifas-de-las-camaras-de-comercio-3610680",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2023/11/01/6542d68d539f8.r_d.1065-587-0.jpeg",
-   "fecha": "2026-12-19T22:57:27.000Z"
-  },
-  {
-   "titulo": "Tributaria elevó exigencias a Regla Fiscal y metas fiscales de próximos gobiernos",
-   "enlace": "https://www.valoraanalitik.com/tributaria-elevo-exigencias-a-regla-fiscal-y-metas-fiscales-de-proximos-gobiernos/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Ministro-de-Hacienda-y-director-del-CARF.png",
-   "fecha": "2026-12-19T22:01:00.000Z"
-  },
-  {
-   "titulo": "Claro empresas lanza plataforma con modelos de IA para negocios; estas son las funcionalidades que ofrece",
-   "enlace": "https://www.valoraanalitik.com/claro-empresas-lanza-plataforma-con-modelos-de-ia-para-negocios-estas-son-las-funcionalidades-que-ofrece/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Claro-empresas-lanza-plataforma-que-reune-hasta-ocho-modelos-de-inteligencia-artificial-para-negocios.png",
-   "fecha": "2026-12-19T22:00:00.000Z"
-  },
-  {
-   "titulo": "MinTIC ha impuesto sanciones por más de 9.456 millones de pesos a operadores móviles desde agosto",
-   "enlace": "https://www.eltiempo.com/economia/empresas/mintic-ha-impuesto-sanciones-por-mas-de-9-456-millones-de-pesos-a-operadores-moviles-desde-agosto-3610670",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/09/23/6ab3eea2ce68d.png",
-   "fecha": "2026-12-19T21:43:40.000Z"
-  },
-  {
-   "titulo": "Aplazan hasta julio de 2027 el nuevo marco tarifario del servicio de aseo: estas son las razones",
-   "enlace": "https://www.eltiempo.com/economia/sectores/aplazan-hasta-julio-de-2027-el-nuevo-marco-tarifario-del-servicio-de-aseo-estas-son-las-razones-3610659",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2019/09/27/5d8e923fb1656.jpeg",
-   "fecha": "2026-12-19T20:13:40.000Z"
   },
   {
    "titulo": "Ftse Russell y factores macroeconómicos presionaron a la Bolsa de Colombia",
@@ -628,5 +628,5 @@
    "fecha": "2026-11-11T12:31:07.000Z"
   }
  ],
- "actualizado": "2026-12-20T20:31:42.222Z"
+ "actualizado": "2026-12-21T01:57:31.333Z"
 }
