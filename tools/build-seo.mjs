@@ -935,6 +935,7 @@ const urls = [
   ...BLOG.map((b) => [`/blog/${b.slug ? b.slug + '/' : ''}`, b.slug ? '0.8' : '0.7']),
   ...MERCADOS.map((m) => [m.ruta, m.ruta === '/mercados/' || m.ruta === '/mercados/dolar-hoy/' ? '0.8' : '0.5']),
   ['/comprar-soat/', '0.8'], [RUTA_TRABAJO, '0.9'],
+  ['/novena/', '0.6'],
   ['/politica-tratamiento-datos.html', '0.2'],
 ];
 const LASTMOD = Object.fromEntries([...fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').matchAll(/<loc>[^<]*?\.com([^<]*)<\/loc><lastmod>([^<]*)/g)].map((m) => [m[1], m[2]]));
