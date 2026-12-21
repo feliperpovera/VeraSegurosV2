@@ -939,6 +939,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     if (/^sin deducible$/i.test(v)) return 'Te cubre el 100%';
     var f = v.match(/^si el arreglo cuesta menos de (\d+(?:[.,]\d+)?) SMMLV.*superior, todo lo paga (\w+)/i);
     if (f) return 'Si el arreglo cuesta menos de ' + sal(f[1]) + ', lo pagas tú; si cuesta más, ' + f[2].toUpperCase() + ' paga todo';
+    var fq = v.match(/^(\d+(?:[.,]\d+)?)\s*SMMLV\s*\(100\s*%\)$/i); // franquicia (SURA Eléctricos e Híbridos, confirmado por Felipe 2026-12-21)
+    if (fq) return 'Si el arreglo cuesta menos de ' + sal(fq[1]) + ', lo pagas tú; si cuesta más, el seguro paga todo';
     var m = v.match(/^(\d+(?:[.,]\d+)?)\s*%\s*(?:[-,]\s*m[ií]nimo\s*(\d+(?:[.,]\d+)?)\s*SMMLV)?$/i);
     if (m) { var p = +m[1].replace(',', '.'), mn = m[2] ? +m[2].replace(',', '.') : 0; // mínimo 0: manda el porcentaje
       if (!p && !mn) return 'Te cubre el 100%';
