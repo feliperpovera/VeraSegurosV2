@@ -70,16 +70,81 @@ $('#f').onsubmit = async (e) => {
   const r = await llamar({ accion: 'cotizar', ...d });
   $('#ir').disabled = false; $('#est').textContent = '';
   if (!r.ok) { $('#res').innerHTML = `<div class="card err"><strong>Allianz no cotizó.</strong><br>${esc((r.errores || []).join(' · ') || r.error || 'Sin respuesta')}</div>`; hist(); return; }
+  ultima = { ...d, paquetes: r.paquetes, cotizacion: r.cotizacion };
   const v = r.vehiculo || {};
   $('#res').innerHTML = `<div class="card"><h2 style="margin:0 0 4px;font-size:18px">Cotización Allianz n.º ${esc(r.cotizacion)}</h2>
     <p class="muted" style="margin:0 0 10px">${esc([v.marca, v.clase, v.tipo, v.modelo].filter(Boolean).join(' · '))}</p>
-    <table><thead><tr><th>Paquete</th><th class="n">Anual</th><th class="n">Semestral</th><th class="n">Trimestral</th><th class="n">Mensual</th></tr></thead><tbody>
+    <table><thead><tr><th>Paquete</th><th class="n">Anual</th><th class="n">Semestral</th><th class="n">Trimestral</th><th class="n">Mensual</th><th></th></tr></thead><tbody>
     ${r.paquetes.map((p) => `<tr><td><strong>${esc(p.nombre)}</strong> <span class="muted">(${esc(p.id)})</span>
       <details><summary>${p.coberturas.length} coberturas</summary><table>${p.coberturas.map((c) => `<tr><td>${esc(c.nombre)}</td><td class="n">${c.valor > 1 ? peso(c.valor) : 'Incluida'}</td><td class="n muted">${c.deducible ? 'Ded. ' + c.deducible : ''}</td></tr>`).join('')}</table></details></td>
-      <td class="n">${peso(p.pagos.ANUAL)}</td><td class="n">${peso(p.pagos.SEMESTRAL)}</td><td class="n">${peso(p.pagos.TRIMESTRAL)}</td><td class="n">${peso(p.pagos.MENSUAL)}</td></tr>`).join('')}
+      <td class="n">${peso(p.pagos.ANUAL)}</td><td class="n">${peso(p.pagos.SEMESTRAL)}</td><td class="n">${peso(p.pagos.TRIMESTRAL)}</td><td class="n">${peso(p.pagos.MENSUAL)}</td><td><button class="s" type="button" data-exp="${esc(p.id)}">Expedir</button></td></tr>`).join('')}
     </tbody></table></div>`;
+  $('#res').querySelectorAll('[data-exp]').forEach((b) => b.onclick = () => formExpedir(b.dataset.exp));
   hist();
 };
+
+// ───────── Expedir (tomador = asegurado = propietario, persona natural) ─────────
+let ultima = null;
+const opc = (lista, sel) => lista.map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${t}</option>`).join('');
+const OCUPACION = [['16', 'Sin profesión'], ['2', 'Agronomía, veterinaria'], ['3', 'Bellas artes'], ['4', 'Educación'], ['5', 'Salud'], ['6', 'Ciencias sociales, derecho'], ['7', 'Económicas, administrativas, contables'], ['8', 'Comunicación, periodismo'], ['9', 'Humanidades'], ['10', 'Ingeniería, arquitectura'], ['11', 'Matemáticas, ciencias puras'], ['12', 'Deportista'], ['13', 'Piloto, aviación'], ['14', 'Publicidad, mercadeo'], ['15', 'Técnico']];
+const SITUACION = [['2', 'Empleado'], ['3', 'Independiente'], ['4', 'Jubilado'], ['6', 'Ama de casa'], ['7', 'Estudiante'], ['8', 'Militar'], ['9', 'Funcionario'], ['10', 'Otro']];
+function formExpedir(paq) {
+  const p = ultima.paquetes.find((x) => x.id === paq), prueba = ultima.documento === '1000000000';
+  const nac = (ultima.nacimiento || '').replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+  const caja = document.createElement('form'); caja.className = 'card'; caja.id = 'fexp';
+  caja.innerHTML = `<h2 style="margin:0 0 4px;font-size:18px">Expedir ${esc(p.nombre)} · cotización ${esc(ultima.cotizacion)}</h2>
+    <p class="muted" style="margin:0 0 12px">Tomador, asegurado y propietario son la misma persona. Allianz valida la placa en el RUNT y exige el PDF del SARLAFT firmado.${prueba ? ' Vienen los datos de prueba de Vera.' : ''}</p>
+    <div class="grid">
+      <label>Forma de pago<select name="pago">${opc([['A', 'Anual'], ['S', 'Semestral'], ['T', 'Trimestral'], ['M', 'Mensual']].filter(([, t]) => p.pagos[t.toUpperCase()]), 'A')}</select></label>
+      <label>Placa<input name="placa" required maxlength="10" value="${esc(ultima.placa)}"></label>
+      <label>¿Venía asegurado (continuidad)?<select name="continuidad">${opc([['N', 'No'], ['S', 'Sí']], 'N')}</select></label>
+      <label>¿Pedir inspección virtual?<select name="inspeccion">${opc([['S', 'Sí'], ['N', 'No']], ultima.nuevo === 'S' ? 'N' : 'S')}</select></label>
+      <label>Cédula<input name="documento" required inputmode="numeric" value="${esc(ultima.documento)}"></label>
+      <label>Nombres<input name="nombres" required value="${prueba ? 'PRUEBA' : ''}"></label>
+      <label>Primer apellido<input name="apellido1" required value="${prueba ? 'VERA' : ''}"></label>
+      <label>Segundo apellido<input name="apellido2"></label>
+      <label>Fecha nacimiento<input name="nacimiento" type="date" required value="${esc(nac)}"></label>
+      <label>Sexo<select name="sexo">${opc([['M', 'Masculino'], ['F', 'Femenino']], ultima.sexo)}</select></label>
+      <label>Estado civil<select name="estado_civil">${opc([['S', 'Soltero'], ['C', 'Casado'], ['U', 'Unión libre'], ['D', 'Divorciado'], ['V', 'Viudo'], ['P', 'Separado']], 'S')}</select></label>
+      <label>Dirección<input name="direccion" required maxlength="50" value="${prueba ? 'CALLE 100 15 20' : ''}"></label>
+      <label>Código DANE residencia<input name="dane" inputmode="numeric" maxlength="5" value="${esc(ultima.dane || '11001')}"></label>
+      <label>Celular<input name="celular" required inputmode="numeric" maxlength="10" value="${prueba ? '3000000000' : ''}"></label>
+      <label>Correo<input name="correo" type="email" required maxlength="40" value="${prueba ? 'pruebas@veraseguros.com' : ''}"></label>
+      <label>Profesión<select name="ocupacion">${opc(OCUPACION, '16')}</select></label>
+      <label>Situación laboral<select name="situacion">${opc(SITUACION, '2')}</select></label>
+      <label>Ingresos mensuales<input name="ingresos" inputmode="numeric" value="${prueba ? '5000000' : ''}"></label>
+      <label>Egresos mensuales<input name="egresos" inputmode="numeric" value="${prueba ? '2000000' : ''}"></label>
+      <label>Total activos<input name="activos" inputmode="numeric" value="${prueba ? '100000000' : ''}"></label>
+      <label>Total pasivos<input name="pasivos" inputmode="numeric" value="${prueba ? '10000000' : ''}"></label>
+      <label>¿Persona expuesta (PEP)?<select name="pep">${opc([['N', 'No'], ['S', 'Sí']], 'N')}</select></label>
+      <label>SARLAFT firmado (PDF)<input name="sarlaft" type="file" accept="application/pdf" required></label>
+    </div>
+    <p style="margin:14px 0 0"><button id="irExp">Expedir en Allianz</button> <button class="s" type="button" id="noExp">Cancelar</button> <span id="estExp" class="muted" role="status"></span></p>
+    <div id="resExp"></div>`;
+  $('#fexp')?.remove(); $('#res').after(caja); caja.scrollIntoView({ behavior: 'smooth' });
+  $('#noExp').onclick = () => caja.remove();
+  caja.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(caja)), archivo = caja.sarlaft.files[0];
+    if (archivo.size > 3e6) return $('#estExp').textContent = 'El PDF del SARLAFT debe pesar menos de 3 MB.';
+    const sarlaft = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(archivo); });
+    const persona = Object.fromEntries(['documento', 'nombres', 'apellido1', 'apellido2', 'sexo', 'estado_civil', 'direccion', 'dane', 'celular', 'correo', 'ocupacion', 'situacion', 'ingresos', 'egresos', 'activos', 'pasivos', 'pep'].map((k) => [k, f[k]]));
+    persona.nacimiento = f.nacimiento.replace(/-/g, '');
+    $('#irExp').disabled = true; $('#estExp').textContent = 'Expidiendo en Allianz (puede tardar hasta 2 minutos)…'; $('#resExp').innerHTML = '';
+    const r = await llamar({ accion: 'expedir', paquete: paq, pago: f.pago, placa: f.placa, continuidad: f.continuidad, inspeccion: f.inspeccion,
+      nuevo: ultima.nuevo, valor: ultima.valor, dane: ultima.dane, persona, sarlaft });
+    $('#irExp').disabled = false; $('#estExp').textContent = '';
+    const err = esc((r.errores || []).join(' · ') || r.error || 'Sin respuesta');
+    $('#resExp').innerHTML = r.estado === 'S'
+      ? `<div class="aviso" style="background:#e6f4ee;border-color:#8fd8bf;margin-top:14px"><strong>Póliza Allianz n.º ${esc(r.poliza)} expedida.</strong> ${esc(r.paquete)} · prima ${peso(r.prima)} + IVA ${peso(r.iva)} = <strong>${peso(r.total)}</strong>${r.limite && r.limite !== '0' ? ` · pagar antes del ${esc(r.limite.replace(/(\d{4})(\d{2})(\d{2})/, '$3/$2/$1'))}` : ''}.
+          ${r.pdf ? '<br><button class="s" type="button" id="pdfExp" style="margin-top:8px">Descargar póliza (PDF)</button>' : ''}</div>`
+      : r.estado === 'B' && r.poliza
+      ? `<div class="aviso" style="margin-top:14px"><strong>Póliza Allianz n.º ${esc(r.poliza)} creada, pero bloqueada.</strong> Allianz la libera cuando se cumpla esto: ${err}. Si pediste inspección virtual, Allianz contacta al cliente.</div>`
+      : `<div class="aviso err" style="margin-top:14px"><strong>Allianz no expidió.</strong> ${err}</div>`;
+    $('#pdfExp')?.addEventListener('click', () => { const a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + r.pdf; a.download = `poliza-allianz-${r.poliza}.pdf`; a.click(); });
+    hist();
+  };
+}
 
 async function hist() {
   const r = await llamar({ accion: 'historial' });
@@ -87,7 +152,7 @@ async function hist() {
   if (!r.filas?.length) { $('#hist').textContent = 'Aún no hay llamados.'; return; }
   $('#hist').innerHTML = `<table><thead><tr><th>Fecha</th><th>Empleado</th><th>Resultado</th><th>XML (para incidencias)</th></tr></thead><tbody>${r.filas.map((f) => `<tr>
     <td>${esc(new Date(f.creado).toLocaleString('es-CO'))}<br><span class="muted">${f.ms ? (f.ms / 1000).toFixed(1) + ' s' : ''}</span></td><td>${esc(f.empleado)}</td>
-    <td>${f.estado === 'S' ? 'Cotización ' + esc(f.cotizacion) : '<span class="err">Error</span>'}</td>
+    <td>${f.operacion === 'expedir' ? (f.estado === 'S' ? 'Póliza ' + esc(f.poliza) + ' expedida' : f.estado === 'B' && f.poliza ? 'Póliza ' + esc(f.poliza) + ' bloqueada' : '<span class="err">Expedición con error</span>') : f.estado === 'S' ? 'Cotización ' + esc(f.cotizacion) : '<span class="err">Error</span>'}</td>
     <td><details><summary>Entrada</summary><pre>${esc(f.xml_in)}</pre></details><details><summary>Salida</summary><pre>${esc(f.xml_out)}</pre></details></td></tr>`).join('')}</tbody></table>`;
 }
 $('#rec').onclick = hist;
