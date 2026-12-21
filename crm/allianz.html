@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://cwfvqusyvfdohjmgefli.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Allianz API (pruebas) · CRM Vera</title>
+<link rel="stylesheet" href="/diseno.css">
+<style>
+body{margin:0;padding:4px 2px 20px;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:transparent}
+.aviso{background:#fff4d6;border:1px solid #e6c35c;border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--hairline);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2)}
+input,select{font:inherit;padding:9px 10px;border:1px solid var(--hairline);border-radius:10px;color:var(--ink)}
+button{font:inherit;font-weight:600;padding:10px 18px;border-radius:980px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+button.s{background:transparent;color:var(--accent);border:1px solid var(--accent);padding:6px 12px;font-size:13px}
+button:disabled{opacity:.5}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--hairline);vertical-align:top}
+.n{text-align:right;white-space:nowrap}.muted{color:var(--ink-3);font-size:13px}.err{color:#a3261b}
+details summary{cursor:pointer;color:var(--accent)}pre{white-space:pre-wrap;word-break:break-all;font-size:12px;background:#f6f6f4;padding:8px;border-radius:8px;max-height:260px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="aviso" role="note"><strong>Ambiente de pruebas de Allianz (integración).</strong> Los precios no son reales y no se muestran a clientes. Usa la identidad de prueba (cédula 1000000000). Cada llamado guarda el XML de entrada y salida para reportar incidencias a Allianz.</div>
+
+<form class="card" id="f">
+  <h2 style="margin:0 0 12px;font-size:18px">Cotizar autos Allianz · ramo 1243, livianos particulares (L0008)</h2>
+  <div class="grid">
+    <label>Placa<input name="placa" required maxlength="10" placeholder="ABC123" autocomplete="off"></label>
+    <label>Código Fasecolda<input name="fasecolda" required inputmode="numeric" maxlength="8" placeholder="9001145"></label>
+    <label>Modelo (año)<input name="modelo" required inputmode="numeric" maxlength="4" placeholder="2023"></label>
+    <label>Valor asegurado<input name="valor" required inputmode="numeric" placeholder="84600000"></label>
+    <label>¿Vehículo nuevo?<select name="nuevo"><option value="N">No</option><option value="S">Sí (0 km)</option></select></label>
+    <label>Cédula asegurado<input name="documento" inputmode="numeric" value="1000000000"></label>
+    <label>Fecha nacimiento<input name="nacimiento" type="date" value="1985-03-14"></label>
+    <label>Sexo<select name="sexo"><option value="M">Masculino</option><option value="F">Femenino</option></select></label>
+    <label>Código DANE de circulación<input name="dane" inputmode="numeric" maxlength="5" value="11001"></label>
+  </div>
+  <p style="margin:14px 0 0"><button id="ir">Cotizar en Allianz</button> <span id="est" class="muted" role="status"></span></p>
+</form>
+
+<div id="res"></div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:18px">Últimos llamados</h2><button class="s" id="rec" type="button">Actualizar</button></div>
+  <div id="hist" class="muted" style="margin-top:8px">Cargando…</div>
+</div>
+
+<script>
+const URL_FN = 'https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1/autos-allianz';
+const token = () => { try { return JSON.parse(localStorage.getItem('sb-cwfvqusyvfdohjmgefli-auth-token')).access_token || ''; } catch (e) { return ''; } };
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const peso = (n) => n ? '$' + Math.round(n).toLocaleString('es-CO') : '—';
+const $ = (s) => document.querySelector(s);
+const alto = () => parent !== window && parent.postMessage({ veraCotizador: 'alto', alto: Math.ceil(document.body.getBoundingClientRect().height) + 8 }, location.origin);
+new ResizeObserver(alto).observe(document.body);
+
+async function llamar(cuerpo) {
+  const r = await fetch(URL_FN, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token() }, body: JSON.stringify(cuerpo) });
+  return r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+}
+
+$('#f').onsubmit = async (e) => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target));
+  d.nacimiento = (d.nacimiento || '').replace(/-/g, '');
+  $('#ir').disabled = true; $('#est').textContent = 'Consultando a Allianz (puede tardar hasta 1 minuto)…'; $('#res').innerHTML = '';
+  const r = await llamar({ accion: 'cotizar', ...d });
+  $('#ir').disabled = false; $('#est').textContent = '';
+  if (!r.ok) { $('#res').innerHTML = `<div class="card err"><strong>Allianz no cotizó.</strong><br>${esc((r.errores || []).join(' · ') || r.error || 'Sin respuesta')}</div>`; hist(); return; }
+  const v = r.vehiculo || {};
+  $('#res').innerHTML = `<div class="card"><h2 style="margin:0 0 4px;font-size:18px">Cotización Allianz n.º ${esc(r.cotizacion)}</h2>
+    <p class="muted" style="margin:0 0 10px">${esc([v.marca, v.clase, v.tipo, v.modelo].filter(Boolean).join(' · '))}</p>
+    <table><thead><tr><th>Paquete</th><th class="n">Anual</th><th class="n">Semestral</th><th class="n">Trimestral</th><th class="n">Mensual</th></tr></thead><tbody>
+    ${r.paquetes.map((p) => `<tr><td><strong>${esc(p.nombre)}</strong> <span class="muted">(${esc(p.id)})</span>
+      <details><summary>${p.coberturas.length} coberturas</summary><table>${p.coberturas.map((c) => `<tr><td>${esc(c.nombre)}</td><td class="n">${c.valor > 1 ? peso(c.valor) : 'Incluida'}</td><td class="n muted">${c.deducible ? 'Ded. ' + c.deducible : ''}</td></tr>`).join('')}</table></details></td>
+      <td class="n">${peso(p.pagos.ANUAL)}</td><td class="n">${peso(p.pagos.SEMESTRAL)}</td><td class="n">${peso(p.pagos.TRIMESTRAL)}</td><td class="n">${peso(p.pagos.MENSUAL)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  hist();
+};
+
+async function hist() {
+  const r = await llamar({ accion: 'historial' });
+  if (!r.ok) { $('#hist').textContent = r.error === 'solo empleados' ? 'Entra al CRM para usar esta pantalla.' : 'No se pudo cargar.'; return; }
+  if (!r.filas?.length) { $('#hist').textContent = 'Aún no hay llamados.'; return; }
+  $('#hist').innerHTML = `<table><thead><tr><th>Fecha</th><th>Empleado</th><th>Resultado</th><th>XML (para incidencias)</th></tr></thead><tbody>${r.filas.map((f) => `<tr>
+    <td>${esc(new Date(f.creado).toLocaleString('es-CO'))}<br><span class="muted">${f.ms ? (f.ms / 1000).toFixed(1) + ' s' : ''}</span></td><td>${esc(f.empleado)}</td>
+    <td>${f.estado === 'S' ? 'Cotización ' + esc(f.cotizacion) : '<span class="err">Error</span>'}</td>
+    <td><details><summary>Entrada</summary><pre>${esc(f.xml_in)}</pre></details><details><summary>Salida</summary><pre>${esc(f.xml_out)}</pre></details></td></tr>`).join('')}</tbody></table>`;
+}
+$('#rec').onclick = hist;
+hist();
+</script>
+</body>
+</html>

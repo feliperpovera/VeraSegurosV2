@@ -2552,7 +2552,7 @@ async function cambiosPoliza(m, p, x) {
 const PANEL_COTIZAR = { nuevo: ['Comparativo nuevo', '/cotizador-de-autos/?crm=1', 'Cotizar seguro nuevo'], renovacion: ['Renovación', '/cotizador-de-autos/?crm=1&tipo=renovacion', 'Cotizar renovación'],
   propias: ['APIs propias', '', 'APIs propias'] };
 const APIS_PROPIAS = { sura: ['API SURA', '/seguros-autos-sura/?crm=1', 'API SURA · individual', 'sura'], colectiva: ['API SURA colectiva', '/seguros-autos-sura/?crm=1&tipo=colectiva', 'API SURA · colectiva', 'sura'],
-  qualitas: ['API Qualitas', '', 'API Qualitas', 'qualitas'], claves: ['Usuarios y contraseñas', '', 'Usuarios y contraseñas de las APIs propias', ''] };
+  qualitas: ['API Qualitas', '', 'API Qualitas', 'qualitas'], allianz: ['API Allianz (pruebas)', '/crm/allianz.html', 'API Allianz · ambiente de pruebas', 'allianz'], claves: ['Usuarios y contraseñas', '', 'Usuarios y contraseñas de las APIs propias', ''] };
 function cotizar(m, inicial) {
   // Paneles: comparativo nuevo y renovación (Agentemotor) y APIs propias (submenú: SURA, Qualitas… y sus credenciales).
   const abre = (k) => {
