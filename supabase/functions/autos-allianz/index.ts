@@ -86,8 +86,9 @@ async function cotizar(b: Record<string, unknown>, quien: string) {
 // acreedor e inspección a domicilio cuando un caso real lo pida (campos en el DSI 4.1.4).
 // Allianz valida la placa en el RUNT, exige el PDF del SARLAFT y deja la póliza en estado B (bloqueo) cuando falta
 // inspección o continuidad: en ese caso la póliza existe pero la libera Allianz.
+const VERA_CEL = "3156705627"; // línea oficial de Vera (la del sitio): contacto del intermediario para la inspección
 const x = (t: string, v: unknown) => `<${t}>${xesc(String(v ?? ""))}</${t}>`;
-function issueRequest(b: Record<string, any>, AUTH: Record<string, string>) {
+function issueRequest(b: Record<string, any>, AUTH: Record<string, string>, quien: string) {
   const hoy = new Date(), fin = new Date(hoy); fin.setFullYear(hoy.getFullYear() + 1);
   const p = b.persona ?? {}, doc = dig(p.documento, 15), nac = dig(p.nacimiento, 8), dane = dig(p.dane, 5) || "11001";
   const nombre = [p.nombres, p.apellido1, p.apellido2].map((s) => txt(s, 30)).filter(Boolean).join(" ").toUpperCase();
@@ -120,7 +121,7 @@ function issueRequest(b: Record<string, any>, AUTH: Record<string, string>) {
     // Sin beneficiario Allianz igual pide la ciudad (error 709 "Falta información de la ciudad - Beneficiario").
     `<beneficiary><doctype></doctype><docnumber></docnumber><completename></completename><surname></surname><secondsurname></secondsurname><address><remainingdata1></remainingdata1><remainingdata2></remainingdata2>${x("danecode", dane)}<departmentname></departmentname><cityname></cityname><countrycode>480</countrycode></address><lendexpiration>0</lendexpiration><lendamount>0</lendamount><participationpercentage>0</participationpercentage></beneficiary>` +
     `<virtualinspection>${x("isvirtual", v ? "S" : "N")}${x("contactname", v ? nombre.slice(0, 64) : "")}${x("cellphonenumbercontact", v ? dig(p.celular, 12) : "")}${x("emailcontact", v ? txt(p.correo, 60) : "")}` +
-    `${x("insurancebrokername", v ? "VERA ASESORES LTDA" : "")}${x("insurancebrokercellphone", v ? dig(b.asesor_celular, 12) : "")}${x("insurancebrokercellemail", v ? txt(b.asesor_correo, 60) : "")}` +
+    `${x("insurancebrokername", v ? "VERA ASESORES LTDA" : "")}${x("insurancebrokercellphone", v ? dig(b.asesor_celular, 12) || VERA_CEL : "")}${x("insurancebrokercellemail", v ? txt(b.asesor_correo, 60) || quien : "")}` +
     `${x("inspectionplaceaddress", v ? txt(p.direccion, 80).toUpperCase() : "")}${x("danecode", v ? dane : "")}</virtualinspection>` +
     `<onsiteinspection><isonsite>N</isonsite><contactname></contactname><cellphonenumbercontact></cellphonenumbercontact><insurancebrokercellphone></insurancebrokercellphone><inspectionplaceaddress></inspectionplaceaddress><danecode></danecode></onsiteinspection>` +
     `<avaluodocument></avaluodocument><isconcessionaire>N</isconcessionaire></issuerequest>`;
@@ -134,7 +135,7 @@ async function expedir(b: Record<string, any>, quien: string) {
   if (falta.length) return { ok: false, estado: "N", errores: [`Falta: ${falta.join(", ")}`] };
   if (String(b.sarlaft).length > 4_000_000) return { ok: false, estado: "N", errores: ["El PDF del SARLAFT pesa más de 3 MB"] };
   const c = await allianz.cred();
-  const xmlIn = issueRequest(b, c.auth);
+  const xmlIn = issueRequest(b, c.auth, quien);
   const sobre = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ws="http://ws.allianz.com"><soapenv:Body><ws:call4><ws:xml>${xesc(xmlIn)}</ws:xml></ws:call4></soapenv:Body></soapenv:Envelope>`;
   const t0 = Date.now();
   let xmlOut = "";
