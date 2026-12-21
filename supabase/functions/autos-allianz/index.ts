@@ -1,16 +1,13 @@
 // Autos Allianz por su web service (DSI "Auto Individual 1241-1243", método call4, SOAP con certificado mTLS).
-// Solo para empleados del CRM (página /crm/allianz.html). Hoy apunta al ambiente de INTEGRACIÓN de Allianz:
-// precios de prueba, nunca se muestran al público.
-// Certificado: secretos ALLIANZ_CERT y ALLIANZ_KEY (PEM en base64, una línea). Para producción: cambiar
-// los secretos por los del certificado de producción y URL_INT por la URL de producción del DSI.
+// Solo para empleados del CRM (página /crm/allianz.html). El ambiente (integración o producción) lo decide la URL
+// guardada en el CRM; con la de integración los precios son de prueba y nunca se muestran al público.
+// URL, usuario y códigos: CRM → APIs propias → Allianz; certificado: secretos ALLIANZ_CERT y ALLIANZ_KEY (ver _shared/allianz.ts).
 // Cada llamado queda en allianz_ws con el XML de entrada y salida: es lo que Allianz pide para reportar incidencias.
 // Acciones (POST JSON): cotizar, historial.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import * as allianz from "../_shared/allianz.ts";
 
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
-const URL_INT = "https://secure-eu-uat-colombia.apis.allianz.com/drswoc16/services/AutosIndividualWS?codCia=3";
-// Encabezado <authentication> que entregó Allianz: config_interna k='allianz_auth_int' (JSON partnerid, agentid, partnercode, agentcode).
-let AUTH: Record<string, string> = {};
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 const txt = (v: unknown, n = 40) => String(v ?? "").trim().slice(0, n);
@@ -28,19 +25,8 @@ async function empleado(req: Request) {
   return e?.email ?? null;
 }
 
-let cliente: Deno.HttpClient | null = null;
-async function http() {
-  if (cliente) return cliente;
-  const pem = (k: string) => { try { return atob(Deno.env.get(k) ?? ""); } catch { return ""; } };
-  const cert = pem("ALLIANZ_CERT"), key = pem("ALLIANZ_KEY");
-  if (!cert.includes("CERTIFICATE") || !key.includes("PRIVATE KEY")) throw new Error("faltan los secretos ALLIANZ_CERT y ALLIANZ_KEY");
-  // deno-lint-ignore no-explicit-any
-  cliente = Deno.createHttpClient({ cert, key, certChain: cert, privateKey: key } as any);
-  return cliente;
-}
-
 // Orden de etiquetas = el del ejemplo call4 del DSI (Allianz lo exige).
-function chargeRequest(b: Record<string, unknown>) {
+function chargeRequest(b: Record<string, unknown>, AUTH: Record<string, string>) {
   const hoy = new Date(), fin = new Date(hoy); fin.setFullYear(hoy.getFullYear() + 1);
   const doc = dig(b.documento, 15) || "1000000000"; // identidad de prueba de Vera por defecto
   const nuevo = b.nuevo === "S" ? "S" : "N";
@@ -78,19 +64,19 @@ function leer(x: string) {
 }
 
 async function cotizar(b: Record<string, unknown>, quien: string) {
-  if (!AUTH.agentcode) AUTH = JSON.parse((await db.from("config_interna").select("v").eq("k", "allianz_auth_int").single()).data!.v);
-  const xmlIn = chargeRequest(b);
+  const c = await allianz.cred();
+  const xmlIn = chargeRequest(b, c.auth);
   const sobre = `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ws="http://ws.allianz.com"><soapenv:Body><ws:call4><ws:xml>${xesc(xmlIn)}</ws:xml></ws:call4></soapenv:Body></soapenv:Envelope>`;
   const t0 = Date.now();
   let xmlOut = "";
   try {
-    const r = await fetch(URL_INT, { method: "POST", client: await http(), signal: AbortSignal.timeout(90_000),
+    const r = await fetch(c.url, { method: "POST", client: allianz.http(), signal: AbortSignal.timeout(90_000),
       headers: { "content-type": "text/xml; charset=utf-8", SOAPAction: "urn:call4" }, body: sobre } as RequestInit);
     const t = await r.text();
     xmlOut = t.includes("return>") ? unesc(tag(t.replace(/<(\/?)ns\d*:return>/g, "<$1return>"), "return")) : `HTTP ${r.status} ${t.slice(0, 2000)}`;
   } catch (e) { xmlOut = `ERROR ${(e as Error).message}`; }
   const res = leer(xmlOut);
-  await db.from("allianz_ws").insert({ empleado: quien, operacion: "cotizar", ambiente: "integracion", estado: res.estado || "E",
+  await db.from("allianz_ws").insert({ empleado: quien, operacion: "cotizar", ambiente: allianz.ambiente(c.url), estado: res.estado || "E",
     cotizacion: res.cotizacion || null, xml_in: xmlIn, xml_out: xmlOut, ms: Date.now() - t0 });
   return { ok: res.estado === "S", ...res };
 }

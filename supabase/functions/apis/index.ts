@@ -2,6 +2,7 @@
 // Las contraseñas se guardan en Vault (api_guardar_clave) y nunca vuelven al navegador.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import * as qualitas from "../_shared/qualitas.ts";
+import * as allianz from "../_shared/allianz.ts";
 import { credenciales } from "../_shared/credenciales.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
@@ -10,6 +11,7 @@ const COLS = "cia,nombre,via,url,usuario,clave_id,extra,nota,actualizado,actuali
 // Chequeo por compañía con API directa: una llamada sin costo que prueba la conexión y las credenciales.
 const PRUEBAS: Record<string, () => Promise<{ ok: boolean; msg: string }>> = {
   qualitas: () => (qualitas.olvidar(), qualitas.disponible()),
+  allianz: () => allianz.disponible(),
   // ponytail: SURA no tiene un método gratis de "ping"; se revisa que estén la llave y la oficina. Prueba real = cotizar desde la pestaña.
   sura: async () => {
     const c = await credenciales("sura", "SURA"), v = (k: string) => c[k] || (Deno.env.get(k) ?? "").trim();
