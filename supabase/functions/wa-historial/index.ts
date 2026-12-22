@@ -3,7 +3,7 @@
 // Secreto: WOZTELL_LECTURA (permisos conversation:read, member:getConversation, member:getDetails; no puede enviar ni cambiar nada).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const PAGINAS = 40, DIA = 864e5; // Woztell permite 60 consultas por minuto y responde 504 si se le pide un rango largo: se va día por día
+const PAGINAS = 70, DIA = 864e5; // Woztell permite 60 consultas por minuto y responde 504 si se le pide un rango largo: se va día por día
 const Q = `query($c:String,$f:Long,$t:Long,$a:String){apiViewer{conversationHistory(first:100,channelId:$c,from:$f,to:$t,after:$a){pageInfo{hasNextPage endCursor} edges{node{_id createdAt readAt failedAt from messageEvent member{externalId}}}}}}`;
 
 export function fila(n: any) {
@@ -27,8 +27,8 @@ Deno.serve(async (req) => {
   if (!cfg.tareas_token || req.headers.get("x-tarea") !== cfg.tareas_token) return res({ error: "no" }, 403);
   const token = (Deno.env.get("WOZTELL_LECTURA") ?? "").trim();
   if (!token) return res({ error: "Falta WOZTELL_LECTURA" }, 500);
-  const c = Deno.env.get("WOZTELL_CANAL") ?? "68fa428f24db78a9c72f8dcc", f = Date.parse(cfg.wa_historial_desde) - 5 * 6e4;
-  const ahora = Date.now();
+  const c = Deno.env.get("WOZTELL_CANAL") ?? "68fa428f24db78a9c72f8dcc", ahora = Date.now(), marca = Date.parse(cfg.wa_historial_desde);
+  const f = marca - (ahora - marca < 36e5 ? 5 * 6e4 : 0); // al día repasa 5 minutos; atrasado no, porque un envío masivo llena la corrida solo con el repaso
   let a: string | null = null, total = 0, ini = f, ultimo = f, falla = "";
   for (let i = 0; i < PAGINAS && ini < ahora && Date.now() - ahora < 8e4; i++) {
     const t = Math.min(ini + DIA, ahora);
