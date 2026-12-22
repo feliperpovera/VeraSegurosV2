@@ -29,12 +29,15 @@ Deno.serve(async (req) => {
   if (!token) return res({ error: "Falta WOZTELL_LECTURA" }, 500);
   const c = Deno.env.get("WOZTELL_CANAL") ?? "68fa428f24db78a9c72f8dcc", ahora = Date.now(), marca = Date.parse(cfg.wa_historial_desde);
   const f = marca - (ahora - marca < 36e5 ? 5 * 6e4 : 0); // al día repasa 5 minutos; atrasado no, porque un envío masivo llena la corrida solo con el repaso
-  let a: string | null = null, total = 0, ini = f, ultimo = f, falla = "";
+  let a: string | null = null, total = 0, ini = f, ultimo = f, falla = "", paso = DIA / 4;
   for (let i = 0; i < PAGINAS && ini < ahora && Date.now() - ahora < 8e4; i++) {
-    const t = Math.min(ini + DIA, ahora);
-    const r = await fetch("https://open.api.woztell.com/v3", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ query: Q, variables: { c, f: ini, t, a } }) });
+    const t = Math.min(ini + paso, ahora);
+    const r = await fetch("https://open.api.woztell.com/v3", { signal: AbortSignal.timeout(25e3), method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ query: Q, variables: { c, f: ini, t, a } }) }).catch(() => new Response("", { status: 504 }));
     const j = await r.json().catch(() => ({})), h = j.data?.apiViewer?.conversationHistory;
-    if (!h) { falla = `Woztell ${r.status}: ${String(j.errors?.[0]?.message ?? "sin respuesta").slice(0, 200)}`; break; }
+    if (!h) { falla = `Woztell ${r.status}: ${String(j.errors?.[0]?.message ?? "sin respuesta").slice(0, 200)}`;
+      if (r.status < 500 || paso <= 3e5) break;
+      paso /= 6; a = null; ini = Math.max(ini, ultimo); continue; } // 504: el tramo es muy pesado para Woztell, se pide uno más corto
+    falla = "";
     const nodos = h.edges.map((e: any) => e.node), filas = nodos.map(fila).filter(Boolean) as NonNullable<ReturnType<typeof fila>>[];
     // Lo que escribe un asesor llega dos veces (como agente y como bot) con el mismo id: gana el agente.
     const deAsesor = new Map(filas.filter((x) => x.de === "asesor").map((x) => [x.id, x]));
@@ -53,7 +56,7 @@ Deno.serve(async (req) => {
         simple: !/codigo|otp|verif/i.test(d.elementName) && (d.components ?? []).every((c: any) => c.type === "body" || c.sub_type === "quick_reply") && (d.content ?? []).every((c: any) => c.type !== "HEADER" || !c.format || c.format === "TEXT") }); }
     if (pls.size) await db.from("wa_plantilla").upsert([...pls.values()], { onConflict: "nombre,idioma" });
     total += filas.length; if (nodos.length) ultimo = Math.max(ultimo, ...nodos.map((n: any) => Number(n.createdAt)));
-    if (h.pageInfo?.hasNextPage) a = h.pageInfo.endCursor; else { a = null; ini = t; ultimo = Math.max(ultimo, t); }
+    if (h.pageInfo?.hasNextPage) a = h.pageInfo.endCursor; else { a = null; ini = t; ultimo = Math.max(ultimo, t); paso = Math.min(paso * 2, DIA); }
   }
   if (ultimo > f) await db.from("config_interna").update({ v: new Date(ultimo).toISOString() }).eq("k", "wa_historial_desde");
   return res({ ok: !falla, historial: total, hasta: new Date(ultimo).toISOString(), al_dia: ini >= ahora, ...(falla ? { error: falla } : {}) }, falla && ultimo === f ? 502 : 200);
