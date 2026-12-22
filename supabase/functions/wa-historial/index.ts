@@ -32,8 +32,8 @@ Deno.serve(async (req) => {
   if (!token) return res({ error: "Falta WOZTELL_LECTURA" }, 500);
   const c = Deno.env.get("WOZTELL_CANAL") ?? "68fa428f24db78a9c72f8dcc", inicio = Date.now(), ahora = k === "wa_hueco" ? Date.parse(cfg.wa_hueco_hasta) : inicio, marca = Date.parse(cfg[k + "_desde"]);
   const f = marca - (ahora - marca < 36e5 ? 5 * 6e4 : 0); // al día repasa 5 minutos; atrasado no, porque un envío masivo llena la corrida solo con el repaso
-  let a: string | null = null, total = 0, ini = f, ultimo = f, falla = "", paso = Number(cfg[k + "_paso"]) || DIA / 4, vistos = 0, lentos = 0; // paso: tramo que Woztell alcanza a responder, se recuerda entre corridas
-  for (let i = 0; i < PAGINAS && ini < ahora && Date.now() - inicio < 8e4; i++) {
+  let a: string | null = null, total = 0, ini = f, ultimo = f, falla = "", paso = Number(cfg[k + "_paso"]) || DIA / 4, vistos = 0, lentos = 0; const tipos: Record<string, number> = {}; // paso: tramo que Woztell alcanza a responder, se recuerda entre corridas
+  for (let i = 0; i < (k === "wa_hueco" ? 40 : PAGINAS) && ini < ahora && Date.now() - inicio < 8e4; i++) {
     const t = Math.min(ini + paso, ahora);
     const r = await fetch("https://open.api.woztell.com/v3", { signal: AbortSignal.timeout(2e4), method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ query: Q, variables: { c, f: ini, t, a } }) }).catch(() => new Response("", { status: 504 }));
     const j = await r.json().catch(() => ({})), h = j.data?.apiViewer?.conversationHistory;
@@ -58,10 +58,11 @@ Deno.serve(async (req) => {
         estructura: { componentes: (d.components ?? []).map((c: any) => ({ type: c.type, sub: c.sub_type, params: (c.parameters ?? []).map((x: any) => x.type) })), contenido: (d.content ?? []).map((c: any) => ({ type: c.type, format: c.format, botones: (c.buttons ?? []).map((x: any) => x.type) })) },
         simple: !/codigo|otp|verif/i.test(d.elementName) && (d.components ?? []).every((c: any) => c.type === "body" || c.sub_type === "quick_reply") && (d.content ?? []).every((c: any) => c.type !== "HEADER" || !c.format || c.format === "TEXT") }); }
     if (pls.size) await db.from("wa_plantilla").upsert([...pls.values()], { onConflict: "nombre,idioma" });
+    for (const n of nodos) if (!fila(n)) { const x = `${n.from}/${n.messageEvent?.type}/${/^57/.test(n.member?.externalId ?? "") ? "CO" : String(n.member?.externalId ?? "").slice(0, 3)}`; tipos[x] = (tipos[x] ?? 0) + 1; }
     vistos += nodos.length; total += filas.length; if (nodos.length) ultimo = Math.max(ultimo, ...nodos.map((n: any) => Number(n.createdAt)));
     if (h.pageInfo?.hasNextPage) a = h.pageInfo.endCursor; else { a = null; ini = t; ultimo = Math.max(ultimo, t); paso = Math.min(Math.round(paso * 1.6), DIA); }
   }
   if (ultimo > f) await db.from("config_interna").update({ v: new Date(ultimo).toISOString() }).eq("k", k + "_desde");
   await db.from("config_interna").upsert({ k: k + "_paso", v: String(paso) });
-  return res({ ok: !falla, historial: total, vistos, lentos, paso_min: Math.round(paso / 6e4), hasta: new Date(ultimo).toISOString(), al_dia: ini >= ahora, ...(falla ? { error: falla } : {}) }, falla && ultimo === f ? 502 : 200);
+  return res({ ok: !falla, historial: total, vistos, lentos, descartados: tipos, paso_min: Math.round(paso / 6e4), hasta: new Date(ultimo).toISOString(), al_dia: ini >= ahora, ...(falla ? { error: falla } : {}) }, falla && ultimo === f ? 502 : 200);
 });
