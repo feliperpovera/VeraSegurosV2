@@ -360,7 +360,7 @@ async function inicio() {
   // Acceso total (gerente) ve todo; limitado (asesor) solo su trabajo diario.
   document.body.classList.toggle('solo-lectura', yo.rol === 'junta');
   const tabs = yo.rol === 'junta' ? [['produccion', 'Producción'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['financiero', 'Financiero']] // Hoy y Estrategia digital salieron del menú (Felipe, 2026-12-18); el código sigue
-    : [['embudo', 'Panel comercial'], ['whatsapp', 'WhatsApp'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
+    : [['embudo', 'Panel comercial'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
       ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero'], ['conciliacion', 'Conciliación']] : []), ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['correos', 'Correos'], ['automatizaciones', 'Automatizaciones'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
   misTabs = tabs;
   const junta = yo.rol === 'junta', inicialesYo = yo.nombre.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -411,7 +411,7 @@ function menu(tabs) {
   const boton = ([k, t]) => `<button data-v="${k}">${t ?? nombre[k]}</button>`;
   const grupo = (g, items) => { const b = items.filter(([k]) => puede(k)); if (!b.length) return ''; if (b.length === 1) return boton(b[0]);
     return `<span class="grupo"><button type="button" class="abre" aria-expanded="false">${g} <i>▾</i></button><div class="sub" hidden>${b.map(boton).join('')}</div></span>`; };
-  return [['inicio'], ['embudo'], ['whatsapp'], ['agenda'], ['clientes'], ['cotizar', 'Cotizar']].filter(([k]) => puede(k)).map(boton).join('')
+  return [['inicio'], ['embudo'], ['agenda'], ['clientes'], ['cotizar', 'Cotizar']].filter(([k]) => puede(k)).map(boton).join('')
     + grupo('Pólizas', [['renovaciones'], ['cartera'], ['endosos'], ['siniestros']])
     + grupo('Gerencia', [['financiero'], ['ventas'], ['cruzada'], ['conciliacion'], ['estrategia'], ['correos'], ['automatizaciones']]);
 }
@@ -523,18 +523,7 @@ function marcarMenu(v) {
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
 }
 const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'produccion')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
-const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion: (m) => financiero(m, { ...prefFin(), tab: 'produccion' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, whatsapp, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, automatizaciones, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
-// El Inbox de Woztell solo se deja incrustar en los dominios que ellos autorizan (frame-ancestors) y veraseguros.com no está: se abre en una ventana al lado.
-async function whatsapp(m) {
-  const [{ data: esp }, { data: ult }] = await Promise.all([sb.from('wa_esperando').select('*').order('desde').limit(200), sb.from('wa_mensaje').select('creado').order('creado', { ascending: false }).limit(1)]);
-  const viejo = !ult?.[0] || Date.now() - new Date(ult[0].creado) > 2 * 864e5;
-  const horas = (t) => { const h = (Date.now() - new Date(t)) / 36e5; return h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} días`; };
-  m.innerHTML = `<div class="cab"><h1>WhatsApp</h1><button class="b" id="wz">Abrir Woztell</button></div>
-    <div class="card scroll"><h2>Esperan respuesta de un asesor (${esp?.length ?? 0})</h2><p class="muted">El último mensaje es del cliente y nadie del equipo le ha contestado en los últimos 7 días. Las respuestas del bot no cuentan. Último mensaje traído de Woztell: ${ult?.[0] ? cuandoFue(ult[0].creado) : 'ninguno'}.</p>${viejo ? '<p class="aviso">Faltan mensajes recientes de Woztell: esta lista todavía no está al día.</p>' : ''}
-      ${esp?.length ? `<table><tr><th>Cliente</th><th>Último mensaje</th><th>Espera</th></tr>${esp.map((x) => `<tr><td>${x.persona_id ? `<a href="#" data-p="${x.persona_id}"><b>${esc(x.nombre)}</b></a><br><span class="muted">${esc(x.tel)}</span>` : `<b>${esc(x.tel)}</b>`}</td><td>${esc((x.texto ?? '(archivo o audio)').slice(0, 160))}</td><td data-v="${(Date.now() - new Date(x.desde)) / 6e4 | 0}"><span class="chip ${Date.now() - new Date(x.desde) > 36e5 ? 'alerta' : ''}">${horas(x.desde)}</span></td></tr>`).join('')}</table>` : viejo ? '' : '<p class="vacio">Nadie está esperando respuesta.</p>'}</div>`;
-  enlazar(m);
-  m.querySelector('#wz').onclick = () => { const w = Math.min(1100, Math.round(screen.availWidth * .6)); window.open('https://platform.woztell.com/inbox', 'woztell', `popup,width=${w},height=${screen.availHeight},left=${screen.availWidth - w},top=0`)?.focus(); };
-}
+const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion: (m) => financiero(m, { ...prefFin(), tab: 'produccion' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, automatizaciones, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
 // Conversación de un cliente, leída de Woztell (cliente, bot y asesor).
 async function chatWa(caja, tels) {
   if (!tels.length) return;
