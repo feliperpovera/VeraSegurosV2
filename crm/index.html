@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://cwfvqusyvfdohjmgefli.supabase.co wss://cwfvqusyvfdohjmgefli.supabase.co https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self' https://platform.woztell.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://cwfvqusyvfdohjmgefli.supabase.co wss://cwfvqusyvfdohjmgefli.supabase.co https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" type="image/jpeg" href="/assets/favicon-vera.jpg">
 <link rel="apple-touch-icon" href="/assets/favicon-vera.jpg">
@@ -524,11 +524,10 @@ function marcarMenu(v) {
 }
 const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'produccion')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
 const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion: (m) => financiero(m, { ...prefFin(), tab: 'produccion' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, whatsapp, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, automatizaciones, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
-// Woztell tal cual, con la sesión de Woztell de cada quien. El sandbox no lo deja sacar al usuario del CRM.
+// El Inbox de Woztell solo se deja incrustar en los dominios que ellos autorizan (frame-ancestors) y veraseguros.com no está: se abre en una ventana al lado.
 async function whatsapp(m) {
-  const url = 'https://platform.woztell.com/inbox';
-  m.innerHTML = `<div class="cab"><h1>WhatsApp</h1><div class="fila"><small class="muted">Si te pide entrar, usa tu usuario de Woztell.</small><a class="b" href="${url}" target="_blank" rel="noopener">Abrir en otra pestaña</a></div></div>
-    <iframe class="cotizador" style="min-height:0;height:calc(100dvh - 190px)" title="Woztell" src="${url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals" allow="clipboard-write; microphone"></iframe>`;
+  m.innerHTML = `<div class="cab"><h1>WhatsApp</h1></div><div class="card"><h2>Inbox de Woztell</h2><p class="muted">Se abre en una ventana al lado del CRM. Si ya está abierta, vuelve a esa misma.</p><button class="b" id="wz">Abrir Woztell</button></div>`;
+  m.querySelector('#wz').onclick = () => { const w = Math.min(1100, Math.round(screen.availWidth * .6)); window.open('https://platform.woztell.com/inbox', 'woztell', `popup,width=${w},height=${screen.availHeight},left=${screen.availWidth - w},top=0`)?.focus(); };
 }
 const recordado = {}; // últimos filtros de cada lista: al volver de una ficha se conservan; al entrar por el menú se limpian
 // Ruta: "renovaciones", "cliente/<id>"… Cada navegación estrena su <main>, así una carga vieja nunca pinta encima de la nueva.
