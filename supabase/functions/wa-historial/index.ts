@@ -44,6 +44,13 @@ Deno.serve(async (req) => {
       const { error } = await db.from("wa_mensaje").upsert(lote, { onConflict: "id", ...op });
       if (error) return res({ error: error.message }, 500);
     }
+    // Catálogo de plantillas aprobadas, para las automatizaciones del CRM. "simple" = solo texto: se puede enviar sin adjuntos ni enlaces variables.
+    const pls = new Map();
+    for (const n of nodos) { const e = n.messageEvent ?? {}, m = e.type === "INBOX_AGENT_MESSAGE" ? e.data ?? {} : e, d = m.data ?? {}, cuerpo = (d.content ?? []).find((c: any) => c.type === "BODY")?.text;
+      if (m.type !== "TEMPLATE" || !d.elementName || !cuerpo || n.failedAt) continue;
+      pls.set(d.elementName + d.languageCode, { nombre: d.elementName, idioma: d.languageCode ?? "es", cuerpo, variables: new Set(cuerpo.match(/\{\{\s*\w+\s*\}\}/g) ?? []).size, ultimo_uso: new Date(Number(n.createdAt)).toISOString(),
+        simple: !/codigo|otp|verif/i.test(d.elementName) && (d.components ?? []).every((c: any) => c.type === "body") && (d.content ?? []).every((c: any) => c.type !== "HEADER" || !c.format || c.format === "TEXT") }); }
+    if (pls.size) await db.from("wa_plantilla").upsert([...pls.values()], { onConflict: "nombre,idioma" });
     total += filas.length; if (nodos.length) ultimo = Math.max(ultimo, ...nodos.map((n: any) => Number(n.createdAt)));
     if (h.pageInfo?.hasNextPage) a = h.pageInfo.endCursor; else { a = null; ini = t; ultimo = Math.max(ultimo, t); }
   }
