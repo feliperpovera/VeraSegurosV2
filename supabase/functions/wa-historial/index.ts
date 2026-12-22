@@ -21,7 +21,7 @@ export function fila(n: any) {
     leido: n.readAt ? new Date(Number(n.readAt)).toISOString() : null, fallo: !!n.failedAt };
 }
 
-if (import.meta.main) Deno.serve(async (req) => {
+Deno.serve(async (req) => {
   const res = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
   const cfg = Object.fromEntries(((await db.from("config_interna").select("k,v").in("k", ["tareas_token", "wa_historial_desde"])).data ?? []).map((x) => [x.k, x.v]));
   if (!cfg.tareas_token || req.headers.get("x-tarea") !== cfg.tareas_token) return res({ error: "no" }, 403);
