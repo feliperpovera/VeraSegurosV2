@@ -49,6 +49,7 @@ Deno.serve(async (req) => {
     for (const n of nodos) { const e = n.messageEvent ?? {}, m = e.type === "INBOX_AGENT_MESSAGE" ? e.data ?? {} : e, d = m.data ?? {}, cuerpo = (d.content ?? []).find((c: any) => c.type === "BODY")?.text;
       if (m.type !== "TEMPLATE" || !d.elementName || !cuerpo || n.failedAt) continue;
       pls.set(d.elementName + d.languageCode, { nombre: d.elementName, idioma: d.languageCode ?? "es", cuerpo, variables: new Set(cuerpo.match(/\{\{\s*\w+\s*\}\}/g) ?? []).size, ultimo_uso: new Date(Number(n.createdAt)).toISOString(),
+        estructura: { componentes: (d.components ?? []).map((c: any) => ({ type: c.type, sub: c.sub_type, params: (c.parameters ?? []).map((x: any) => x.type) })), contenido: (d.content ?? []).map((c: any) => ({ type: c.type, format: c.format, botones: (c.buttons ?? []).map((x: any) => x.type) })) },
         simple: !/codigo|otp|verif/i.test(d.elementName) && (d.components ?? []).every((c: any) => c.type === "body") && (d.content ?? []).every((c: any) => c.type !== "HEADER" || !c.format || c.format === "TEXT") }); }
     if (pls.size) await db.from("wa_plantilla").upsert([...pls.values()], { onConflict: "nombre,idioma" });
     total += filas.length; if (nodos.length) ultimo = Math.max(ultimo, ...nodos.map((n: any) => Number(n.createdAt)));
