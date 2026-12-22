@@ -3,6 +3,7 @@
 // 2) cada sección queda en su título con ícono; el contenido se abre al tocarlo
 //    (hidden="until-found": Google y Ctrl+F lo encuentran), 3) la intro larga se corta a 3 líneas.
 (function () {
+  if (!document.querySelector('link[href*="diseno.css"]')) return;   // sin su hoja de estilos la barra sale con íconos gigantes (landing SURA)
   if (window.veraSimple) return; window.veraSimple = 1;   // conversion.js puede cargarse dos veces
   var en = /^en/i.test(document.documentElement.lang || '');
   var MAS = en ? 'Read more' : 'Ver más', MENOS = en ? 'Show less' : 'Ver menos';
