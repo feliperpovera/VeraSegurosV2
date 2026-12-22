@@ -41,11 +41,11 @@ export const SEO = {
     "title": "Seguro de autos en Colombia: cotiza todo riesgo | Vera",
     "description": "Cotiza tu seguro de autos con la placa y compara en 2 minutos precios reales de SURA, Bolívar, HDI, Allianz y 5 más. Todo riesgo para carro y moto. Gratis.",
     "h1": "Compara tu seguro de autos en Colombia",
-    "intro": "Escribe tu placa y ve en 2 minutos los precios reales de SURA, Bolívar, HDI, Allianz y 5 más. Para el mismo carro, el plan Premium más barato costó 59% menos que el más caro en nuestras cotizaciones.",
+    "intro": "Escribe tu placa y ve en 2 minutos los precios reales de SURA, Bolívar, HDI, Allianz y 6 más. Para el mismo carro, el plan Premium más barato costó 56% menos que el más caro en nuestras cotizaciones.",
     "faq": [
       {
         "q": "¿Cuál es el mejor seguro de autos en Colombia?",
-        "a": "Depende de lo que priorices. En 68 cotizaciones reales, Qualitas y HDI tuvieron el precio Premium mediano más bajo; Allianz y Zurich, la mayor responsabilidad civil ($5.000 millones); Bolívar, más días de carro de reemplazo (hasta 30). Compara con tu placa antes de elegir."
+        "a": "Depende de lo que priorices. En 204 carros cotizados, Seguros del Estado y Qualitas tuvieron el precio Premium mediano más bajo; Allianz y Zurich, la mayor responsabilidad civil ($5.000 millones); Bolívar, más días de carro de reemplazo (hasta 30). Compara con tu placa antes de elegir."
       },
       {
         "q": "¿Cómo comparar seguros de autos en Colombia?",
@@ -65,7 +65,7 @@ export const SEO = {
       },
       {
         "q": "¿Cuánto cuesta un seguro todo riesgo para carro o moto?",
-        "a": "En 68 cotizaciones reales de carros en veraseguros.com (octubre y noviembre de 2026), la mediana anual fue $1.359.157 en un plan básico, $2.280.382 en uno esencial y $3.621.916 en uno Premium. Depende del vehículo, la ciudad, tu perfil y el deducible. Escribe tu placa y ves tu precio en minutos, sin costo."
+        "a": "En 204 carros cotizados en veraseguros.com (octubre a diciembre de 2026), la mediana anual fue $1.200.935 en un plan básico, $2.193.112 en uno esencial y $3.363.416 en uno Premium. Depende del vehículo, la ciudad, tu perfil y el deducible. Escribe tu placa y ves tu precio en minutos, sin costo."
       },
       {
         "q": "¿Cómo cotizo el seguro todo riesgo en línea?",

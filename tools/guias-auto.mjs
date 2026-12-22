@@ -10,6 +10,7 @@ const SOAT_GM = ['Topes de gastos médicos del SOAT (Función Pública)', 'https
 const FASE = ['Tarifas máximas SOAT 2026 (Fasecolda)', 'https://www.fasecolda.com/wp-content/uploads/Tarifas-SOAT-2026-referencia.pdf'];
 
 export const GUIAS_AUTO = [
+    { slug: 'estudio-precios-todo-riesgo-2026', corto: 'Estudio: Bogotá vs. Medellín' },
     { slug: 'cuanto-cuesta-seguro-todo-riesgo-carro', corto: '¿Cuánto cuesta el todo riesgo?' },
     { slug: 'mejor-seguro-todo-riesgo-carro-colombia', corto: '¿Cuál es el mejor seguro de autos?' },
     { slug: 'seguro-de-moto-todo-riesgo', corto: 'Todo riesgo para moto' },
@@ -18,6 +19,9 @@ export const GUIAS_AUTO = [
     { slug: 'que-hacer-en-un-accidente-de-transito', corto: 'Qué hacer en un accidente' },
     { slug: 'seguro-de-carro-medellin', corto: 'Seguro de carro en Medellín' },
   ];
+
+export const estudioCSV = () => ['grupo,categoria,carros,precio_anual_premium_cop', ...PA.ciudad.map((x) => ['ciudad', ...x]), ...PA.edad.map((x) => ['edad', ...x]),
+  ...PA.valor.map((x) => ['valor_del_carro', x[0], x[1], x[4]]), ...PA.premium.map((x) => ['aseguradora', x[0], x[2], x[1]])].map((r) => Array.isArray(r) ? r.join(',') : r).join('\n') + '\n';
 
 export function guiasAuto({ SITE, HOY, esc, WA, ICON_WA }) {
   const HUB = `${SITE}/seguros/auto/`;
@@ -61,7 +65,7 @@ ${cluster(slug)}
   const niv = (n) => pesoA(PA.niveles.find((x) => x[0] === n)[1]), ase = (a) => pesoA(PA.premium.find((x) => x[0] === a)[1]), cob = (a) => PA.cob.find((x) => x[0] === a);
   add('cuanto-cuesta-seguro-todo-riesgo-carro', '¿Cuánto cuesta?',
     '¿Cuánto cuesta un seguro de autos en Colombia? (2026)',
-    `Precio real del seguro todo riesgo en 2026: ${niv('Básica')} (básico) a ${niv('Premium')} (Premium) al año, mediana de ${PA.n} cotizaciones de 9 aseguradoras.`,
+    `Precio real del seguro todo riesgo en 2026: ${niv('Básica')} (básico) a ${niv('Premium')} (Premium) al año, mediana de ${PA.n} cotizaciones de 10 aseguradoras.`,
     '¿Cuánto cuesta un seguro de autos todo riesgo en Colombia?',
     `En 2026 la mediana anual es ${niv('Básica')} en un plan básico, ${niv('Esencial')} en uno esencial y ${niv('Premium')} en uno Premium (${PA.n} cotizaciones reales).`,
     `${preciosAutosHTML()}
@@ -80,7 +84,7 @@ ${tablaValorHTML()}
 <h2>Cómo saber tu precio</h2>
 <p>Escribe tu placa en el cotizador. Ves ofertas de varias aseguradoras con su deducible, sin costo.</p>
 ${cta('Hola Vera Seguros, quiero saber cuánto cuesta el todo riesgo de mi carro.')}`,
-    [['¿Cuál es la aseguradora más barata para el todo riesgo?', '<p>En nuestras cotizaciones Premium, Qualitas (' + ase('Qualitas') + ') y HDI (' + ase('HDI') + ') tuvieron las medianas más bajas, y SURA y MAPFRE las más altas. Para tu carro puede cambiar: compara con tu placa.</p>'],
+    [['¿Cuál es la aseguradora más barata para el todo riesgo?', '<p>En nuestras cotizaciones Premium, Seguros del Estado (' + ase('Seguros del Estado') + ') y Qualitas (' + ase('Qualitas') + ') tuvieron las medianas más bajas, y SURA y SBS las más altas. Para tu carro puede cambiar: compara con tu placa.</p>'],
       ['¿Cuánto cuesta asegurar un carro de $50 millones?', `<p>Entre $40 y $70 millones de valor Fasecolda, la mediana anual fue ${pesoA(PA.valor[1][2])} en Básica, ${pesoA(PA.valor[1][3])} en Esencial y ${pesoA(PA.valor[1][4])} en Premium (${PA.valor[1][1]} carros).</p>`],
       ['¿Hay un precio fijo para el todo riesgo?', '<p>No. Cada aseguradora calcula el precio según el carro, el uso, la ciudad, el conductor, las coberturas y el deducible.</p>'],
       ['¿Un deducible más alto baja el precio?', '<p>Suele bajarlo, porque asumes una parte mayor de cada reclamación.</p>'],
@@ -89,19 +93,58 @@ ${cta('Hola Vera Seguros, quiero saber cuánto cuesta el todo riesgo de mi carro
 
   paginas[paginas.length - 1].ld.push(datasetAutos(`${HUB}cuanto-cuesta-seguro-todo-riesgo-carro/`, SITE));
 
+
+  const PC = PA.ciudad, mas = Math.round((PC[1][2] / PC[0][2] - 1) * 100), masEdad = Math.round((PA.edad[0][2] / PA.edad[3][2] - 1) * 100);
+  const tablaN = (cap, cab, filas) => `<div class="tabla-wrap"><table class="dato num"><caption class="vh">${cap}</caption><thead><tr>${cab.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${filas.map((f) => `<tr><th scope="row">${f[0]}</th>${f.slice(1).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  add('estudio-precios-todo-riesgo-2026', 'Estudio de precios 2026',
+    'Estudio 2026: precio del todo riesgo, Bogotá vs. Medellín',
+    `Asegurar un carro todo riesgo costó ${mas}% más en Medellín que en Bogotá. Estudio con ${PA.n} carros cotizados: precios por ciudad, edad y aseguradora.`,
+    `El seguro todo riesgo costó ${mas}% más en Medellín que en Bogotá`,
+    `Precio Premium típico: ${pesoA(PC[1][2])} al año en Medellín y ${pesoA(PC[0][2])} en Bogotá. Analizamos ${PA.n} carros cotizados en Colombia entre octubre y diciembre de 2026.`,
+    `<h2>Los hallazgos</h2>
+<ul>
+<li><strong>Ciudad:</strong> Medellín, ${mas}% más que Bogotá, con carros de valor parecido (mediana cercana a $70 millones en ambas).</li>
+<li><strong>Edad:</strong> los menores de 30 años vieron precios ${masEdad}% más altos que los mayores de 60.</li>
+<li><strong>Comparar:</strong> para el mismo carro, el Premium más barato costó ${PA.brecha}% menos que el más caro: ${pesoA(PA.brechaPesos)} al año.</li>
+</ul>
+<h2>Precio por ciudad</h2>
+${tablaN('Precio anual Premium por ciudad', ['Ciudad', 'Carros', 'Precio anual típico'], PC.map(([c, n, p]) => [c, n, pesoA(p)]))}
+<h2>La misma aseguradora cobra distinto en cada ciudad</h2>
+${tablaN('Mediana Premium por aseguradora en Bogotá y Medellín', ['Aseguradora', 'Bogotá', 'Medellín', 'Diferencia'], PA.ciudadAseg.map(([a, b, m]) => [a, pesoA(b), pesoA(m), `+${Math.round((m / b - 1) * 100)}%`]))}
+<h2>Precio por edad del conductor</h2>
+${tablaN('Precio anual Premium por edad', ['Edad', 'Carros', 'Precio anual típico'], PA.edad.map(([c, n, p]) => [c, n, pesoA(p)]))}
+<h2>Precio por valor del carro</h2>
+${tablaValorHTML()}
+<h2>Cómo se hizo</h2>
+<ul>
+<li>${PA.n} carros distintos cotizados en veraseguros.com, del ${PA.desde} al ${PA.hasta}. Si un carro se cotizó varias veces, cuenta la última.</li>
+<li>Son precios ofrecidos por las aseguradoras, no pólizas vendidas.</li>
+<li>Por ciudad y por edad: precio mediano de las ofertas Premium de cada carro y luego la mediana del grupo.</li>
+<li>Quedan fuera motos, renovaciones y planes por kilómetro. No se publican datos personales.</li>
+</ul>
+<h2>Límites</h2>
+<p>La muestra son personas que cotizaron con Vera Seguros; no representa a todo el país. Las comparaciones son descriptivas: ciudad, edad y tipo de carro se mezclan. Al separar por edad y por valor del carro, Medellín siguió por encima de Bogotá, con grupos desde 14 carros. El estudio no mide las causas.</p>
+<h2>Usar estos datos</h2>
+<p>Puedes citarlos con enlace a esta página (licencia CC BY 4.0). <a href="/seguros/auto/estudio-precios-todo-riesgo-2026/datos.csv" download>Descargar los datos (CSV)</a>. Para prensa: <a href="/contactenos/">contáctanos</a>.</p>
+${cta('Hola Vera Seguros, vi el estudio de precios y quiero cotizar mi carro.')}`,
+    [['¿Es más caro asegurar un carro en Medellín que en Bogotá?', `<p>En este estudio sí: ${pesoA(PC[1][2])} al año en Medellín frente a ${pesoA(PC[0][2])} en Bogotá, en plan Premium. Pasó en las cinco aseguradoras que comparamos por ciudad.</p>`],
+      ['¿La edad cambia el precio del todo riesgo?', `<p>Sí. La mediana fue ${pesoA(PA.edad[0][2])} en menores de 30 años y ${pesoA(PA.edad[3][2])} en personas de 60 años o más.</p>`]],
+    []);
+  paginas[paginas.length - 1].ld.push(datasetAutos(`${HUB}estudio-precios-todo-riesgo-2026/`, SITE));
+
   add('mejor-seguro-todo-riesgo-carro-colombia', '¿Cuál es el mejor?',
     '¿Cuál es el mejor seguro de autos en Colombia? (2026)',
-    `Comparamos 9 aseguradoras de autos con ${PA.n} cotizaciones reales: precio, responsabilidad civil, deducible y carro de reemplazo. Mira cuál te conviene.`,
+    `Comparamos 10 aseguradoras de autos con ${PA.n} cotizaciones reales: precio, responsabilidad civil, deducible y carro de reemplazo. Mira cuál te conviene.`,
     '¿Cuál es el mejor seguro de autos todo riesgo en Colombia?',
     `No hay uno mejor para todos. Por precio, Qualitas y HDI. Por responsabilidad civil, Allianz y Zurich. Por carro de reemplazo, Bolívar.`,
     `<h2>Cuál te conviene</h2>
 <ul>
-<li><strong>El mejor precio:</strong> Qualitas (${ase('Qualitas')}) y HDI (${ase('HDI')}), mediana anual Premium.</li>
+<li><strong>El mejor precio:</strong> Seguros del Estado (${ase('Seguros del Estado')}) y Qualitas (${ase('Qualitas')}), mediana anual Premium.</li>
 <li><strong>Más respaldo frente a terceros:</strong> Allianz y Zurich, ${cob('Allianz')[1]} de responsabilidad civil.</li>
 <li><strong>El deducible más bajo en daños parciales:</strong> MAPFRE (${cob('MAPFRE')[2]}), Bolívar (${cob('Bolívar')[2]}) y Qualitas (${cob('Qualitas')[2]}).</li>
 <li><strong>Más días de carro de reemplazo:</strong> Bolívar, hasta 30 días.</li>
 </ul>
-<h2>Comparativo de 9 aseguradoras (plan Premium)</h2>
+<h2>Comparativo de 10 aseguradoras (plan Premium)</h2>
 ${tablaCobHTML()}
 <p class="fuente">Fuente: ${metodoAutos()} Coberturas: el valor más frecuente en esas cotizaciones; cambian por plan y por vehículo. Manda el clausulado de cada póliza. SMMLV: salario mínimo mensual legal vigente.</p>
 <h2>Cómo elegir en 3 pasos</h2>
@@ -112,7 +155,7 @@ ${tablaCobHTML()}
 </ol>
 ${cta('Hola Vera Seguros, quiero saber qué seguro de autos me conviene.')}
 <p class="fuente">Vera Seguros es intermediario: vende pólizas de varias aseguradoras y recibe comisión de ellas. El orden de la tabla es por precio.</p>`,
-    [['¿Cuál es el seguro de autos más barato en Colombia?', `<p>En nuestras cotizaciones Premium, Qualitas (${ase('Qualitas')}) y HDI (${ase('HDI')}) tuvieron la mediana anual más baja. Para el mismo carro, el plan más barato costó ${PA.brecha}% menos que el más caro.</p>`],
+    [['¿Cuál es el seguro de autos más barato en Colombia?', `<p>En nuestras cotizaciones Premium, Seguros del Estado (${ase('Seguros del Estado')}) y Qualitas (${ase('Qualitas')}) tuvieron la mediana anual más baja. Para el mismo carro, el plan más barato costó ${PA.brecha}% menos que el más caro.</p>`],
       ['¿Qué aseguradora cubre más daños a terceros?', '<p>En los planes Premium que cotizamos, Allianz y Zurich ofrecen $5.000 millones de responsabilidad civil; HDI, $4.400 millones; SURA, $4.100 millones.</p>'],
       ['¿Qué seguro tiene el deducible más bajo?', '<p>En daños parciales, MAPFRE ($1.200.000), Bolívar (0,8 SMMLV) y Qualitas ($1.400.000) en el plan Premium. La mayoría cobra 1 SMMLV.</p>'],
       ['¿Es mejor comprar directo o con un asesor?', '<p>Con un intermediario comparas varias aseguradoras en una sola cotización y tienes acompañamiento en el siniestro. En Vera la asesoría no tiene costo.</p>']],
@@ -123,7 +166,7 @@ ${cta('Hola Vera Seguros, quiero saber qué seguro de autos me conviene.')}
     'Seguro todo riesgo para moto: qué cubre y cómo cotizar',
     'Qué cubre un seguro todo riesgo de moto, por qué igual necesitas SOAT y cómo cotizar con tu placa en minutos.',
     'Seguro todo riesgo para moto',
-    `El SOAT cubre a las personas. El todo riesgo protege tu moto. Mediana Premium: ${pesoA(PA.motos.premium)} al año (${PA.motos.n} motos cotizadas, oct–nov 2026).`,
+    `El SOAT cubre a las personas. El todo riesgo protege tu moto. Mediana Premium: ${pesoA(PA.motos.premium)} al año (${PA.motos.n} motos cotizadas, oct–dic 2026).`,
     `<h2>Qué suele cubrir</h2>
 <ul>
 <li>Pérdida total o parcial por daños.</li>

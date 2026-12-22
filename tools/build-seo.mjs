@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { PRODUCTOS } from '../productos.js';
 import { guiasSalud, cargarCotizador } from './guias-salud.mjs';
-import { guiasAuto, GUIAS_AUTO } from './guias-auto.mjs';
+import { guiasAuto, GUIAS_AUTO, estudioCSV } from './guias-auto.mjs';
 import { blog, blogEn } from './blog.mjs';
 import { datosMercados, paginasMercados } from './mercados.mjs';
 import { SEO } from './seo-productos.mjs';
@@ -573,7 +573,7 @@ const autoCotizador = (wa, nombre, trabajo = null) => `${AUTO_CSS}
     <div class="cot-g">
       <div class="cot-t">
         <h1 id="h-cotizador">${trabajo ? trabajo.h1 : 'Compara tu seguro de autos en Colombia'}</h1>
-        <p class="cot-l">${trabajo ? trabajo.lead : 'Todo riesgo para carro y moto. Escribe tu placa y compara 9 aseguradoras.'}</p>
+        <p class="cot-l">${trabajo ? trabajo.lead : 'Todo riesgo para carro y moto. Escribe tu placa y compara 10 aseguradoras.'}</p>
       </div>
       <div class="cot-q">
         ${tabsVeh(trabajo)}
@@ -604,7 +604,7 @@ const autoCotizadorEn = () => autoCotizador(WA('Hi Vera Seguros! (English, pleas
   .replace(comparadorAutosHTML(), comparadorAutosHTMLEn())
   .replace(`/cotizador-de-autos/?v=${VERSION_AUTOS}`, `/cotizador-de-autos/?v=${VERSION_AUTOS}&lang=en`)
   .replace('Compara tu seguro de autos en Colombia', 'Compare your car insurance in Colombia')
-  .replace('Todo riesgo para carro y moto. Escribe tu placa y compara 9 aseguradoras.', 'All-risk insurance for cars and motorcycles. Enter your plate and compare 9 insurers.')
+  .replace('Todo riesgo para carro y moto. Escribe tu placa y compara 10 aseguradoras.', 'All-risk insurance for cars and motorcycles. Enter your plate and compare 10 insurers.')
   .replace('aria-label="Qué quieres cotizar"', 'aria-label="What do you want to quote"')
   .replace('>Todo riesgo</button>', '>All-risk</button>')
   .replace(/<p class="veh-otro">.*?<\/p>/, `<p class="veh-otro">Truck, taxi or work vehicle? <a href="${RUTA_TRABAJO}">Quote it here (in Spanish)</a></p>`)
@@ -784,6 +784,7 @@ for (const g of GUIAS_A) {
   fs.mkdirSync(dir, { recursive: true });
   escribir(path.join(dir, 'index.html'), shell({ ...g, ogType: 'article' }));
 }
+fs.writeFileSync(path.join(ROOT, 'seguros', 'auto', 'estudio-precios-todo-riesgo-2026', 'datos.csv'), estudioCSV());
 
 // ---------- blog (/blog/ y /blog/<slug>/) ----------
 const BLOG = blog({ ROOT, SITE, HOY, esc, WA, ICON_WA, PRODUCTOS, NOMBRE });

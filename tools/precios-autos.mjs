@@ -3,19 +3,25 @@
 // el plan más barato de cada aseguradora en cada nivel; luego la mediana. Consulta para actualizar: tools/precios-autos.sql.
 // brecha: para el mismo carro, cuánto MENOS cuesta el Premium más barato que el más caro (mediana de nBrecha cotizaciones con 3+ aseguradoras).
 export const PRECIOS_AUTOS = {
-  desde: '21 de octubre', hasta: '24 de noviembre de 2026', isoDesde: '2026-10-21', isoHasta: '2026-11-24', n: 68,
-  brecha: 59, veces: '2,5', brechaPesos: 3191550, nBrecha: 61,
-  niveles: [['Premium', 3621916], ['Esencial', 2280382], ['Básica', 1359157]],
-  premium: [['Qualitas', 2770725, 60], ['HDI', 2882030, 56], ['Zurich', 3403696, 37], ['Bolívar', 3571324, 49], ['Allianz', 3707249, 55],
-    ['SBS', 3930282, 42], ['AXA Colpatria', 4299395, 45], ['SURA', 4338867, 57], ['MAPFRE', 4528456, 54]],
-  // [valor Fasecolda del carro, cotizaciones, Básica, Esencial, Premium]
-  valor: [['Menos de $40 millones', 16, 1288506, 1872750, 2771029], ['$40 a $70 millones', 20, 1216018, 2176026, 3454936],
-    ['$70 a $120 millones', 18, 1300660, 2353417, 3536797], ['$120 millones o más', 14, 1828094, 3696103, 5666598]],
+  desde: '21 de octubre', hasta: '22 de diciembre de 2026', isoDesde: '2026-10-21', isoHasta: '2026-12-22', n: 204,
+  brecha: 56, veces: '2,3', brechaPesos: 2903510, nBrecha: 186,
+  niveles: [['Premium', 3363416], ['Esencial', 2193112], ['Básica', 1200935]],
+  // Solo aseguradoras con 30 o más carros. HDI incluye Liberty (así llega de Agentemotor).
+  premium: [['Seguros del Estado', 2435629, 39], ['Qualitas', 2679958, 173], ['HDI', 2933582, 154], ['Zurich', 2982762, 71], ['Bolívar', 3335357, 140],
+    ['MAPFRE', 3513093, 147], ['Allianz', 3549771, 160], ['AXA Colpatria', 3581380, 137], ['SBS', 3858008, 128], ['SURA', 4258690, 176]],
+  // [valor Fasecolda del carro, carros, Básica, Esencial, Premium]
+  valor: [['Menos de $40 millones', 41, 1022648, 1735409, 2451223], ['$40 a $70 millones', 58, 1107787, 2035750, 3069543],
+    ['$70 a $120 millones', 65, 1249379, 2192502, 3312720], ['$120 millones o más', 40, 2009141, 3785471, 6335429]],
+  // Estudio: precio Premium típico de cada carro (mediana de sus ofertas) y luego mediana del grupo. [grupo, carros, precio]
+  ciudad: [['Bogotá', 84, 2702801], ['Medellín', 52, 4431645]],
+  edad: [['Menos de 30 años', 34, 4276229], ['30 a 44 años', 93, 3813146], ['45 a 59 años', 50, 2946162], ['60 años o más', 26, 2376918]],
+  // Misma aseguradora, plan Premium: [aseguradora, Bogotá, Medellín]
+  ciudadAseg: [['SURA', 3250672, 5455330], ['MAPFRE', 2594212, 5464970], ['Allianz', 2595544, 4706628], ['Qualitas', 2298839, 3736392], ['HDI', 2815356, 3020489]],
   // Coberturas más frecuentes del plan Premium en esas cotizaciones: [aseguradora, responsabilidad civil, deducible daños parciales, carro de reemplazo]
   cob: [['Allianz', '$5.000 millones', '1 SMMLV', 'Hasta 20 días'], ['Zurich', '$5.000 millones', '1 SMMLV', '20 días (pérdida total por daños)'], ['HDI', '$4.400 millones', '1 SMMLV', 'Hasta 21 días'],
     ['SURA', '$4.100 millones', '1 SMMLV', 'Hasta 20 días'], ['Bolívar', '$4.000 millones', '0,8 SMMLV', 'Hasta 30 días'], ['MAPFRE', '$4.000 millones', '$1.200.000', '15 días (pérdida total)'],
-    ['Qualitas', '$4.000 millones', '$1.400.000', 'Hasta 20 días'], ['AXA Colpatria', '$4.000 millones', '1 SMMLV', 'Hasta 20 días'], ['SBS', '$3.000 millones', '1 SMMLV', '15 días (pérdida total)']],
-  motos: { n: 23, premium: 985344 },
+    ['Qualitas', '$4.000 millones', '$1.400.000', 'Hasta 20 días'], ['AXA Colpatria', '$4.000 millones', '1 SMMLV', 'Hasta 20 días'], ['SBS', '$3.000 millones', '1 SMMLV', '15 días (pérdida total)'], ['Seguros del Estado', '$4.000 millones', '1 SMMLV', 'Hasta 20 días']],
+  motos: { n: 31, premium: 1048741 },
 };
 
 const peso = (n) => '$' + n.toLocaleString('es-CO');
@@ -35,11 +41,11 @@ export function preciosAutosHTML(h = 'h2') {
       <thead><tr><th scope="col">Aseguradora (plan Premium)</th><th scope="col">Precio anual (mediana)</th></tr></thead>
       <tbody>${P.premium.map(fila).join('')}</tbody>
     </table></div>
-    <p class="fuente">Fuente: ${P.n} cotizaciones reales de carros hechas en veraseguros.com entre el ${P.desde} y el ${P.hasta}, la mayoría en Medellín. Precio anual total que entregó cada aseguradora; mediana por nivel y por aseguradora. Sin planes por kilómetro. Es una muestra de 5 semanas: tu precio depende de tu carro, tu ciudad y tu perfil. Para saberlo, cotiza con tu placa.</p>`;
+    <p class="fuente">Fuente: ${P.n} carros distintos cotizados en veraseguros.com entre el ${P.desde} y el ${P.hasta}, sobre todo en Bogotá y Medellín. Precio anual total que entregó cada aseguradora; mediana por nivel y por aseguradora. Sin planes por kilómetro. Es una muestra de dos meses: tu precio depende de tu carro, tu ciudad y tu perfil. Para saberlo, cotiza con tu placa.</p>`;
 }
 
 // Versión comparador para /seguros/auto/: logos y barras, texto mínimo. Sigue siendo una tabla (accesible e indexable).
-const LG = { HDI: 'hdi', Qualitas: 'qualitas', SBS: 'sbs', 'Bolívar': 'bolivar', Zurich: 'zurich', Allianz: 'allianz', 'AXA Colpatria': 'axa-colpatria', SURA: 'sura', MAPFRE: 'mapfre' };
+const LG = { HDI: 'hdi', Qualitas: 'qualitas', SBS: 'sbs', 'Bolívar': 'bolivar', Zurich: 'zurich', Allianz: 'allianz', 'AXA Colpatria': 'axa-colpatria', SURA: 'sura', MAPFRE: 'mapfre', 'Seguros del Estado': 'estado' };
 const logo = (a) => `<img src="/assets/lg/s/${LG[a]}.png" alt="${a}" width="76" height="28">`;
 export function comparadorAutosHTML() {
   const P = PRECIOS_AUTOS, max = Math.max(...P.premium.map((x) => x[1]));
@@ -66,7 +72,7 @@ export const tablaValorHTML = () => `<div class="tabla-wrap"><table class="dato 
 export const tablaCobHTML = () => `<div class="tabla-wrap"><table class="dato num"><caption class="vh">Comparativo de aseguradoras de autos en Colombia, plan Premium</caption>
       <thead><tr><th scope="col">Aseguradora</th><th scope="col">Precio anual (mediana)</th><th scope="col">Responsabilidad civil</th><th scope="col">Deducible daños parciales</th><th scope="col">Carro de reemplazo</th></tr></thead>
       <tbody>${PRECIOS_AUTOS.premium.map(([a, v]) => { const c = PRECIOS_AUTOS.cob.find((x) => x[0] === a); return `<tr><th scope="row">${a}</th><td>${peso(v)}</td><td>${c[1]}</td><td>${c[2]}</td><td>${c[3]}</td></tr>`; }).join('')}</tbody></table></div>`;
-export const metodoAutos = () => { const P = PRECIOS_AUTOS; return `${P.n} cotizaciones reales de carros en veraseguros.com, del ${P.desde} al ${P.hasta}, la mayoría en Medellín. Precio anual total que entregó cada aseguradora; mediana. Sin motos ni planes por kilómetro. Es una muestra pequeña: sirve como referencia, no reemplaza tu cotización.`; };
+export const metodoAutos = () => { const P = PRECIOS_AUTOS; return `${P.n} carros distintos cotizados en veraseguros.com, del ${P.desde} al ${P.hasta}, sobre todo en Bogotá y Medellín. Precio anual total que entregó cada aseguradora; mediana. Sin motos ni planes por kilómetro. Es una muestra de quienes cotizaron con nosotros: sirve como referencia, no reemplaza tu cotización.`; };
 export const pesoA = peso;
 export const datasetAutos = (url, SITE) => ({ '@context': 'https://schema.org', '@type': 'Dataset', name: 'Precios del seguro todo riesgo para carro en Colombia 2026', description: `Medianas de precio anual por nivel de plan, aseguradora y valor del carro. ${metodoAutos()}`, url, inLanguage: 'es-CO', isAccessibleForFree: true, license: 'https://creativecommons.org/licenses/by/4.0/',
   temporalCoverage: `${PRECIOS_AUTOS.isoDesde}/${PRECIOS_AUTOS.isoHasta}`, dateModified: PRECIOS_AUTOS.isoHasta, spatialCoverage: { '@type': 'Place', name: 'Colombia' }, creator: { '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'Vera Seguros' }, variableMeasured: ['Precio anual en pesos colombianos', 'Nivel de plan', 'Aseguradora', 'Valor Fasecolda del vehículo'], measurementTechnique: 'Mediana de cotizaciones reales' });
