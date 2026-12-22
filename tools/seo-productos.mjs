@@ -138,8 +138,8 @@ export const SEO = {
     ],
     "title": "SOAT para carro y moto: cómpralo en línea | Vera Seguros",
     "description": "Compra o renueva el SOAT de tu carro o moto en toda Colombia: expedición ágil, recordatorio de renovación y asesoría sin costo. Escríbenos.",
-    "h1": "Compra o renueva tu SOAT en línea",
-    "intro": "El SOAT es obligatorio para circular en Colombia (Ley 769 de 2002): cómpralo o renuévalo con nosotros para tu carro o moto.",
+    "h1": "SOAT en Colombia: cómpralo o renuévalo en línea",
+    "intro": "El SOAT es el seguro obligatorio de accidentes de tránsito en Colombia (Ley 769 de 2002): paga la atención médica de las personas lesionadas en un accidente. Cómpralo o renuévalo con nosotros para tu carro o moto.",
     "faq": [
       {
         "q": "¿Qué cubre el SOAT?",
