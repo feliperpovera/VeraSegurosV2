@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://cwfvqusyvfdohjmgefli.supabase.co wss://cwfvqusyvfdohjmgefli.supabase.co https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://cwfvqusyvfdohjmgefli.supabase.co wss://cwfvqusyvfdohjmgefli.supabase.co https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self' https://platform.woztell.com">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" type="image/jpeg" href="/assets/favicon-vera.jpg">
 <link rel="apple-touch-icon" href="/assets/favicon-vera.jpg">
@@ -360,7 +360,7 @@ async function inicio() {
   // Acceso total (gerente) ve todo; limitado (asesor) solo su trabajo diario.
   document.body.classList.toggle('solo-lectura', yo.rol === 'junta');
   const tabs = yo.rol === 'junta' ? [['produccion', 'Producción'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['financiero', 'Financiero']] // Hoy y Estrategia digital salieron del menú (Felipe, 2026-12-18); el código sigue
-    : [['embudo', 'Panel comercial'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
+    : [['embudo', 'Panel comercial'], ['whatsapp', 'WhatsApp'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
       ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero'], ['conciliacion', 'Conciliación']] : []), ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['correos', 'Correos'], ['automatizaciones', 'Automatizaciones'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
   misTabs = tabs;
   const junta = yo.rol === 'junta', inicialesYo = yo.nombre.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -411,7 +411,7 @@ function menu(tabs) {
   const boton = ([k, t]) => `<button data-v="${k}">${t ?? nombre[k]}</button>`;
   const grupo = (g, items) => { const b = items.filter(([k]) => puede(k)); if (!b.length) return ''; if (b.length === 1) return boton(b[0]);
     return `<span class="grupo"><button type="button" class="abre" aria-expanded="false">${g} <i>▾</i></button><div class="sub" hidden>${b.map(boton).join('')}</div></span>`; };
-  return [['inicio'], ['embudo'], ['agenda'], ['clientes'], ['cotizar', 'Cotizar']].filter(([k]) => puede(k)).map(boton).join('')
+  return [['inicio'], ['embudo'], ['whatsapp'], ['agenda'], ['clientes'], ['cotizar', 'Cotizar']].filter(([k]) => puede(k)).map(boton).join('')
     + grupo('Pólizas', [['renovaciones'], ['cartera'], ['endosos'], ['siniestros']])
     + grupo('Gerencia', [['financiero'], ['ventas'], ['cruzada'], ['conciliacion'], ['estrategia'], ['correos'], ['automatizaciones']]);
 }
@@ -523,7 +523,13 @@ function marcarMenu(v) {
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
 }
 const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'produccion')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
-const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion: (m) => financiero(m, { ...prefFin(), tab: 'produccion' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, automatizaciones, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
+const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion: (m) => financiero(m, { ...prefFin(), tab: 'produccion' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, whatsapp, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, correos, automatizaciones, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
+// Woztell tal cual, con la sesión de Woztell de cada quien. El sandbox no lo deja sacar al usuario del CRM.
+async function whatsapp(m) {
+  const url = 'https://platform.woztell.com/inbox';
+  m.innerHTML = `<div class="cab"><h1>WhatsApp</h1><div class="fila"><small class="muted">Si te pide entrar, usa tu usuario de Woztell.</small><a class="b" href="${url}" target="_blank" rel="noopener">Abrir en otra pestaña</a></div></div>
+    <iframe class="cotizador" style="min-height:0;height:calc(100dvh - 190px)" title="Woztell" src="${url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals" allow="clipboard-write; microphone"></iframe>`;
+}
 const recordado = {}; // últimos filtros de cada lista: al volver de una ficha se conservan; al entrar por el menú se limpian
 // Ruta: "renovaciones", "cliente/<id>"… Cada navegación estrena su <main>, así una carga vieja nunca pinta encima de la nueva.
 function ir(ruta) {
