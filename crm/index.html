@@ -1790,7 +1790,7 @@ const ESTADOS_CONC = { Revisar: 'mal', 'En proceso': 'alerta', Cartera: 'alerta'
 async function conciliacion(m, estado, cia) {
   if (estado == null) [estado, cia] = recordado.conciliacion ?? ['Revisar', ''];
   recordado.conciliacion = [estado, cia];
-  const filas = await todas(() => sb.from('conciliacion_comision').select('*'));
+  const { data: filas, error } = await sb.rpc('conciliacion_filas'); if (error) throw error;
   const de = filas.filter((x) => !cia || x.aseguradora === cia), suma = (xs, k) => xs.reduce((a, x) => a + (+x[k] || 0), 0);
   const rev = de.filter((x) => x.estado === 'Revisar'), sinCruce = rev.filter((x) => !x.en_informes);
   const lista = de.filter((x) => !estado || x.estado === estado).sort((a, b) => (b.diferencia ?? -Infinity) - (a.diferencia ?? -Infinity));

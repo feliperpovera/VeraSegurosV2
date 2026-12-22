@@ -17,6 +17,7 @@ const sb = { from: consulta }, recordado = {}, equipo = [{ id: 'e1', nombre: 'As
 const m = { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] };
 const enlazar = () => {}, personas = async () => ({ p1: { id: 'p1', nombre: 'Ana' } }), subirPolizas = () => {}, endosos = () => {}, guardo = () => {}, gestionar = () => {}, aviso = () => {};
 const { conciliacion, cruzada, renovaciones } = new Function('sb', 'recordado', 'equipo', 'yo', 'enlazar', 'personas', 'subirPolizas', 'endosos', 'guardo', 'gestionar', 'aviso', codigo + '\nreturn { conciliacion, cruzada, renovaciones };')(sb, recordado, equipo, yo, enlazar, personas, subirPolizas, endosos, guardo, gestionar, aviso);
+sb.rpc = async (f) => ({ data: f === 'conciliacion_filas' ? datos.conciliacion_comision : null, error: null });
 await conciliacion(m); assert(m.innerHTML.includes('Ana &lt;b&gt;') && m.innerHTML.includes('Revisar · 1') && !m.innerHTML.includes('HDI Hogar') && !/undefined|NaN/.test(m.innerHTML), 'conciliación');
 await conciliacion(m, '', ''); assert(m.innerHTML.includes('HDI Hogar') && m.innerHTML.indexOf('SURA Autos') < m.innerHTML.indexOf('HDI Hogar') && !/undefined|NaN/.test(m.innerHTML), 'conciliación todas');
 await cruzada(m); assert(m.innerHTML.indexOf('Luis') < m.innerHTML.indexOf('>Ana<') && /Monoproducto<\/small><strong>1</.test(m.innerHTML) && /Sin Salud<\/small><strong>1</.test(m.innerHTML) && !/undefined|NaN/.test(m.innerHTML), 'cruzada');
