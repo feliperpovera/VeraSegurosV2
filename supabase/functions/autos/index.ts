@@ -3,6 +3,7 @@
 // Agente Motor llama a ?cb=<id>.<token> con cada oferta (policy_list) o error (error_message).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import * as qualitas from "../_shared/qualitas.ts";
+import { cubre, llano, LLANO } from "../_shared/llano.ts";
 import { codigoWaOk, enviarCodigoWa } from "../_shared/codigo_wa.ts";
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const API = "https://apipro.agentemotor.com";
@@ -89,7 +90,6 @@ const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.d
 
 // Nivel por coberturas (códigos iguales en todas las aseguradoras de Agentemotor):
 // Premium = cubre pérdida parcial (DEBPPD); Esencial = cubre pérdida total (DEBPTD); Básica = solo responsabilidad civil.
-const cubre = (v: unknown) => v != null && !/^\s*(no cubre|no|n\/a|)\s*$/i.test(String(v));
 function nivel(cob: any[]) {
   const t = (tag: string) => cob.find((c) => c.coverage_tag === tag)?.description;
   return cubre(t("DEBPPD")) || cubre(t("DEBPPH")) ? "Premium" : cubre(t("DEBPTD")) || cubre(t("DEBPTH")) || cubre(t("PERTOT")) ? "Esencial" : "Básica";
@@ -467,7 +467,7 @@ function htmlSeguimiento(c: any, ofertas: any[], horas: number) {
   const wa = `https://wa.me/${TEL_VERA}?text=` + encodeURIComponent(`Hola Vera Seguros, soy ${d.nombre} ${d.apellido}. Quiero el seguro todo riesgo para la ${d.placa ? "placa " + d.placa : "(vehículo 0 km)"}${d.valor ? ` por debajo del valor Fasecolda (${peso(d.valor)})` : ""}.${c.opp_id ? " Ref. " + c.opp_id : ""}`);
   const det = (o: any) => `https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&det=${encodeURIComponent(String(o.id ?? ""))}&${u}#cotizador`;
   const cob = (o: any, tag: string) => (o.coberturas ?? []).find((x: any) => x.tag === tag)?.valor ?? "";
-  const dato = (k: string, v: string) => v ? `<td style="padding:6px 8px 0 0;font-size:12px;color:#646a78;vertical-align:top">${k}<br><b style="color:#1d2433;font-size:13px">${esc(v.length > 26 ? v.slice(0, 25) + "…" : v)}</b></td>` : "";
+  const dato = (o: any, tag: string) => { const v = cob(o, tag); return v ? `<tr><td style="padding:6px 10px 0 0;font-size:13px;color:#646a78;vertical-align:top;width:45%">${LLANO[tag]}</td><td style="padding:6px 0 0;font-size:13px;font-weight:700;vertical-align:top;color:${cubre(v) ? "#1d2433" : "#B23B4E"}">${esc(llano(tag, v))}</td></tr>` : ""; };
   const tarjetas = propuesta(ofertas).map(({ o, tag }, k) => `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;border:${k === 0 ? "2px solid #25D366" : "1px solid #e2e3e8"};border-radius:16px;background:${k === 0 ? "#f3fcf6" : "#ffffff"}">
     ${k === 0 && tag === "Premium" ? `<tr><td style="padding:10px 18px 0;font-size:13px;font-weight:800;color:#0f7a3a;letter-spacing:.02em">★ PROPUESTA ESTRELLA · el mejor precio en Premium</td></tr>` : ""}
@@ -477,7 +477,7 @@ function htmlSeguimiento(c: any, ofertas: any[], horas: number) {
           <div style="font-size:16px;font-weight:700;color:#1d2433">${esc(nombreCia(o.aseguradora))}</div><div style="font-size:13px;color:#646a78">${esc(o.plan)}</div></td>
         <td style="vertical-align:top;text-align:right;white-space:nowrap"><span style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${tag === "Premium" ? "#203152" : "#5c4400"};background:${tag === "Premium" ? "#e7ecf8" : "#fff3d6"};border-radius:980px;padding:4px 10px">${tag !== "Premium" ? "Mejor precio · " : ""}${tag}</span>
           <div style="font-size:22px;font-weight:800;color:#203152;margin-top:8px">${peso(o.precio)}</div><div style="font-size:12px;color:#646a78">al año</div></td></tr></table>
-      <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:6px"><tr>${dato("Resp. civil", cob(o, "RESEXT"))}${dato("Daños parciales", cob(o, "DEBPPD"))}${dato("Carro de reemplazo", cob(o, "VEHRPT"))}</tr></table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px">${["RESEXT", "DEBPTD", "DEBPTH", "DEBPPD", "VEHRPT"].map((t) => dato(o, t)).join("")}</table>
       ${d.valor ? `<div style="font-size:13px;color:#5c4400;margin-top:8px">Asegura ${esc(vaDe(o) || "un valor por confirmar")}</div>` : ""}
       ${o.id ? `<a href="${det(o)}" style="display:inline-block;margin-top:10px;font-size:13px;color:#2d4777;text-decoration:none;font-weight:600">+ Ver detalle de la póliza</a>` : ""}
     </td></tr></table>`).join("");

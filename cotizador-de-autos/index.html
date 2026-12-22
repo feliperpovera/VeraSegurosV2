@@ -118,9 +118,9 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 .nvd{font-size:14px;color:var(--ink-2);margin-top:-6px;line-height:1.45}
 .clave{grid-column:1/-1;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px}
 @media (max-width:520px){.clave{grid-template-columns:1fr}}
-.clave li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--parchment)}
+.clave li b{text-align:right}.clave li span{flex:0 0 42%}.clave li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--parchment)}
 .clave li.si b{color:var(--accent)}
-.clave li.no{opacity:.6}
+.clave li.no{opacity:.75}
 .clave li.no b{color:var(--ink-3);font-weight:500}
 .mas{margin-top:26px;display:grid;gap:12px}
 .mas h3{font-size:20px;font-weight:700;letter-spacing:-.02em;color:var(--navy)}
@@ -955,8 +955,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     var cob = o.coberturas || [];
     return '<ul class="clave">' + CLAVE.map(function(c){
       var x = cob.filter(function(y){ return y.tag === c[0]; })[0]; if (!x) return '';
-      var si = cubre(x.valor), v = String(x.valor); // lo que dice la aseguradora (clausulado), nunca una regla fija
-      return '<li class="' + (si ? 'si' : 'no') + '"><span>' + c[1] + '</span><b>' + (si ? (/^\$|smdlv|smmlv|d[ií]as/i.test(v) ? esc(v.slice(0, 26)) : 'Incluido') : 'No incluye') + '</b></li>';
+      return '<li class="' + (cubre(x.valor) ? 'si' : 'no') + '"><span>' + LLANO[c[0]] + '</span><b>' + esc(llano(c[0], x.valor)) + '</b></li>'; // lo que dice la aseguradora, nunca una regla fija
     }).join('') + '</ul>';
   }
   // Ficha del vehículo cotizado (guía Fasecolda): marca, línea, modelo, código y valor asegurado.
