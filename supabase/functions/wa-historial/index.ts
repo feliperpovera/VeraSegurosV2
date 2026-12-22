@@ -3,8 +3,8 @@
 // Secreto: WOZTELL_LECTURA (permisos conversation:read, member:getConversation, member:getDetails; no puede enviar ni cambiar nada).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const PAGINAS = 30; // Woztell permite 60 consultas por minuto
-const Q = `query($c:String,$f:Long,$a:String){apiViewer{conversationHistory(first:100,channelId:$c,from:$f,after:$a){pageInfo{hasNextPage endCursor} edges{node{_id createdAt readAt failedAt from messageEvent member{externalId}}}}}}`;
+const PAGINAS = 40, DIA = 864e5; // Woztell permite 60 consultas por minuto y responde 504 si se le pide un rango largo: se va día por día
+const Q = `query($c:String,$f:Long,$t:Long,$a:String){apiViewer{conversationHistory(first:100,channelId:$c,from:$f,to:$t,after:$a){pageInfo{hasNextPage endCursor} edges{node{_id createdAt readAt failedAt from messageEvent member{externalId}}}}}}`;
 
 export function fila(n: any) {
   const e = n.messageEvent ?? {}, esAsesor = e.type === "INBOX_AGENT_MESSAGE", m = esAsesor ? e.data ?? {} : e, d = m.data ?? {};
@@ -28,11 +28,13 @@ Deno.serve(async (req) => {
   const token = (Deno.env.get("WOZTELL_LECTURA") ?? "").trim();
   if (!token) return res({ error: "Falta WOZTELL_LECTURA" }, 500);
   const c = Deno.env.get("WOZTELL_CANAL") ?? "68fa428f24db78a9c72f8dcc", f = Date.parse(cfg.wa_historial_desde) - 5 * 6e4;
-  let a: string | null = null, total = 0, ultimo = f, mas = true;
-  for (let i = 0; i < PAGINAS && mas; i++) {
-    const r = await fetch("https://open.api.woztell.com/v3", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ query: Q, variables: { c, f, a } }) });
+  const ahora = Date.now();
+  let a: string | null = null, total = 0, ini = f, ultimo = f, falla = "";
+  for (let i = 0; i < PAGINAS && ini < ahora && Date.now() - ahora < 8e4; i++) {
+    const t = Math.min(ini + DIA, ahora);
+    const r = await fetch("https://open.api.woztell.com/v3", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ query: Q, variables: { c, f: ini, t, a } }) });
     const j = await r.json().catch(() => ({})), h = j.data?.apiViewer?.conversationHistory;
-    if (!h) { if (i) break; return res({ error: `Woztell ${r.status}: ${String(j.errors?.[0]?.message ?? "sin respuesta").slice(0, 200)}` }, 502); }
+    if (!h) { falla = `Woztell ${r.status}: ${String(j.errors?.[0]?.message ?? "sin respuesta").slice(0, 200)}`; break; }
     const nodos = h.edges.map((e: any) => e.node), filas = nodos.map(fila).filter(Boolean) as NonNullable<ReturnType<typeof fila>>[];
     // Lo que escribe un asesor llega dos veces (como agente y como bot) con el mismo id: gana el agente.
     const deAsesor = new Map(filas.filter((x) => x.de === "asesor").map((x) => [x.id, x]));
@@ -43,8 +45,8 @@ Deno.serve(async (req) => {
       if (error) return res({ error: error.message }, 500);
     }
     total += filas.length; if (nodos.length) ultimo = Math.max(ultimo, ...nodos.map((n: any) => Number(n.createdAt)));
-    mas = !!h.pageInfo?.hasNextPage; a = h.pageInfo?.endCursor ?? null;
+    if (h.pageInfo?.hasNextPage) a = h.pageInfo.endCursor; else { a = null; ini = t; ultimo = Math.max(ultimo, t); }
   }
   if (ultimo > f) await db.from("config_interna").update({ v: new Date(ultimo).toISOString() }).eq("k", "wa_historial_desde");
-  return res({ ok: true, historial: total, hasta: new Date(ultimo).toISOString(), al_dia: !mas });
+  return res({ ok: !falla, historial: total, hasta: new Date(ultimo).toISOString(), al_dia: ini >= ahora, ...(falla ? { error: falla } : {}) }, falla && ultimo === f ? 502 : 200);
 });
