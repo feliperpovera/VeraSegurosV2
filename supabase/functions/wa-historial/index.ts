@@ -1,0 +1,50 @@
+// Trae las conversaciones de WhatsApp de Woztell a wa_mensaje: cliente, bot y asesor (con el agente que escribió).
+// Solo la llama el cron con la cabecera x-tarea. Avanza desde config_interna.wa_historial_desde; si se atrasa, se pone al día sola en las siguientes corridas.
+// Secreto: WOZTELL_LECTURA (permisos conversation:read, member:getConversation, member:getDetails; no puede enviar ni cambiar nada).
+import { createClient } from "jsr:@supabase/supabase-js@2";
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const PAGINAS = 30; // Woztell permite 60 consultas por minuto
+const Q = `query($c:String,$f:Long,$a:String){apiViewer{conversationHistory(first:100,channelId:$c,from:$f,after:$a){pageInfo{hasNextPage endCursor} edges{node{_id createdAt readAt failedAt from messageEvent member{externalId}}}}}}`;
+
+export function fila(n: any) {
+  const e = n.messageEvent ?? {}, esAsesor = e.type === "INBOX_AGENT_MESSAGE", m = esAsesor ? e.data ?? {} : e, d = m.data ?? {};
+  const tel = String(n.member?.externalId ?? "").match(/^57(3\d{9})$/)?.[1];
+  if (!tel || (!esAsesor && !["MEMBER", "BOT", "ADMIN"].includes(n.from)) || !m.type) return null; // otros países y movimientos de carpeta no se guardan
+  let texto = d.text ?? d.body?.text ?? d.title ?? d.fileName ?? d.filename ?? "";
+  if (m.type === "TEMPLATE") {
+    const p = (d.components ?? []).find((c: any) => c.type === "body")?.parameters ?? [];
+    texto = String((d.content ?? []).find((c: any) => c.type === "BODY")?.text ?? d.elementName ?? "").replace(/\{\{\s*(\d+)\s*\}\}/g, (_: string, i: string) => p[+i - 1]?.text ?? "");
+    if (/codigo|otp|verif/i.test(d.elementName ?? "")) texto = "(código de verificación)"; // los códigos no se guardan
+  }
+  return { id: String(m.messageId ?? n._id), tel, de: esAsesor || n.from === "ADMIN" ? "asesor" : n.from === "BOT" ? "bot" : "cliente", agente: esAsesor ? e.metadata?.agent?.user ?? null : null,
+    tipo: m.type, plantilla: d.elementName ?? null, idioma: d.languageCode ?? null, texto: String(texto).slice(0, 1500) || null, creado: new Date(Number(n.createdAt)).toISOString(),
+    leido: n.readAt ? new Date(Number(n.readAt)).toISOString() : null, fallo: !!n.failedAt };
+}
+
+if (import.meta.main) Deno.serve(async (req) => {
+  const res = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
+  const cfg = Object.fromEntries(((await db.from("config_interna").select("k,v").in("k", ["tareas_token", "wa_historial_desde"])).data ?? []).map((x) => [x.k, x.v]));
+  if (!cfg.tareas_token || req.headers.get("x-tarea") !== cfg.tareas_token) return res({ error: "no" }, 403);
+  const token = (Deno.env.get("WOZTELL_LECTURA") ?? "").trim();
+  if (!token) return res({ error: "Falta WOZTELL_LECTURA" }, 500);
+  const c = Deno.env.get("WOZTELL_CANAL") ?? "68fa428f24db78a9c72f8dcc", f = Date.parse(cfg.wa_historial_desde) - 5 * 6e4;
+  let a: string | null = null, total = 0, ultimo = f, mas = true;
+  for (let i = 0; i < PAGINAS && mas; i++) {
+    const r = await fetch("https://open.api.woztell.com/v3", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ query: Q, variables: { c, f, a } }) });
+    const j = await r.json().catch(() => ({})), h = j.data?.apiViewer?.conversationHistory;
+    if (!h) { if (i) break; return res({ error: `Woztell ${r.status}: ${String(j.errors?.[0]?.message ?? "sin respuesta").slice(0, 200)}` }, 502); }
+    const nodos = h.edges.map((e: any) => e.node), filas = nodos.map(fila).filter(Boolean) as NonNullable<ReturnType<typeof fila>>[];
+    // Lo que escribe un asesor llega dos veces (como agente y como bot) con el mismo id: gana el agente.
+    const deAsesor = new Map(filas.filter((x) => x.de === "asesor").map((x) => [x.id, x]));
+    const otros = new Map(filas.filter((x) => x.de !== "asesor" && !deAsesor.has(x.id)).map((x) => [x.id, x]));
+    for (const [lote, op] of [[[...otros.values()], { ignoreDuplicates: true }], [[...deAsesor.values()], {}]] as const) {
+      if (!lote.length) continue;
+      const { error } = await db.from("wa_mensaje").upsert(lote, { onConflict: "id", ...op });
+      if (error) return res({ error: error.message }, 500);
+    }
+    total += filas.length; if (nodos.length) ultimo = Math.max(ultimo, ...nodos.map((n: any) => Number(n.createdAt)));
+    mas = !!h.pageInfo?.hasNextPage; a = h.pageInfo?.endCursor ?? null;
+  }
+  if (ultimo > f) await db.from("config_interna").update({ v: new Date(ultimo).toISOString() }).eq("k", "wa_historial_desde");
+  return res({ ok: true, historial: total, hasta: new Date(ultimo).toISOString(), al_dia: !mas });
+});
