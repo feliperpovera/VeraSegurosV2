@@ -2,7 +2,7 @@
 // si agente_tareas = 1, crea tareas y siniestros; {accion:"dia"} arma y (si agente_envio = 1) manda a cada quien su día. Gerencia (sesión): POST {accion:"vista"} muestra lo que saldría.
 // Secretos: GRAPH_URL (buzón de Felipe e info@), RESEND_API_KEY (entrada a la función correo). config_interna.correo_leer: flujo verabot-leer (buzones del equipo).
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { base, clasificar, correoDia, habil, type Item, limpio, numeros, propio } from "../_shared/agente.ts";
+import { base, clasificar, correoDia, habil, corte, paraCuando, type Item, limpio, numeros, propio } from "../_shared/agente.ts";
 import { leerConIA } from "./ia.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
@@ -69,26 +69,25 @@ async function dias() {
   if (error) throw error;
   const pers = [...new Set((plan ?? []).map((p: any) => p.persona_id).filter(Boolean))], mids = (plan ?? []).map((p: any) => p.correo).filter(Boolean);
   const lote = async (t: string, c: string, col: string, xs: string[]) => (await Promise.all(Array.from({ length: Math.ceil(xs.length / 50) }, (_, i) => db.from(t).select(c).in(col, xs.slice(i * 50, i * 50 + 50))))).flatMap((r) => r.data ?? []) as any[];
-  const [gente, correos] = await Promise.all([lote("persona", "id,nombre", "id", pers), lote("agente_correo", "mid,ids,ia", "mid", mids)]);
+  const [gente, correos] = await Promise.all([lote("persona", "id,nombre", "id", pers), lote("agente_correo", "mid,ids,ia,recibido", "mid", mids)]);
   const nombre = Object.fromEntries(gente.map((g) => [g.id, g.nombre])), ids = Object.fromEntries(correos.map((c) => [c.mid, c.ids])), resumen = Object.fromEntries(correos.map((c) => [c.mid, c.ia?.resumen]));
-  // "Desde el último día hábil": el lunes cuenta también el fin de semana.
-  let d = new Date(fecha + "T12:00:00Z"); do d = new Date(d.getTime() - 864e5); while (!habil(d.toISOString().slice(0, 10)));
-  const { data: inf } = await db.from("agente_correo").select("responsable_id").eq("tipo", "informativo").gte("recibido", d.toISOString()).limit(1000);
+  const { desde, texto } = corte(fecha), nuevos = new Set(correos.filter((c) => new Date(c.recibido) >= desde).map((c) => c.mid)); // el lunes trae todo desde el viernes a las 5 p. m.; igual con festivos
+  const { data: inf } = await db.from("agente_correo").select("responsable_id").eq("tipo", "informativo").gte("recibido", desde.toISOString()).limit(1000);
   const area = (a: string) => repa?.find((r) => r.area === a)?.empleado_id, fallas = Object.values(JSON.parse(lect?.v ?? "{}")).filter((b: any) => !b.ok) as any[];
   return (emps ?? []).map((e) => {
     const items: Item[] = (plan ?? []).filter((p: any) => p.asignada_a === e.id).map((p: any) => { const id = p.correo && ids[p.correo]?.[e.email.toLowerCase()];
-      return { titulo: p.titulo, motivo: p.motivo, resumen: resumen[p.correo] ?? null, puntos: p.puntos, vence: p.vence, tipo: p.tipo, persona_id: p.persona_id, cliente: nombre[p.persona_id] ?? null, enlace: id ? `https://outlook.office.com/mail/deeplink/read/${encodeURIComponent(id)}` : null, nueva: !p.tarea_id }; });
+      return { titulo: p.titulo, motivo: p.motivo, resumen: resumen[p.correo] ?? null, puntos: p.puntos, vence: p.vence, tipo: p.tipo, persona_id: p.persona_id, cliente: nombre[p.persona_id] ?? null, enlace: id ? `https://outlook.office.com/mail/deeplink/read/${encodeURIComponent(id)}` : null, nueva: nuevos.has(p.correo) }; });
     const notas: string[] = [];
     if (e.id === area("siniestros") && sin?.length) notas.push(`${sin.length} ${sin.length === 1 ? "siniestro del correo no está" : "siniestros del correo no están"} en el CRM: ${sin.slice(0, 6).map((s: any) => s.numero).join(", ")}${sin.length > 6 ? "…" : ""}`);
     if (e.email.toLowerCase() === FELIPE) {
       for (const x of emps!.filter((x) => x.id !== e.id)) { const suyas = (plan ?? []).filter((p: any) => p.asignada_a === x.id); if (suyas.length) notas.push(`${x.nombre}: ${suyas.length} pendientes, ${suyas.filter((p: any) => p.puntos >= 65).length} prioritarios.`); }
       for (const b of fallas) notas.push(`No pude leer ${b.buzon}: ${b.error}.`);
     }
-    return { empleado: e, items, notas, larga, informativos: (inf ?? []).filter((i) => i.responsable_id === e.id).length };
+    return { empleado: e, items, notas, larga, desde: texto, informativos: (inf ?? []).filter((i) => i.responsable_id === e.id).length };
   }).filter((x) => x.items.length || x.notas.length);
 }
 type Dia = Awaited<ReturnType<typeof dias>>[number];
-const armar = (x: Dia, prueba: boolean) => correoDia({ nombre: x.empleado.nombre, fecha: x.larga, items: x.items, notas: x.notas, informativos: x.informativos, prueba });
+const armar = (x: Dia, prueba: boolean) => correoDia({ nombre: x.empleado.nombre, fecha: x.larga, items: x.items, notas: x.notas, informativos: x.informativos, desde: x.desde, prueba });
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "", cors = { "Access-Control-Allow-Origin": ORIGENES.includes(origin) ? origin : ORIGENES[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info", "Content-Type": "application/json" };
@@ -112,7 +111,7 @@ Deno.serve(async (req) => {
       await db.from("config_interna").upsert({ k: "agente_lectura", v: JSON.stringify(previa) });
       const ia = await conIA().catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) }));
       const { error: e3 } = await db.rpc("agente_vincular"); if (e3) throw e3;
-      const { data: aplicado, error: e2 } = await db.rpc("agente_aplicar"); if (e2) throw e2;
+      const { data: aplicado, error: e2 } = await db.rpc("agente_aplicar", { para: paraCuando(new Date()) }); if (e2) throw e2;
       return res({ buzones: r, vinculados, ia, aplicado });
     }
     if (b.accion === "dia") {

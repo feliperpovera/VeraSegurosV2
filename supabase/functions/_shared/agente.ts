@@ -52,23 +52,38 @@ export const repartir = (xs: Item[]) => {
   const o = [...xs].sort((a, b) => b.puntos - a.puntos), primero = o.filter((x) => x.puntos >= 65).slice(0, 5), resto = o.filter((x) => !primero.includes(x));
   return { primero, hoy: resto.filter((x) => x.puntos >= 50), despues: resto.filter((x) => x.puntos < 50) };
 };
-export function correoDia(d: { nombre: string; fecha: string; items: Item[]; notas: string[]; informativos: number; prueba?: boolean }) {
-  const { primero, hoy, despues } = repartir(d.items), CRM = "https://veraseguros.com/crm/";
+export function correoDia(d: { nombre: string; fecha: string; items: Item[]; notas: string[]; informativos: number; desde?: string; prueba?: boolean }) {
+  const { primero, hoy: h, despues: q } = repartir(d.items), desde = d.desde ?? "ayer", resto = [...h, ...q], nuevos = resto.filter((x) => x.nueva), hoy = h.filter((x) => !x.nueva), despues = q.filter((x) => !x.nueva), van = d.items.filter((x) => x.nueva).length, CRM = "https://veraseguros.com/crm/";
   const fila = (x: Item, n?: number) => `<tr>${n ? `<td style="vertical-align:top;width:34px;padding:12px 0"><span style="display:inline-block;width:24px;height:24px;line-height:24px;border-radius:12px;background:#1d2433;color:#fff;text-align:center;font-weight:600;font-size:13px">${n}</span></td>` : ""}
-    <td style="padding:${n ? 12 : 8}px 0;border-bottom:1px solid #eceef2"><b style="font-size:${n ? 15 : 14}px;font-weight:${n ? 600 : 500}">${esc(x.titulo)}</b><br>${x.resumen ? `<span style="font-size:14px;color:#3a4050">${esc(x.resumen)}</span><br>` : ""}<span style="color:#5b6170;font-size:13px">${esc([x.cliente, x.motivo].filter(Boolean).join(" · "))}</span>${x.enlace ? ` <a href="${esc(x.enlace)}" style="font-size:13px;color:#0b57d0;white-space:nowrap">Ver correo</a>` : ""}</td></tr>`;
+    <td style="padding:${n ? 12 : 8}px 0;border-bottom:1px solid #eceef2"><b style="font-size:${n ? 15 : 14}px;font-weight:${n ? 600 : 500}">${esc(x.titulo)}</b><br>${x.resumen ? `<span style="font-size:14px;color:#3a4050">${esc(x.resumen)}</span><br>` : ""}<span style="color:#5b6170;font-size:13px">${esc([x.nueva && n ? "Nuevo" : null, x.cliente, x.motivo].filter(Boolean).join(" · "))}</span>${x.enlace ? ` <a href="${esc(x.enlace)}" style="font-size:13px;color:#0b57d0;white-space:nowrap">Ver correo</a>` : ""}</td></tr>`;
   const bloque = (t: string, xs: Item[], num = false, tope = 12) => xs.length ? `<h2 style="font-size:16px;margin:26px 0 4px">${t}${num ? "" : ` (${xs.length})`}</h2><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse">${xs.slice(0, tope).map((x, i) => fila(x, num ? i + 1 : undefined)).join("")}</table>${xs.length > tope ? `<p style="color:#5b6170;font-size:13px;margin:8px 0 0">Y ${xs.length - tope} más en el CRM.</p>` : ""}` : "";
   const asunto = `Tu día en Vera · ${d.fecha}: ${primero.length ? `${primero.length} ${primero.length === 1 ? "prioridad" : "prioridades"}` : "sin urgencias"}`;
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f5f5f7;padding:24px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;margin:0 auto;background:#fff;border:1px solid #e2e3e8;border-radius:22px;padding:28px;color:#1d2433;font-size:15px;line-height:1.45">
   <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="110" style="display:block;margin:0 0 18px">
   ${d.prueba ? '<p style="background:#fff4d6;border-radius:10px;padding:8px 12px;font-size:13px;margin:0 0 16px">Vista de prueba: este correo no se ha enviado a nadie.</p>' : ""}
-  <h1 style="font-size:22px;margin:0 0 4px">Buenos días, ${esc(d.nombre)}</h1><p style="margin:0;color:#5b6170">${esc(d.fecha)}. ${d.items.length ? `Tienes ${d.items.length} ${d.items.length === 1 ? "pendiente" : "pendientes"}, ya en orden de importancia.` : "No tienes pendientes."}</p>
-  ${bloque("Primero esto", primero, true)}${bloque("También para hoy", hoy)}${bloque("Puede esperar", despues, false, 5)}
+  <h1 style="font-size:22px;margin:0 0 4px">Buenos días, ${esc(d.nombre)}</h1><p style="margin:0;color:#5b6170">${esc(d.fecha)}. ${d.items.length ? `Tienes ${d.items.length} ${d.items.length === 1 ? "pendiente" : "pendientes"}, ya en orden de importancia.${van ? ` ${van} ${van === 1 ? "llegó" : "llegaron"} desde ${desde} a las 5:00 p. m.` : ""}` : "No tienes pendientes."}</p>
+  ${bloque("Primero esto", primero, true)}${bloque(`Llegó desde ${desde} a las 5:00 p. m.`, nuevos, false, 20)}${bloque("También para hoy", hoy)}${bloque("Puede esperar", despues, false, 5)}
   ${d.notas.length ? `<h2 style="font-size:16px;margin:26px 0 4px">Para que lo sepas</h2><ul style="margin:6px 0;padding-left:18px;color:#3a4050;font-size:14px">${d.notas.map((n) => `<li style="margin:4px 0">${esc(n)}</li>`).join("")}</ul>` : ""}
-  ${d.informativos ? `<p style="color:#5b6170;font-size:13px;margin:18px 0 0">${d.informativos} ${d.informativos === 1 ? "correo informativo que no pide" : "correos informativos que no piden"} nada de ti desde el último día hábil.</p>` : ""}
+  ${d.informativos ? `<p style="color:#5b6170;font-size:13px;margin:18px 0 0">${d.informativos} ${d.informativos === 1 ? "correo informativo que no pide" : "correos informativos que no piden"} nada de ti desde ${esc(desde)} a las 5:00 p. m.</p>` : ""}
   <p style="margin:26px 0 0"><a href="${CRM}#agenda" style="background:#1d2433;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none;font-weight:600;display:inline-block">Abrir mis tareas en el CRM</a></p>
   <p style="font-size:12px;color:#646a78;margin:22px 0 0;border-top:1px solid #e2e3e8;padding-top:12px">Lo arma el agente de Vera con el correo y el CRM. Si algo quedó mal asignado, cámbialo en Tareas.</p></div></body></html>`;
   return { asunto, html };
 }
-// ponytail: festivos hasta 2027 a mano; agregar los de 2028 al terminar el año.
-const FESTIVOS = new Set("2026-12-25 2027-01-01 2027-01-11 2027-03-22 2027-03-25 2027-03-26 2027-05-10 2027-05-31 2027-06-07 2027-07-05 2027-07-20 2027-08-16 2027-10-18 2027-11-01 2027-11-15 2027-12-08".split(" "));
-export const habil = (f: string) => { const d = new Date(f + "T12:00:00Z").getUTCDay(); return d !== 0 && d !== 6 && !FESTIVOS.has(f); };
+// Festivos de Colombia de cualquier año: fijos, los que la Ley Emiliani pasa al lunes y los que dependen de la Pascua.
+const mas = (f: string, n: number) => new Date(Date.parse(f + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10), semana = (f: string) => new Date(f + "T12:00:00Z").getUTCDay();
+export function festivos(a: number) {
+  const g = a % 19, c = Math.floor(a / 100), h = (c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30, i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - g) / 11)),
+    l = i - ((a + Math.floor(a / 4) + i + 2 - c + Math.floor(c / 4)) % 7), mes = 3 + Math.floor((l + 40) / 44), pascua = `${a}-0${mes}-${String(l + 28 - 31 * Math.floor(mes / 4)).padStart(2, "0")}`;
+  const lunes = (f: string) => mas(f, (8 - semana(f)) % 7);
+  return new Set([...["01-01", "05-01", "07-20", "08-07", "12-08", "12-25"].map((d) => `${a}-${d}`), ...["01-06", "03-19", "06-29", "08-15", "10-12", "11-01", "11-11"].map((d) => lunes(`${a}-${d}`)), ...[-3, -2, 43, 64, 71].map((n) => mas(pascua, n))]);
+}
+export const habil = (f: string) => semana(f) !== 0 && semana(f) !== 6 && !festivos(+f.slice(0, 4)).has(f);
+// El día cierra a las 5:00 p. m.: lo que llega después, el fin de semana o en festivo, es del siguiente día hábil.
+export function corte(fecha: string) {
+  let f = mas(fecha, -1); while (!habil(f)) f = mas(f, -1);
+  return { desde: new Date(f + "T17:00:00-05:00"), texto: f === mas(fecha, -1) ? "ayer" : `el ${["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][semana(f)]}` };
+}
+export function paraCuando(ahora: Date) {
+  const b = new Date(ahora.getTime() - 5 * 36e5); let f = b.toISOString().slice(0, 10); if (b.getUTCHours() >= 17) f = mas(f, 1);
+  while (!habil(f)) f = mas(f, 1); return f;
+}
