@@ -18,9 +18,11 @@ create index on public.agente_envio (empleado_id);
 alter table public.agente_envio enable row level security;
 create policy leer on public.agente_envio for select using ((select public.es_gerente()));
 
+alter table public.parametro drop constraint parametro_unidad_check;
+alter table public.parametro add constraint parametro_unidad_check check (unidad = any (array['días', '%', '$', 'horas', 'mensajes', 'puntos', 'veces', 'pólizas', 'interruptor']));
 insert into public.parametro (clave, valor, unidad, nombre, descripcion, minimo, maximo, area) values
-  ('agente_tareas', 0, '0/1', 'Agente: crear tareas y siniestros', '1 crea en el CRM las tareas y siniestros que el agente encuentra en el correo y la cartera. 0 solo los propone.', 0, 1, 'Agente diario'),
-  ('agente_envio', 0, '0/1', 'Agente: enviar el correo de las 6:30', '1 envía a cada persona su día, de lunes a viernes sin festivos. 0 no envía nada.', 0, 1, 'Agente diario'),
+  ('agente_tareas', 0, 'interruptor', 'Agente: crear tareas y siniestros', '1 crea en el CRM las tareas y siniestros que el agente encuentra en el correo y la cartera. 0 solo los propone.', 0, 1, 'Agente diario'),
+  ('agente_envio', 0, 'interruptor', 'Agente: enviar el correo de las 6:30', '1 envía a cada persona su día, de lunes a viernes sin festivos. 0 no envía nada.', 0, 1, 'Agente diario'),
   ('agente_dias', 10, 'días', 'Agente: días de correo pendientes', 'Un correo sin respuesta deja de aparecer después de estos días.', 2, 60, 'Agente diario');
 
 -- Cliente, póliza y responsable de cada correo nuevo.
@@ -139,12 +141,17 @@ begin
 end $$;
 revoke execute on function public.agente_guardar(jsonb), public.agente_vincular(), public.agente_plan(), public.agente_siniestros(), public.agente_aplicar() from public, anon, authenticated;
 
+insert into public.automatizacion (jobname, nombre, descripcion, area) values
+  ('agente-leer', 'Agente: leer el correo', 'Lee los buzones de Vera sin marcarlos como leídos, clasifica cada correo y le pone responsable.', 'Agente diario'),
+  ('agente-dia', 'Agente: correo de las 6:30', 'Manda a cada persona sus prioridades del día. No sale fines de semana ni festivos, ni mientras esté apagado en Agente diario.', 'Agente diario');
+
 -- Dirección del flujo de Azure (verabot-leer): se guarda una sola vez desde la terminal y esta puerta se borra enseguida (drop al final).
 create function public.agente_guardar_url(u text) returns boolean language plpgsql security definer set search_path to '' as $$
 begin
   if u !~ '^https://prod-[0-9]+\.[a-z]+\.logic\.azure\.com(:443)?/workflows/[0-9a-f]{32}/triggers/Pedido/paths/invoke\?' or exists (select 1 from public.config_interna where k = 'correo_leer') then return false; end if;
   insert into public.config_interna (k, v) values ('correo_leer', u); return true;
 end $$;
+-- >>> después de guardar la dirección
 drop function public.agente_guardar_url(text);
 
 -- Cada 15 min lee el correo; a las 6:30 de Colombia sale el correo del día (la función salta fines de semana y festivos).
