@@ -1,3 +1,4 @@
+// {accion:"aprender", buzon, dias, hasta} (tarea) guarda en correo_ejemplo lo que ese buzón envió hacia afuera, para aprender las respuestas frecuentes.
 // Agente diario de Vera. El equipo (sesión): {accion:"responder"|"descartar", clave} aprueba o descarta la respuesta escrita de su tarea.
 // Tareas (cabecera x-tarea, JSON): {accion:"leer"} trae el correo nuevo de cada buzón (solo lectura, nada queda como leído), lo clasifica y,
 // si agente_tareas = 1, crea tareas y siniestros; {accion:"dia"} arma y (si agente_envio = 1) manda a cada quien su día. Gerencia (sesión): POST {accion:"vista"} muestra lo que saldría.
@@ -21,9 +22,9 @@ const pedir = async (url: string, cuerpo: unknown) => {
 type Crudo = { id: string; mid: string; de: string; de_nombre?: string; para: string[]; asunto: string; recibido: string; vista: string; cuerpo: string };
 const dirs = (v: unknown) => String(v ?? "").toLowerCase().split(/[;,]/).map((s) => s.trim()).filter((s) => s.includes("@"));
 
-async function traer(buzon: string, carpeta: "Inbox" | "SentItems", desde: Date, url: string): Promise<Crudo[]> {
+async function traer(buzon: string, carpeta: "Inbox" | "SentItems", desde: Date, url: string, hasta?: Date): Promise<Crudo[]> {
   if (buzon === FELIPE) {
-    const q = `$top=100&$orderby=receivedDateTime desc&$select=id,internetMessageId,subject,from,toRecipients,receivedDateTime,bodyPreview,body&$filter=receivedDateTime ge ${desde.toISOString()}`, xs = [];
+    const q = `$top=100&$orderby=receivedDateTime desc&$select=id,internetMessageId,subject,from,toRecipients,receivedDateTime,bodyPreview,body&$filter=receivedDateTime ge ${desde.toISOString()}${hasta ? ` and receivedDateTime lt ${hasta.toISOString()}` : ""}`, xs = [];
     for (let i = 0; i < 6; i++) { // máximo 600 por pasada
       const r = await pedir(Deno.env.get("GRAPH_URL")!, { metodo: "GET", url: encodeURI(`https://graph.microsoft.com/v1.0/me/mailFolders/${carpeta}/messages?${q}&$skip=${i * 100}`), cuerpo: "" });
       xs.push(...r.value); if (r.value.length < 100) break;
@@ -31,8 +32,8 @@ async function traer(buzon: string, carpeta: "Inbox" | "SentItems", desde: Date,
     return xs.map((m: any) => ({ id: m.id, mid: m.internetMessageId, de: (m.from?.emailAddress?.address ?? "").toLowerCase(), de_nombre: m.from?.emailAddress?.name, para: (m.toRecipients ?? []).map((t: any) => t.emailAddress.address.toLowerCase()), asunto: m.subject ?? "", recibido: m.receivedDateTime, vista: m.bodyPreview, cuerpo: m.body?.content ?? "" }));
   }
   // La búsqueda de Outlook es por día completo; el corte exacto se hace aquí.
-  const r = await pedir(url, { buzon, carpeta, busqueda: `received>=${bogota(desde)}`, top: 250 });
-  return r.filter((m: any) => new Date(m.recibido) >= desde).map((m: any) => ({ ...m, de: (m.de ?? "").toLowerCase(), para: dirs(m.para), asunto: m.asunto ?? "", cuerpo: m.cuerpo ?? "" }));
+  const r = await pedir(url, { buzon, carpeta, busqueda: `received>=${bogota(desde)}${hasta ? ` AND received<=${bogota(hasta)}` : ""}`, top: 250 });
+  return r.filter((m: any) => new Date(m.recibido) >= desde && (!hasta || new Date(m.recibido) < hasta)).map((m: any) => ({ ...m, de: (m.de ?? "").toLowerCase(), para: dirs(m.para), asunto: m.asunto ?? "", cuerpo: m.cuerpo ?? "" }));
 }
 async function leer(buzon: string, horas: number, url: string) {
   const desde = new Date(Date.now() - horas * 36e5), res: any = { buzon };
@@ -164,6 +165,18 @@ Deno.serve(async (req) => {
       const { data: aplicado, error: e2 } = await db.rpc("agente_aplicar", { para: paraCuando(new Date()) }); if (e2) throw e2;
       const escritas = await respuestas().catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) }));
       return res({ buzones: r, vinculados, ia, aplicado, respuestas: escritas });
+    }
+    if (b.accion === "aprender") { // correos que el equipo ya envió, por semanas hacia atrás, para sacar las respuestas frecuentes. Solo lectura: nada queda como leído.
+      const url = await conf("correo_leer"), buzon = String(b.buzon ?? ""), t0 = Date.now(); if (buzon !== FELIPE && !EQUIPO.includes(buzon)) return res({ error: "Buzón desconocido" }, 400);
+      const limite = new Date(Date.now() - (Number(b.dias) || 90) * 864e5); let fin = b.hasta ? new Date(`${b.hasta}T05:00:00Z`) : new Date(), vistos = 0, guardados = 0;
+      while (fin > limite && Date.now() - t0 < 100_000) {
+        const ini = new Date(Math.max(fin.getTime() - 7 * 864e5, limite.getTime())), xs = await traer(buzon, "SentItems", ini, url, fin); vistos += xs.length;
+        // Solo lo que salió hacia afuera y tiene texto propio; el correo trae debajo el mensaje al que responde.
+        const filas = xs.filter((m) => m.mid && m.para.some((p) => !p.endsWith("@veraseguros.com"))).map((m) => ({ mid: m.mid, buzon, para: m.para.slice(0, 8), asunto: m.asunto.slice(0, 300), enviado: m.recibido, texto: limpio(m.cuerpo).slice(0, 6000) })).filter((f) => f.texto.length >= 80);
+        if (filas.length) { const { error, count } = await db.from("correo_ejemplo").upsert(filas, { onConflict: "mid", ignoreDuplicates: true, count: "exact" }); if (error) throw error; guardados += count ?? 0; }
+        fin = ini;
+      }
+      return res({ buzon, vistos, guardados, sigue: fin > limite ? fin.toISOString().slice(0, 10) : null });
     }
     if (b.accion === "dia") {
       if (!habil(bogota())) return res({ festivo: true });
