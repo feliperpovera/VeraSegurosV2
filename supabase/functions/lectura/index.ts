@@ -26,6 +26,7 @@ Deno.serve(async (req) => {
   const b = await req.json().catch(() => ({})), local = req.headers.get("x-t");
   if (local) { // el Mac sube textos
     const t = await conf("lectura_token"); if (!t || local !== t) return res({ error: "Sin acceso" }, 403);
+    if (b.dificiles) { const { data, error } = await db.rpc("lectura_dificiles"); return error ? res({ error: error.message }, 500) : res(data); } // escaneados y con clave, para el OCR local
     const { data, error } = await db.rpc("lectura_cargar", { filas: (b.textos ?? []).slice(0, 200) });
     return error ? res({ error: error.message }, 500) : res({ cargados: data });
   }
