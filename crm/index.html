@@ -929,6 +929,7 @@ const METRICAS = {
 function prefFin() {
   let p = {};
   try { p = JSON.parse(localStorage.getItem('vera-fin') || '{}'); } catch { /* sin almacenamiento */ }
+  if (!p.v2) { p = { ...p, tab: 'esencial', v2: true }; guardarFin(p); } // la primera vez Financiero abre en Lo esencial; Producción y Cancelaciones piden su pestaña aparte
   const r = { metrica: 'neto', vista: 'mes', anios: null, ...p, fuente: 'ingresos' }; // la fuente Producción se quitó: la producción está en su tablero
   if (!METRICAS[r.fuente]?.some(([k]) => k === r.metrica)) r.metrica = METRICAS[r.fuente]?.[0][0] ?? 'neto'; // guardado viejo con 'polizas'
   return r;
@@ -1287,7 +1288,6 @@ const finAbrir = (c, f, cambiar) => {
   guardarFin({ ...f, tab: c }); ir('financiero');
 };
 async function financiero(m, pref = prefFin()) {
-  if (!pref.v2) { pref = { ...pref, tab: 'esencial', v2: true }; guardarFin(pref); } // la primera vez se abre en Lo esencial
   if (!finD || Date.now() - finHora > 3e5) {
     const { data, error } = await sb.rpc('financiero_tablero');
     if ((error || !data?.cxa) && FIN_DENTRO[pref.tab]) { // sin el cálculo financiero, Producción y Cancelaciones siguen funcionando
