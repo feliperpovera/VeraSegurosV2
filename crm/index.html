@@ -3116,7 +3116,7 @@ async function automatizaciones(m) {
 // Agente diario: lo que encontró en el correo y la cartera, y el correo de las 6:30 de cada persona tal como saldría.
 async function agente(m, f = {}) {
   if (yo.rol !== 'gerente') { m.innerHTML = ''; return; }
-  const [d, { data: ps, error }] = await Promise.all([llamar('agente', { accion: 'vista' }), sb.from('parametro').select('clave,valor').in('clave', ['agente_tareas', 'agente_envio'])]);
+  const [d, { data: ps, error }] = await Promise.all([llamar('agente', { accion: 'vista' }), sb.from('parametro').select('clave,valor').in('clave', ['agente_tareas', 'agente_envio', 'agente_respuestas'])]);
   if (error || d.error) throw error ?? new Error(d.error);
   const on = Object.fromEntries((ps ?? []).map((p) => [p.clave, +p.valor === 1])), p = d.personas.find((x) => x.email === f.quien) ?? d.personas[0], lect = Object.values(d.lectura);
   const interruptor = (k, t, sub) => `<label class="fila" style="align-items:flex-start;flex-wrap:nowrap;gap:10px;margin:0 0 12px"><input type="checkbox" data-int="${k}"${on[k] ? ' checked' : ''} style="margin-top:4px"><span><b>${t}</b><br><span class="muted">${sub}</span></span></label>`;
