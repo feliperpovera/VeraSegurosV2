@@ -6,10 +6,10 @@ export const COMPANIAS: Record<string, string> = { "sura.com": "SURA", "surameri
   "sbseguros": "SBS", "bolivar": "Bolívar", "zurich": "Zurich", "qualitas": "Qualitas", "solidaria": "Solidaria", "previsora": "Previsora", "colmena": "Colmena", "chubb": "Chubb", "equidad": "Equidad", "fideseguros": "Fideseguros" };
 export const compania = (de: string) => { const d = de.toLowerCase().split("@")[1] ?? ""; return Object.entries(COMPANIAS).find(([k]) => d.includes(k))?.[1] ?? null; };
 const RUIDO_DE = /planner\.office365|teams\.mail|sharepointonline|microsoft|woztell|notificacionesbancolombia|correobancolombia|interactivebrokers|cloudbeds|mallplaza|clara\.com|skandia|agentemotor|comunicaciones\.sura|experiencia|mailchimp|newsletter|postmaster|mailer-daemon|corp\./i;
-const RUIDO_ASUNTO = /^(no se puede entregar|undeliverable|respuesta autom|automatic reply|recuperar:|alerta crm vera|alertas y notificaciones)|se le ha asignado una tarea|se te ha mencionado|tareas (retrasadas|que vencen)|feliz navidad|deseo para ti|horario especial|calificaci[oó]n del servicio|es tu c[oó]digo|grabaci[oó]n de reuniones|marat[oó]n|login notice|tu d[ií]a en vera/i;
+const RUIDO_ASUNTO = /^(no se puede entregar|cancelado:|canceled:|aceptado:|accepted:|recall:|undeliverable|respuesta autom|automatic reply|recuperar:|alerta crm vera|alertas y notificaciones)|se le ha asignado una tarea|se te ha mencionado|tareas (retrasadas|que vencen)|feliz navidad|deseo para ti|horario especial|calificaci[oó]n del servicio|es tu c[oó]digo|verification code|sign-on|grabaci[oó]n de reuniones|marat[oó]n|login notice|tu d[ií]a en vera/i;
 const INFORMA = /notificaci[oó]n emisi[oó]n|estado expedido|te damos la bienvenida|ya est[aá] renovad|car[aá]tula|recibo de cobro|ya puedes realizar el pago|plan de incentivos|cronograma|cotizador actualizado|actualizaci[oó]n tarifas|consolidado extracto|link de pago|solicitud quedo registrada|^(rv: ?)?\d{9};/i;
 
-export const base = (a: string) => (a ?? "").replace(/^\s*((re|rv|fw|fwd|r|enc)\s*:\s*|\[[^\]]{1,20}\]\s*)+/i, "").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 160);
+export const base = (a: string) => /ELIGI[ÓO] OFERTA/.test(a ?? "") && /placa ([A-Z0-9]{5,6})/i.test(a) ? `oferta ${a.match(/placa ([A-Z0-9]{5,6})/i)![1].toLowerCase()}` : (a ?? "").replace(/^\s*((re|rv|fw|fwd|r|enc)\s*:\s*|\[[^\]]{1,20}\]\s*)+/i, "").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 160);
 export const limpio = (h: string) => (h ?? "").replace(/<(style|head|script)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/[ \t\r]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 // Solo lo que escribió la persona: sin firma de Vera ni el hilo citado (en un reenvío el hilo sí se conserva: es el contenido).
 export const propio = (t: string) => t.split(/\n\s*(?:De|From):\s.+|\n\s*El .{6,60} escribi[oó]:|\nNota de confidencialidad|\nC\. ?\+57/i)[0].trim();
@@ -18,27 +18,30 @@ export const propio = (t: string) => t.split(/\n\s*(?:De|From):\s.+|\n\s*El .{6,
 const FUERA = new Set(["901039892", "9010398920", "890903407", "890903790", "891700037", "3156705627"]);
 export const numeros = (t: string) => [...new Set([...(t ?? "").replace(/(\d)\.(?=\d{3}\b)/g, "$1").matchAll(/(?<![\d$])\d{6,13}(?!\d)/g)].map((m) => m[0].replace(/^0+/, "")).filter((n) => n.length >= 6 && !FUERA.has(n) && !/^3\d{9}$/.test(n)))].slice(0, 25);
 
+// Solo si el texto habla de un único siniestro: con varios no se sabe cuál es.
 export function numeroSiniestro(t: string) {
-  const m = t.match(/(?:siniestro|reclamaci[oó]n|expediente|caso de siniestro)\W{0,4}(?:n[uú]mero|nro|no|n)?\W{0,5}([A-Z]{0,3}\d{7,15})\b/i) ?? t.match(/\b(9260\d{9})\b/);
-  return m ? m[1].toUpperCase() : null;
+  const xs = new Set([...t.matchAll(/(?:siniestros?|stros?|reclamaci[oó]n|expediente|cifras)\W{0,4}(?:n[uú]mero|nro|no|n)?\W{0,5}([A-Z]{0,3}\d{7,15})\b/gi), ...t.matchAll(/\b(9260\d{9})\b/g)].map((m) => m[1].toUpperCase()));
+  return xs.size === 1 ? [...xs][0] : null;
 }
 export function clasificar(c: Correo): Clase {
-  const a = c.asunto ?? "", de = (c.de ?? "").toLowerCase(), interno = /@veraseguros\.com$/.test(de), nada = { urgente: false, siniestro: null, siniestro_estado: null };
+  const a = c.asunto ?? "", de = (c.de ?? "").toLowerCase(), interno = /@veraseguros\.com$/.test(de), reenvio = /^\s*(urgente )?(rv|fw|fwd)\s*:/i.test(a), nada = { urgente: false, siniestro: null, siniestro_estado: null };
   if (c.enviado) return { tipo: "enviado", ...nada };
   const urgente = /urgente|prioridad|hoy mismo|a la mayor brevedad|cx \d{1,2}\/\d{1,2}/i.test(a);
   if (/^(felipec|cotizaciones)@/.test(de)) return { tipo: /ELIGI[ÓO] OFERTA/.test(a) ? "oferta" : "ruido", ...nada };
   if (RUIDO_ASUNTO.test(a) || RUIDO_DE.test(de)) return { tipo: "ruido", ...nada };
   const num = numeroSiniestro(a) ?? (/siniestro|reclamaci|indemniza/i.test(a) ? numeroSiniestro(c.texto ?? "") : null);
   if (num || /\bsiniestro|reclamaci[oó]n\b|indemnizaci|reembolso|objeci[oó]n/i.test(a) && !/no siniestr|siniestralidad/i.test(a)) {
+    const propia = interno && !reenvio; // lo escribió el equipo: prueba de gestión, no un pendiente
     const e = /autorizad[oa] el pago|pago autorizado|aprobad/i.test(a) ? "aprobado" : /objeci|objetad|negad/i.test(a) ? "objetado" : /ajustador|cifras/i.test(a) ? "ajuste" : "compania";
-    return { tipo: "siniestro", urgente, siniestro: num, siniestro_estado: num ? e : null };
+    return { tipo: propia || /reembolso.*aprobado/i.test(a) ? "informativo" : "siniestro", urgente, siniestro: num, siniestro_estado: num ? e : null };
   }
   // Entre compañeros solo es tarea lo que se reenvía o se pide en el asunto; lo demás es copia de algo que ya se está gestionando.
-  if (interno) return { tipo: /^\s*(urgente )?(rv|fw|fwd)\s*:/i.test(a) && !INFORMA.test(a) || /^\s*(gestionar|apoyo|urgente)/i.test(a) ? "interno" : "informativo", ...nada, urgente };
+  if (interno && !reenvio) return { tipo: /^\s*(gestionar|apoyo|urgente)/i.test(a) ? "interno" : "informativo", ...nada, urgente };
   if (INFORMA.test(a) || /notificaci[oó]n proceso/i.test(a)) return { tipo: "informativo", ...nada };
   if (/\bretiro\b|cancelaci[oó]n|cancelar|revocaci[oó]n|no (voy|vamos) a renovar/i.test(a)) return { tipo: "retiro", ...nada, urgente: true };
   if (/pago pendiente|en mora|relaci[oó]n (de )?cobro|financiaci|refinanciaci|cartera/i.test(a)) return { tipo: "cobro", ...nada, urgente };
   if (/renovaci[oó]n|condiciones|t[eé]rminos/i.test(a)) return { tipo: "renovacion", ...nada, urgente };
+  if (interno) return { tipo: "interno", ...nada, urgente };
   return { tipo: compania(de) ? "compania" : "cliente", ...nada, urgente };
 }
 
