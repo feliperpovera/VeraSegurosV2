@@ -57,6 +57,10 @@ Deno.serve(async (req) => {
         throw e;
       }
     }
+    if (b.accion === "cancelar") { // lo que el lote aún no procesó no se cobra
+      const r: any = await new Anthropic({ timeout: 60_000, maxRetries: 1 }).messages.batches.cancel(String(b.lote));
+      return res({ id: r.id, estado: r.processing_status, cuenta: r.request_counts });
+    }
     if (b.accion === "recoger") {
       const { data: ls } = await db.from("lectura_lote").select("id,modelo").eq("estado", "en_proceso").order("creado"), claude = new Anthropic({ timeout: 120_000, maxRetries: 1 }), sal: unknown[] = [];
       for (const l of ls ?? []) {
