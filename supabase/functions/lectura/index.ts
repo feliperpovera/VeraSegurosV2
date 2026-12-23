@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
         const lote: any = await claude.messages.batches.retrieve(l.id);
         if (lote.processing_status !== "ended") { sal.push({ id: l.id, estado: lote.processing_status, cuenta: lote.request_counts }); continue; }
         let filas: unknown[] = [], entra = 0, sale = 0, n = 0;
-        const guardar = async () => { if (!filas.length) return; const { error } = await db.rpc("lectura_guardar", { filas }); if (error) throw error; filas = []; };
+        const guardar = async () => { if (!filas.length) return; const { error } = await db.rpc("lectura_guardar", { p_lote: l.id, filas }); if (error) throw error; filas = []; };
         for await (const r of await claude.messages.batches.results(l.id) as any) {
           const m = r.result?.message; let datos = null, error: string | null = null;
           if (r.result?.type === "succeeded") {
