@@ -71,7 +71,7 @@ async function dias() {
   const lote = async (t: string, c: string, col: string, xs: string[]) => (await Promise.all(Array.from({ length: Math.ceil(xs.length / 50) }, (_, i) => db.from(t).select(c).in(col, xs.slice(i * 50, i * 50 + 50))))).flatMap((r) => r.data ?? []) as any[];
   const [gente, correos] = await Promise.all([lote("persona", "id,nombre", "id", pers), lote("agente_correo", "mid,ids,ia,recibido", "mid", mids)]);
   const nombre = Object.fromEntries(gente.map((g) => [g.id, g.nombre])), ids = Object.fromEntries(correos.map((c) => [c.mid, c.ids])), resumen = Object.fromEntries(correos.map((c) => [c.mid, c.ia?.resumen]));
-  const { desde, texto } = corte(fecha), nuevos = new Set(correos.filter((c) => new Date(c.recibido) >= desde).map((c) => c.mid)); // el lunes trae todo desde el viernes a las 5 p. m.; igual con festivos
+  const { desde, texto } = corte(fecha), nuevos = new Set(correos.filter((c) => new Date(c.recibido) >= desde).map((c) => c.mid)); // el lunes trae todo desde el viernes a las 4:30 p. m.; igual con festivos
   const { data: inf } = await db.from("agente_correo").select("responsable_id").eq("tipo", "informativo").gte("recibido", desde.toISOString()).limit(1000);
   const area = (a: string) => repa?.find((r) => r.area === a)?.empleado_id, fallas = Object.values(JSON.parse(lect?.v ?? "{}")).filter((b: any) => !b.ok) as any[];
   return (emps ?? []).map((e) => {

@@ -24,8 +24,8 @@ assert.equal(numeroSiniestro("siniestro 9260000000001 y siniestro 9260000000002"
 assert.deepEqual([...festivos(2027)].sort(), "2027-01-01 2027-01-11 2027-03-22 2027-03-25 2027-03-26 2027-05-01 2027-05-10 2027-05-31 2027-06-07 2027-07-05 2027-07-20 2027-08-07 2027-08-16 2027-10-18 2027-11-01 2027-11-15 2027-12-08 2027-12-25".split(" "));
 assert(!habil("2026-04-02") && !habil("2026-04-03") && !habil("2025-04-18") && !habil("2028-04-14")); // Semana Santa de otros años
 const co = (f) => { const c = corte(f); return [c.desde.toISOString(), c.texto]; };
-assert.deepEqual([co("2027-01-18"), co("2027-01-12"), co("2026-12-28"), co("2026-12-24")], [["2027-01-15T22:00:00.000Z", "el viernes"], ["2027-01-08T22:00:00.000Z", "el viernes"], ["2026-12-24T22:00:00.000Z", "el jueves"], ["2026-12-23T22:00:00.000Z", "ayer"]]);
-assert.deepEqual(["2027-01-15T21:59:00Z", "2027-01-15T22:00:00Z", "2027-01-17T15:00:00Z", "2027-01-08T23:00:00Z", "2026-12-25T15:00:00Z"].map((x) => paraCuando(new Date(x))), ["2027-01-15", "2027-01-18", "2027-01-18", "2027-01-12", "2026-12-28"]);
+assert.deepEqual([co("2027-01-18"), co("2027-01-12"), co("2026-12-28"), co("2026-12-24")], [["2027-01-15T21:30:00.000Z", "el viernes"], ["2027-01-08T21:30:00.000Z", "el viernes"], ["2026-12-24T21:30:00.000Z", "el jueves"], ["2026-12-23T21:30:00.000Z", "ayer"]]);
+assert.deepEqual(["2027-01-15T21:29:00Z", "2027-01-15T21:30:00Z", "2027-01-17T15:00:00Z", "2027-01-08T23:00:00Z", "2026-12-25T15:00:00Z"].map((x) => paraCuando(new Date(x))), ["2027-01-15", "2027-01-18", "2027-01-18", "2027-01-12", "2026-12-28"]);
 const lun = correoDia({ nombre: "Ana", fecha: "lunes", desde: "el viernes", informativos: 0, notas: [], items: [{ ...it(60, 1), nueva: true }, { ...it(40, 2), nueva: true }, it(55, 3)] }).html;
-assert(lun.includes("Llegó desde el viernes a las 5:00 p. m. (2)") && lun.includes("También para hoy (1)") && !lun.includes("Puede esperar"));
+assert(lun.includes("Llegó desde el viernes a las 4:30 p. m. (2)") && lun.includes("También para hoy (1)") && !lun.includes("Puede esperar"));
 console.log("AGENTE_OK", casos.length);

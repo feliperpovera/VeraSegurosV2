@@ -61,10 +61,10 @@ export function correoDia(d: { nombre: string; fecha: string; items: Item[]; not
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f5f5f7;padding:24px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;margin:0 auto;background:#fff;border:1px solid #e2e3e8;border-radius:22px;padding:28px;color:#1d2433;font-size:15px;line-height:1.45">
   <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="110" style="display:block;margin:0 0 18px">
   ${d.prueba ? '<p style="background:#fff4d6;border-radius:10px;padding:8px 12px;font-size:13px;margin:0 0 16px">Vista de prueba: este correo no se ha enviado a nadie.</p>' : ""}
-  <h1 style="font-size:22px;margin:0 0 4px">Buenos días, ${esc(d.nombre)}</h1><p style="margin:0;color:#5b6170">${esc(d.fecha)}. ${d.items.length ? `Tienes ${d.items.length} ${d.items.length === 1 ? "pendiente" : "pendientes"}, ya en orden de importancia.${van ? ` ${van} ${van === 1 ? "llegó" : "llegaron"} desde ${desde} a las 5:00 p. m.` : ""}` : "No tienes pendientes."}</p>
-  ${bloque("Primero esto", primero, true)}${bloque(`Llegó desde ${desde} a las 5:00 p. m.`, nuevos, false, 20)}${bloque("También para hoy", hoy)}${bloque("Puede esperar", despues, false, 5)}
+  <h1 style="font-size:22px;margin:0 0 4px">Buenos días, ${esc(d.nombre)}</h1><p style="margin:0;color:#5b6170">${esc(d.fecha)}. ${d.items.length ? `Tienes ${d.items.length} ${d.items.length === 1 ? "pendiente" : "pendientes"}, ya en orden de importancia.${van ? ` ${van} ${van === 1 ? "llegó" : "llegaron"} desde ${desde} a las 4:30 p. m.` : ""}` : "No tienes pendientes."}</p>
+  ${bloque("Primero esto", primero, true)}${bloque(`Llegó desde ${desde} a las 4:30 p. m.`, nuevos, false, 20)}${bloque("También para hoy", hoy)}${bloque("Puede esperar", despues, false, 5)}
   ${d.notas.length ? `<h2 style="font-size:16px;margin:26px 0 4px">Para que lo sepas</h2><ul style="margin:6px 0;padding-left:18px;color:#3a4050;font-size:14px">${d.notas.map((n) => `<li style="margin:4px 0">${esc(n)}</li>`).join("")}</ul>` : ""}
-  ${d.informativos ? `<p style="color:#5b6170;font-size:13px;margin:18px 0 0">${d.informativos} ${d.informativos === 1 ? "correo informativo que no pide" : "correos informativos que no piden"} nada de ti desde ${esc(desde)} a las 5:00 p. m.</p>` : ""}
+  ${d.informativos ? `<p style="color:#5b6170;font-size:13px;margin:18px 0 0">${d.informativos} ${d.informativos === 1 ? "correo informativo que no pide" : "correos informativos que no piden"} nada de ti desde ${esc(desde)} a las 4:30 p. m.</p>` : ""}
   <p style="margin:26px 0 0"><a href="${CRM}#agenda" style="background:#1d2433;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none;font-weight:600;display:inline-block">Abrir mis tareas en el CRM</a></p>
   <p style="font-size:12px;color:#646a78;margin:22px 0 0;border-top:1px solid #e2e3e8;padding-top:12px">Lo arma el agente de Vera con el correo y el CRM. Si algo quedó mal asignado, cámbialo en Tareas.</p></div></body></html>`;
   return { asunto, html };
@@ -78,12 +78,12 @@ export function festivos(a: number) {
   return new Set([...["01-01", "05-01", "07-20", "08-07", "12-08", "12-25"].map((d) => `${a}-${d}`), ...["01-06", "03-19", "06-29", "08-15", "10-12", "11-01", "11-11"].map((d) => lunes(`${a}-${d}`)), ...[-3, -2, 43, 64, 71].map((n) => mas(pascua, n))]);
 }
 export const habil = (f: string) => semana(f) !== 0 && semana(f) !== 6 && !festivos(+f.slice(0, 4)).has(f);
-// El día cierra a las 5:00 p. m.: lo que llega después, el fin de semana o en festivo, es del siguiente día hábil.
+// Jornada del equipo: 7:30 a. m. a 4:30 p. m. Lo que llega después, el fin de semana o en festivo, es del siguiente día hábil.
 export function corte(fecha: string) {
   let f = mas(fecha, -1); while (!habil(f)) f = mas(f, -1);
-  return { desde: new Date(f + "T17:00:00-05:00"), texto: f === mas(fecha, -1) ? "ayer" : `el ${["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][semana(f)]}` };
+  return { desde: new Date(f + "T16:30:00-05:00"), texto: f === mas(fecha, -1) ? "ayer" : `el ${["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][semana(f)]}` };
 }
 export function paraCuando(ahora: Date) {
-  const b = new Date(ahora.getTime() - 5 * 36e5); let f = b.toISOString().slice(0, 10); if (b.getUTCHours() >= 17) f = mas(f, 1);
+  const b = new Date(ahora.getTime() - 5 * 36e5); let f = b.toISOString().slice(0, 10); if (b.toISOString().slice(11, 16) >= "16:30") f = mas(f, 1);
   while (!habil(f)) f = mas(f, 1); return f;
 }
