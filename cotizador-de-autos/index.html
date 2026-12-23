@@ -643,6 +643,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     }
     var q = new URLSearchParams(location.search); try { if (parent !== window) q = new URLSearchParams(parent.location.search); } catch (e) {} // las UTM llegan a la página padre, no al iframe
     d.utm = { source:q.get('utm_source') || (q.get('gclid') ? 'google' : null), medium:q.get('utm_medium') || (q.get('gclid') ? 'cpc' : null), campaign:q.get('utm_campaign'), gclid:q.get('gclid') };
+    try { d.utm.ads = JSON.parse(localStorage.getItem('vera_cookies_v1') || '{}').marketing === true; } catch (e) {} // aceptó cookies de publicidad: solo así su póliza se reporta a Google Ads (ads-ventas)
     $('enviar').disabled = true; $('enviar').textContent = 'Enviando…';
     api(d).then(function(r){
       if (!r.ok) {
