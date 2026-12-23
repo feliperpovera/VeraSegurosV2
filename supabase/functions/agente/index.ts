@@ -16,7 +16,7 @@ const bogota = (d = new Date()) => new Date(d.getTime() - 5 * 36e5).toISOString(
 const pedir = async (url: string, cuerpo: unknown) => {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(100_000) });
   if (!r.ok) { const t = await r.text(); throw new Error(/40[13]/.test(t) ? "sin permiso para leer este buzón" : `Azure ${r.status}`); }
-  return await r.json();
+  const t = await r.text(); return t.trim() ? JSON.parse(t) : {}; // enviar responde 202 sin cuerpo
 };
 type Crudo = { id: string; mid: string; de: string; de_nombre?: string; para: string[]; asunto: string; recibido: string; vista: string; cuerpo: string };
 const dirs = (v: unknown) => String(v ?? "").toLowerCase().split(/[;,]/).map((s) => s.trim()).filter((s) => s.includes("@"));
