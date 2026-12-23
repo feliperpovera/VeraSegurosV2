@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
         for (const [k, f] of Object.entries(CAMPOS)) { const c = f(s.x.datos, s.d); if (!c) continue; (acuerdo[k] ??= [0, 0])[1]++; if (c[2]) acuerdo[k][0]++; else if (fallas.length < 14) fallas.push({ archivo: String(s.x.nombre ?? "").slice(0, 40), campo: k, antes: c[0], ahora: c[1] }); } }
       const usd = (entra * p.entra + sale * p.sale) / 1e6;
       return res({ modelo, docs: sal.length, leidos: buenos, sin_respuesta: sal.filter((s) => !s.d).map((s) => s.fin), entra_prom: Math.round(entra / sal.length), sale_prom: Math.round(sale / sal.length), usd_total: +usd.toFixed(4), usd_doc: +(usd / sal.length).toFixed(5), usd_doc_lote: +(usd / sal.length / 2).toFixed(5), acuerdo, fallas,
-        extra: { con_asegurados: sal.filter((s) => s.d?.asegurados?.length).length, con_oneroso: sal.filter((s) => s.d?.beneficiario_oneroso).length, del_periodo: sal.filter((s) => s.d?.prima_del_periodo).length, con_dudas: sal.filter((s) => s.d?.dudas?.length).length, clases: sal.reduce((a: any, s) => (s.d && (a[s.d.clase] = (a[s.d.clase] ?? 0) + 1), a), {}) } });
+        extra: { con_asegurados: sal.filter((s) => s.d?.asegurados?.length).length, con_oneroso: sal.filter((s) => s.d?.beneficiario_oneroso).length, con_cuota: sal.filter((s) => s.d?.cuota_valor).length, con_dudas: sal.filter((s) => s.d?.dudas?.length).length, clases: sal.reduce((a: any, s) => (s.d && (a[s.d.clase] = (a[s.d.clase] ?? 0) + 1), a), {}) } });
     }
     return res({ error: "Acción desconocida" }, 400);
   } catch (e) { console.error("lectura", e); return res({ error: String((e as any)?.message ?? e).slice(0, 300) }, 500); }
