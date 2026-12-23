@@ -922,7 +922,7 @@ const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'O
 const PALETA = ['var(--g6)', 'var(--g5)', 'var(--g4)', 'var(--g3)', 'var(--g1)', 'var(--g2)']; // 6 colores por tema (variables --g1…--g6); el color sigue al año, no al orden: 2026 va en el azul de Vera y 2025 en su verde
 const colorAnio = (a) => PALETA[((a % PALETA.length) + PALETA.length) % PALETA.length];
 const millones = (n) => '$' + (n / 1e6).toLocaleString('es-CO', { maximumFractionDigits: Math.abs(n) >= 1e8 ? 0 : 1 }) + ' M';
-const pct = (a, b) => (b ? variacion(a, b) : '<span class="muted">—</span>');
+const pct = (a, b) => (b > 0 ? variacion(a, b) : '<span class="muted">—</span>');
 const METRICAS = {
   ingresos: [['neto', 'Neto (facturas − notas crédito)'], ['facturado', 'Facturado'], ['notas_credito', 'Notas crédito']],
 };
