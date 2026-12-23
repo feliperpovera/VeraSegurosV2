@@ -1,0 +1,117 @@
+// Agente diario de Vera. Tareas (cabecera x-tarea): ?accion=leer trae el correo nuevo de cada buzón (solo lectura, nada queda como leído), lo clasifica y,
+// si agente_tareas = 1, crea tareas y siniestros; ?accion=dia arma y (si agente_envio = 1) manda a cada quien su día. Gerencia (sesión): POST {accion:"vista"} muestra lo que saldría.
+// Secretos: GRAPH_URL (buzón de Felipe e info@), RESEND_API_KEY (entrada a la función correo). config_interna.correo_leer: flujo verabot-leer (buzones del equipo).
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { base, clasificar, correoDia, habil, type Item, limpio, numeros, propio } from "../_shared/agente.ts";
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
+const FELIPE = "feliperestrepo@veraseguros.com";
+const EQUIPO = ["operaciones1", "operaciones2", "mariaisabelhernandez", "comercial", "lauracastro"].map((b) => `${b}@veraseguros.com`);
+const conf = async (k: string) => (await db.from("config_interna").select("v").eq("k", k).maybeSingle()).data?.v ?? "";
+const par = async (k: string) => Number((await db.from("parametro").select("valor").eq("clave", k).maybeSingle()).data?.valor ?? 0);
+const bogota = (d = new Date()) => new Date(d.getTime() - 5 * 36e5).toISOString().slice(0, 10);
+const pedir = async (url: string, cuerpo: unknown) => {
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(100_000) });
+  if (!r.ok) { const t = await r.text(); throw new Error(/40[13]/.test(t) ? "sin permiso para leer este buzón" : `Azure ${r.status}`); }
+  return await r.json();
+};
+type Crudo = { id: string; mid: string; de: string; de_nombre?: string; para: string[]; asunto: string; recibido: string; vista: string; cuerpo: string };
+const dirs = (v: unknown) => String(v ?? "").toLowerCase().split(/[;,]/).map((s) => s.trim()).filter((s) => s.includes("@"));
+
+async function traer(buzon: string, carpeta: "Inbox" | "SentItems", desde: Date, url: string): Promise<Crudo[]> {
+  if (buzon === FELIPE) {
+    const q = `$top=100&$orderby=receivedDateTime desc&$select=id,internetMessageId,subject,from,toRecipients,receivedDateTime,bodyPreview,body&$filter=receivedDateTime ge ${desde.toISOString()}`, xs = [];
+    for (let i = 0; i < 6; i++) { // máximo 600 por pasada
+      const r = await pedir(Deno.env.get("GRAPH_URL")!, { metodo: "GET", url: encodeURI(`https://graph.microsoft.com/v1.0/me/mailFolders/${carpeta}/messages?${q}&$skip=${i * 100}`), cuerpo: "" });
+      xs.push(...r.value); if (r.value.length < 100) break;
+    }
+    return xs.map((m: any) => ({ id: m.id, mid: m.internetMessageId, de: (m.from?.emailAddress?.address ?? "").toLowerCase(), de_nombre: m.from?.emailAddress?.name, para: (m.toRecipients ?? []).map((t: any) => t.emailAddress.address.toLowerCase()), asunto: m.subject ?? "", recibido: m.receivedDateTime, vista: m.bodyPreview, cuerpo: m.body?.content ?? "" }));
+  }
+  // La búsqueda de Outlook es por día completo; el corte exacto se hace aquí.
+  const r = await pedir(url, { buzon, carpeta, busqueda: `received>=${bogota(desde)}`, top: 250 });
+  return r.filter((m: any) => new Date(m.recibido) >= desde).map((m: any) => ({ ...m, de: (m.de ?? "").toLowerCase(), para: dirs(m.para), asunto: m.asunto ?? "", cuerpo: m.cuerpo ?? "" }));
+}
+async function leer(buzon: string, horas: number, url: string) {
+  const desde = new Date(Date.now() - horas * 36e5), res: any = { buzon };
+  try {
+    const [ent, sal] = await Promise.all([traer(buzon, "Inbox", desde, url), traer(buzon, "SentItems", desde, url)]);
+    const fila = (m: Crudo, enviado: boolean) => {
+      const texto = limpio(m.cuerpo), c = clasificar({ de: m.de, asunto: m.asunto, vista: m.vista, texto, enviado }), util = !["ruido", "enviado"].includes(c.tipo);
+      return { mid: m.mid, ids: { [buzon]: m.id }, de: m.de, de_nombre: m.de_nombre && !m.de_nombre.includes("@") ? m.de_nombre : null, para: m.para, asunto: m.asunto.slice(0, 300), base: base(m.asunto), recibido: m.recibido, vista: util ? propio(limpio(m.vista ?? "")).slice(0, 300) : null, texto: util ? texto.slice(0, 2500) : null,
+        numeros: util ? numeros(`${m.asunto}\n${texto.slice(0, 6000)}`) : [], ...c };
+    };
+    const filas = [...ent.map((m) => fila(m, false)), ...sal.map((m) => fila(m, true))].filter((f) => f.mid);
+    for (let i = 0; i < filas.length; i += 100) { const { error } = await db.rpc("agente_guardar", { filas: filas.slice(i, i + 100) }); if (error) throw error; }
+    Object.assign(res, { ok: true, recibidos: ent.length, enviados: sal.length });
+  } catch (e) { Object.assign(res, { ok: false, error: String((e as Error).message ?? e).slice(0, 160) }); }
+  return res;
+}
+
+async function dias() {
+  const fecha = bogota(), larga = new Date(fecha + "T12:00:00Z").toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const [{ data: plan, error }, { data: emps }, { data: sin }, { data: repa }, { data: lect }] = await Promise.all([db.rpc("agente_plan").limit(1000), db.from("empleado").select("id,nombre,email,rol").eq("activo", true).neq("rol", "comercial"),
+    db.rpc("agente_siniestros"), db.from("reparto").select("area,empleado_id"), db.from("config_interna").select("v").eq("k", "agente_lectura").maybeSingle()]);
+  if (error) throw error;
+  const pers = [...new Set((plan ?? []).map((p: any) => p.persona_id).filter(Boolean))], mids = (plan ?? []).map((p: any) => p.correo).filter(Boolean);
+  const lote = async (t: string, c: string, col: string, xs: string[]) => (await Promise.all(Array.from({ length: Math.ceil(xs.length / 50) }, (_, i) => db.from(t).select(c).in(col, xs.slice(i * 50, i * 50 + 50))))).flatMap((r) => r.data ?? []) as any[];
+  const [gente, correos] = await Promise.all([lote("persona", "id,nombre", "id", pers), lote("agente_correo", "mid,ids", "mid", mids)]);
+  const nombre = Object.fromEntries(gente.map((g) => [g.id, g.nombre])), ids = Object.fromEntries(correos.map((c) => [c.mid, c.ids]));
+  // "Desde el último día hábil": el lunes cuenta también el fin de semana.
+  let d = new Date(fecha + "T12:00:00Z"); do d = new Date(d.getTime() - 864e5); while (!habil(d.toISOString().slice(0, 10)));
+  const { data: inf } = await db.from("agente_correo").select("responsable_id").eq("tipo", "informativo").gte("recibido", d.toISOString()).limit(1000);
+  const area = (a: string) => repa?.find((r) => r.area === a)?.empleado_id, fallas = Object.values(JSON.parse(lect?.v ?? "{}")).filter((b: any) => !b.ok) as any[];
+  return (emps ?? []).map((e) => {
+    const items: Item[] = (plan ?? []).filter((p: any) => p.asignada_a === e.id).map((p: any) => { const id = p.correo && ids[p.correo]?.[e.email.toLowerCase()];
+      return { titulo: p.titulo, motivo: p.motivo, puntos: p.puntos, vence: p.vence, tipo: p.tipo, persona_id: p.persona_id, cliente: nombre[p.persona_id] ?? null, enlace: id ? `https://outlook.office.com/mail/deeplink/read/${encodeURIComponent(id)}` : null, nueva: !p.tarea_id }; });
+    const notas: string[] = [];
+    if (e.id === area("siniestros") && sin?.length) notas.push(`${sin.length} ${sin.length === 1 ? "siniestro del correo no está" : "siniestros del correo no están"} en el CRM: ${sin.slice(0, 6).map((s: any) => s.numero).join(", ")}${sin.length > 6 ? "…" : ""}`);
+    if (e.email.toLowerCase() === FELIPE) {
+      for (const x of emps!.filter((x) => x.id !== e.id)) { const suyas = (plan ?? []).filter((p: any) => p.asignada_a === x.id); if (suyas.length) notas.push(`${x.nombre}: ${suyas.length} pendientes, ${suyas.filter((p: any) => p.puntos >= 65).length} prioritarios.`); }
+      for (const b of fallas) notas.push(`No pude leer ${b.buzon}: ${b.error}.`);
+    }
+    return { empleado: e, items, notas, larga, informativos: (inf ?? []).filter((i) => i.responsable_id === e.id).length };
+  }).filter((x) => x.items.length || x.notas.length);
+}
+type Dia = Awaited<ReturnType<typeof dias>>[number];
+const armar = (x: Dia, prueba: boolean) => correoDia({ nombre: x.empleado.nombre, fecha: x.larga, items: x.items, notas: x.notas, informativos: x.informativos, prueba });
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") ?? "", cors = { "Access-Control-Allow-Origin": ORIGENES.includes(origin) ? origin : ORIGENES[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info", "Content-Type": "application/json" };
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  const res = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: cors });
+  const b = await req.json().catch(() => ({})), token = await conf("tareas_token"), tarea = !!token && req.headers.get("x-tarea") === token;
+  try {
+    if (!tarea) {
+      const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""), email = jwt ? (await db.auth.getUser(jwt)).data?.user?.email?.toLowerCase() : null;
+      const emp = email ? (await db.from("empleado").select("rol").eq("email", email).eq("activo", true).maybeSingle()).data : null;
+      if (emp?.rol !== "gerente") return res({ error: "Sin acceso" }, 403);
+      if (b.accion !== "vista") return res({ error: "Acción desconocida" }, 400);
+      const xs = await dias(), { data: siniestros } = await db.rpc("agente_siniestros");
+      return res({ lectura: JSON.parse(await conf("agente_lectura") || "{}"), siniestros, personas: xs.map((x) => ({ nombre: x.empleado.nombre, email: x.empleado.email, pendientes: x.items.length, prioritarios: x.items.filter((i) => i.puntos >= 65).length, ...armar(x, true) })) });
+    }
+    if (b.accion === "leer") {
+      const url = await conf("correo_leer"), horas = Math.min(Number(b.horas) || 6, 24 * 21), buzones = b.buzon ? [b.buzon].filter((x: string) => x === FELIPE || EQUIPO.includes(x)) : [FELIPE, ...EQUIPO];
+      const r = await Promise.all(buzones.map((x: string) => leer(x, horas, url))), { data: vinculados, error } = await db.rpc("agente_vincular");
+      if (error) throw error;
+      const previa = JSON.parse(await conf("agente_lectura") || "{}"); for (const x of r) previa[x.buzon] = { ...x, cuando: new Date().toISOString() };
+      await db.from("config_interna").upsert({ k: "agente_lectura", v: JSON.stringify(previa) });
+      const { data: aplicado, error: e2 } = await db.rpc("agente_aplicar"); if (e2) throw e2;
+      return res({ buzones: r, vinculados, aplicado });
+    }
+    if (b.accion === "dia") {
+      if (!habil(bogota())) return res({ festivo: true });
+      if (await par("agente_envio") !== 1) return res({ apagado: true });
+      const fecha = bogota(), hecho = [];
+      for (const x of await dias()) {
+        // La fila se aparta antes de enviar: si el cron se repite, nadie recibe dos veces.
+        const { asunto, html } = armar(x, false), { error: ya } = await db.from("agente_envio").insert({ fecha, empleado_id: x.empleado.id, asunto, items: x.items });
+        if (ya) { hecho.push({ quien: x.empleado.nombre, ya: true }); continue; }
+        const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/correo`, { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "content-type": "application/json" }, body: JSON.stringify({ from: "Vera Seguros <cotizaciones@veraseguros.com>", to: [x.empleado.email], subject: asunto, html }) });
+        await db.from("agente_envio").update(r.ok ? { enviado: new Date().toISOString() } : { error: `correo ${r.status}` }).eq("fecha", fecha).eq("empleado_id", x.empleado.id);
+        hecho.push({ quien: x.empleado.nombre, ok: r.ok });
+      }
+      return res({ hecho });
+    }
+    return res({ error: "Acción desconocida" }, 400);
+  } catch (e) { console.error("agente", e); return res({ error: String((e as any)?.message ?? e).slice(0, 200) }, 500); }
+});
