@@ -926,7 +926,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     ['DEBPPD','Daños parciales'], ['VEHRPT','Carro de reemplazo'], ['SERGRU','Grúa']];
   // Nombre y texto exactos de la aseguradora, sin traducir ni interpretar (Felipe, 2026-12-23). Copia en supabase/functions/_shared/coberturas.ts.
   var COBERTURA = { RESEXT:'Responsabilidad Civil Extracontractual (Límite global)', DEBPTD:'Deducible Pérdida Total Daños', DEBPTH:'Deducible Pérdida Total Hurto', DEBPPD:'Deducible Pérdida Parcial Daños', VEHRPT:'Vehículo de reemplazo ante Pérdidas Totales', SERGRU:'Servicio de grúa en caso de accidente o varada' };
-  function textual(v){ return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function textual(v){ return String(v == null ? '' : v).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
   function cubre(v){ return v != null && !/^\s*(no\b|n\/a\s*$|$)/i.test(String(v)); } // "No", "No cubre", "No Cubre perdidas parciales"
   function resumen(o){
     var cob = o.coberturas || [];
@@ -969,7 +969,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       return '<article class="of' + (i === 0 || sello ? ' top' : '') + '">' + (logo(o) ? '<img src="' + esc(logo(o)) + '" alt="' + esc(o.aseguradora) + '">' : '<b>' + esc(o.aseguradora) + '</b>') +
         '<div><div class="pl">' + esc(o.plan) + (sello ? '<span class="rec">' + sello + '</span>' : i === 0 ? '<span class="rec">Mejor precio</span>' : '') + '</div><div class="cu">' + esc(String(o.cuotas || '').replace(/^.*::\s*/, '')) + '</div>' + lineaVal(o) + dif(o) + verCot(o) + '</div>' +
         (verPrima(o) || '<div class="pr">' + (o.precio ? peso(o.precio) : '—') + '<small>al año</small></div>') + resumen(o) +
-        (o.coberturas && o.coberturas.length ? '<details><summary>Ver <span>todas las</span> coberturas</summary><ul>' + o.coberturas.map(function(c){ return '<li><span>' + esc(c.cobertura) + '</span><b>' + esc(c.valor) + '</b></li>'; }).join('') + '</ul></details>' : '') +
+        (o.coberturas && o.coberturas.length ? '<details><summary>Ver <span>todas las</span> coberturas</summary><ul>' + o.coberturas.map(function(c){ return '<li><span>' + esc(c.cobertura) + '</span><b>' + esc(textual(c.valor)) + '</b></li>'; }).join('') + '</ul></details>' : '') +
         '<button type="button" class="btn quiero" data-exp="' + (TARJETAS.push({ o: o, n: n }) - 1) + '">' + (o.renovacion ? 'Renovar con esta' : 'Quiero esta') + '</button></article>';
     }
     // Opción Vera: SURA Global (con franquicia: deducible 1 SMMLV) el plan más completo de Bolívar y de HDI, y el Premium de Qualitas (Amplia).
@@ -1011,7 +1011,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 
   // ---------- Comparativo en PDF con diseño Vera: documento A4 en pestaña nueva que se guarda con "Imprimir → Guardar como PDF" ----------
   function comparativoPdf(propio){
-    var O = location.origin, hoy = new Date().toLocaleDateString('es-CO', { day:'numeric', month:'long', year:'numeric' });
+    var O = location.origin, hoy = new Date().toLocaleDateString(window.traducirDoc ? 'en-US' : 'es-CO', { day:'numeric', month:'long', year:'numeric' });
     // Valores cortos para que todo quepa en una o dos hojas.
     var corto = function(v){ v = String(v).replace(/deducible\s*(u|ú)nico:?\s*/i, 'Ded. ').replace(/\s+/g, ' ').trim(); return v.length > 24 ? v.slice(0, 23) + '…' : v; };
     var celda = function(o, tag){ // el texto exacto de la aseguradora; la etiqueta va en cada celda para el celular
@@ -1051,6 +1051,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       '<div class="cta"><div><b>¿Te ayudamos a elegir?</b> Un asesor de Vera Seguros te explica las diferencias y te acompaña en la expedición, sin costo.</div><a href="' + wa + '">Hablar con un asesor</a></div>' +
       '<footer>Precios de referencia de cada aseguradora a la fecha, sujetos a inspección del vehículo, aceptación de la aseguradora y condiciones de cada póliza. Vera Asesores Ltda. · NIT 901.039.892-0 · Medellín · veraseguros.com · +57 315 670 5627</footer></div></body></html>';
     // Dentro de /seguros/auto/ (mismo sitio): la página de afuera muestra el comparativo completo.
+    if (window.traducirDoc) doc = window.traducirDoc(doc);
     if (propio && window.parent !== window) { window.parent.postMessage({ veraPdf: doc }, location.origin); return; }
     var w = propio ? window : window.open('', '_blank');
     if (!w) { location.href = URL.createObjectURL(new Blob([doc], { type:'text/html' })); return; }
@@ -1060,13 +1061,13 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   $('pdf').addEventListener('click', function(){ comparativoPdf(); });
   // PDF con TODAS las condiciones de cada oferta (una fila por cobertura), de 5 en 5 ofertas por tabla, en hoja horizontal.
   function condicionesPdf(propio){
-    var O = location.origin, hoy = new Date().toLocaleDateString('es-CO', { day:'numeric', month:'long', year:'numeric' });
+    var O = location.origin, hoy = new Date().toLocaleDateString(window.traducirDoc ? 'en-US' : 'es-CO', { day:'numeric', month:'long', year:'numeric' });
     var ofs = ofertas.filter(function(o){ return !o.renovacion || o.coberturas; }), nombres = [];
     ofs.forEach(function(o){ (o.coberturas || []).forEach(function(c){ if (c.tag !== 'VALASE' && nombres.indexOf(c.cobertura) < 0) nombres.push(c.cobertura); }); });
     var val = function(o, n){ var x = (o.coberturas || []).filter(function(c){ return c.cobertura === n; })[0]; if (!x) return '<td class="na">—</td>';
-      var v = String(x.valor).trim(); if (/^\d{5,}$/.test(v)) v = peso(+v); return /^(no|no cubre|no aplica|no ampara)$/i.test(v) ? '<td class="no">✕</td>' : /^(si|sí|si cubre|sí cubre|incluido)$/i.test(v) ? '<td class="si">✓</td>' : '<td>' + esc(v) + '</td>'; };
+      var v = textual(x.valor); if (/^\d{5,}$/.test(v)) v = peso(+v); return /^(no|no cubre|no aplica|no ampara)$/i.test(v) ? '<td class="no">✕</td>' : /^(si|sí|si cubre|sí cubre|incluido)$/i.test(v) ? '<td class="si">✓</td>' : '<td>' + esc(v) + '</td>'; };
     var vase = function(o){ var x = (o.coberturas || []).filter(function(c){ return c.tag === 'VALASE'; })[0]; return x ? esc(x.valor) : '—'; };
-    var txtC = function(x){ var v = String(x.valor).trim(); if (/^\d{5,}$/.test(v)) v = peso(+v); return COBERTURA[x.tag] ? textual(x.valor) : /^(no|no cubre|no aplica|no ampara)$/i.test(v) ? 'No incluye' : /^(si|sí|si cubre|sí cubre|incluido)$/i.test(v) ? 'Incluido' : v; };
+    var txtC = function(x){ var v = textual(x.valor); if (/^\d{5,}$/.test(v)) v = peso(+v); return COBERTURA[x.tag] ? textual(x.valor) : /^(no|no cubre|no aplica|no ampara)$/i.test(v) ? 'No incluye' : /^(si|sí|si cubre|sí cubre|incluido)$/i.test(v) ? 'Incluido' : v; };
     // Celular: una tarjeta por oferta, de arriba abajo. Las coberturas principales van primero; todo con el nombre y el texto de la aseguradora.
     var tarjetas = ofs.map(function(o){ var l = logo(o), cob = (o.coberturas || []).filter(function(c){ return c.tag !== 'VALASE'; }),
         pri = CLAVE.map(function(c){ return cob.filter(function(x){ return x.tag === c[0]; })[0]; }).filter(Boolean), resto = cob.filter(function(x){ return !COBERTURA[x.tag]; }),
@@ -1095,6 +1096,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       '@media print{body{background:#fff}.hoja{padding:0}.bar{display:none}}</style></head><body><div class="bar"><button onclick="print()">Guardar como PDF</button></div><div class="hoja">' +
       '<header><div><img src="' + O + '/assets/logo-vera-wordmark.png" alt="Vera Seguros"><h1>Condiciones completas de cada oferta</h1><p>Para ' + esc(String(cliente || 'ti').toLowerCase().replace(/(^|\s)\S/g, function(m){ return m.toUpperCase(); })) + ' · ' + esc(VEH) + '</p></div><div class="meta"><b>' + hoy + '</b>' + (opp ? 'Ref. ' + esc(opp) + ' · ' : '') + ofs.length + ' ofertas</div></header>' +
       tablas + '<div class="tjs">' + tarjetas + '</div><footer>Condiciones tal como las reporta cada aseguradora en su cotización (✓ incluido · ✕ no incluye · — no reportado). SMMLV o SMLMV: salario mínimo mensual legal vigente. SMDLV o SMLDV: salario mínimo diario legal vigente. Precios anuales de referencia, sujetos a inspección y aceptación de la aseguradora; prima el clausulado de cada compañía. Vera Asesores Ltda. · NIT 901.039.892-0 · Medellín · veraseguros.com · +57 315 670 5627</footer></div></body></html>';
+    if (window.traducirDoc) doc = window.traducirDoc(doc);
     if (propio && window.parent !== window) { window.parent.postMessage({ veraPdf: doc }, location.origin); return; }
     var w = propio ? window : window.open('', '_blank');
     if (!w) { location.href = URL.createObjectURL(new Blob([doc], { type:'text/html' })); return; }
@@ -1144,7 +1146,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       ['propn','Nombre completo del propietario','text',null,1,'prop=No'], ['propd','Cédula o NIT del propietario','text',null,1,'prop=No']]]];
   function campoHtml(c){
     var id = 'x-' + c[0].replace(/\W/g, ''), req = c[4] ? ' <span class="req">*</span>' : '', cond = c[5] ? ' data-si="' + c[5] + '"' : '';
-    var ctl = c[2] === 'sel' ? '<select id="' + id + '"><option value="">Elige</option>' + c[3].map(function(o){ return '<option>' + esc(o) + '</option>'; }).join('') + '</select>'
+    var ctl = c[2] === 'sel' ? '<select id="' + id + '"><option value="">Elige</option>' + c[3].map(function(o){ return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('') + '</select>'
       : c[2] === 'sino' ? '<div class="si-no"><label><input type="radio" name="' + id + '" value="Sí">Sí</label><label><input type="radio" name="' + id + '" value="No">No</label></div>'
       : '<input id="' + id + '" type="' + (c[2] === 'num' || c[2] === 'money' || c[2] === 'lista' ? 'text' : c[2]) + '"' + (c[2] === 'num' || c[2] === 'money' || c[2] === 'tel' ? ' inputmode="numeric"' : '') + (c[0] === 'pat' ? ' readonly' : '') + '>';
     return '<div class="campo"' + cond + '><label for="' + id + '">' + esc(c[1]) + req + '</label>' + ctl + '</div>';
@@ -1249,6 +1251,6 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 
 })();
 </script>
-<script>if(new URLSearchParams(location.search).get('lang')==='en'){var s=document.createElement('script');s.src='/cotizador-de-autos/i18n-en.js?v=4';document.body.appendChild(s);}</script>
+<script>if(new URLSearchParams(location.search).get('lang')==='en'){var s=document.createElement('script');s.src='/cotizador-de-autos/i18n-en.js?v=5';document.body.appendChild(s);}</script>
 </body>
 </html>
