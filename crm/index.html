@@ -448,7 +448,7 @@ async function campana() {
   panel.querySelectorAll('[data-noti]').forEach((b) => b.onclick = async () => {
     const n = lista.find((x) => String(x.id) === b.dataset.noti);
     await sb.from('notificacion').update({ leida: true }).eq('id', n.id);
-    panel.hidden = true; if (tableros()[n.tablero]) tableroVisto = n.tablero; ir('tareas'); campana();
+    panel.hidden = true; campana(); if (n.tablero === 'tareas') return ir('agenda'); if (tableros()[n.tablero]) tableroVisto = n.tablero; ir('tareas');
   });
 }
 
