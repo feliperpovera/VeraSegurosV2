@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
         ramo: (v, d) => v.ramo ? [v.ramo, d.ramo, v.ramo === d.ramo] : null,
         numero: (v, d) => v.numero ? [v.numero, d.numero, dig(v.numero) === dig(d.numero)] : null,
         documento: (v, d) => dig(v.documento) ? [v.documento, d.tomador_documento, dig(v.documento) === dig(d.tomador_documento) || dig(v.documento) === dig(d.asegurado_documento) || dig(v.documento).slice(0, -1) === dig(d.tomador_documento)] : null,
-        vigencia_desde: (v, d) => v.vigencia_desde ? [v.vigencia_desde, d.vigencia_desde, String(v.vigencia_desde).slice(0, 10) === d.vigencia_desde] : null,
+        vigencia_desde: (v, d) => v.vigencia_desde ? [v.vigencia_desde, d.vigencia_desde, String(v.vigencia_desde).slice(0, 10) === d.vigencia_desde || (v.fecha_aprox && !d.vigencia_desde)] : null,
         vigencia_hasta: (v, d) => v.vigencia_hasta ? [v.vigencia_hasta, d.vigencia_hasta, String(v.vigencia_hasta).slice(0, 10) === d.vigencia_hasta] : null,
         prima_neta: (v, d) => Number(v.prima_neta) > 0 ? [v.prima_neta, d.prima_neta, cerca(v.prima_neta, d.prima_neta)] : null,
         prima_total: (v, d) => Number(v.prima_total) > 0 ? [v.prima_total, d.prima_total, cerca(v.prima_total, d.prima_total)] : null,
