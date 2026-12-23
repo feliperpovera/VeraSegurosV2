@@ -57,6 +57,12 @@ Deno.serve(async (req) => {
         throw e;
       }
     }
+    if (b.accion === "ver") { // cómo quedó un lote en Anthropic (también uno cancelado: lo que alcanzó a procesar sí se cobra)
+      const claude = new Anthropic({ timeout: 120_000, maxRetries: 1 }), r: any = await claude.messages.batches.retrieve(String(b.lote)); let entra = 0, sale = 0, modelo = "";
+      if (r.processing_status === "ended" && b.costo) for await (const x of await claude.messages.batches.results(r.id) as any) { const m = x.result?.message; if (m) { entra += m.usage.input_tokens; sale += m.usage.output_tokens; modelo = m.model; } }
+      const p = Object.entries(PRECIO).find(([k]) => modelo.startsWith(k))?.[1];
+      return res({ id: r.id, estado: r.processing_status, cuenta: r.request_counts, entra, sale, usd: p ? +((entra * p.entra + sale * p.sale) / 2e6).toFixed(4) : null });
+    }
     if (b.accion === "cancelar") { // lo que el lote aún no procesó no se cobra
       const r: any = await new Anthropic({ timeout: 60_000, maxRetries: 1 }).messages.batches.cancel(String(b.lote));
       return res({ id: r.id, estado: r.processing_status, cuenta: r.request_counts });
