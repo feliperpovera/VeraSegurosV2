@@ -46,7 +46,7 @@ export function clasificar(c: Correo): Clase {
 }
 
 // ——— Correo de la mañana ———
-export type Item = { titulo: string; motivo: string; resumen?: string | null; puntos: number; vence?: string | null; cliente?: string | null; persona_id?: string | null; enlace?: string | null; tipo: string; nueva?: boolean };
+export type Item = { titulo: string; motivo: string; resumen?: string | null; puntos: number; vence?: string | null; cliente?: string | null; persona_id?: string | null; enlace?: string | null; tipo: string; nueva?: boolean; lista?: boolean };
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 export const repartir = (xs: Item[]) => {
   const o = [...xs].sort((a, b) => b.puntos - a.puntos), primero = o.filter((x) => x.puntos >= 65).slice(0, 5), resto = o.filter((x) => !primero.includes(x));
@@ -55,7 +55,7 @@ export const repartir = (xs: Item[]) => {
 export function correoDia(d: { nombre: string; fecha: string; items: Item[]; notas: string[]; informativos: number; desde?: string; prueba?: boolean }) {
   const { primero, hoy: h, despues: q } = repartir(d.items), desde = d.desde ?? "ayer", resto = [...h, ...q], nuevos = resto.filter((x) => x.nueva), hoy = h.filter((x) => !x.nueva), despues = q.filter((x) => !x.nueva), van = d.items.filter((x) => x.nueva).length, CRM = "https://veraseguros.com/crm/";
   const fila = (x: Item, n?: number) => `<tr>${n ? `<td style="vertical-align:top;width:34px;padding:12px 0"><span style="display:inline-block;width:24px;height:24px;line-height:24px;border-radius:12px;background:#1d2433;color:#fff;text-align:center;font-weight:600;font-size:13px">${n}</span></td>` : ""}
-    <td style="padding:${n ? 12 : 8}px 0;border-bottom:1px solid #eceef2"><b style="font-size:${n ? 15 : 14}px;font-weight:${n ? 600 : 500}">${esc(x.titulo)}</b><br>${x.resumen ? `<span style="font-size:14px;color:#3a4050">${esc(x.resumen)}</span><br>` : ""}<span style="color:#5b6170;font-size:13px">${esc([x.nueva && n ? "Nuevo" : null, x.cliente, x.motivo].filter(Boolean).join(" · "))}</span>${x.enlace ? ` <a href="${esc(x.enlace)}" style="font-size:13px;color:#0b57d0;white-space:nowrap">Ver correo</a>` : ""}</td></tr>`;
+    <td style="padding:${n ? 12 : 8}px 0;border-bottom:1px solid #eceef2"><b style="font-size:${n ? 15 : 14}px;font-weight:${n ? 600 : 500}">${esc(x.titulo)}</b><br>${x.resumen ? `<span style="font-size:14px;color:#3a4050">${esc(x.resumen)}</span><br>` : ""}<span style="color:#5b6170;font-size:13px">${esc([x.nueva && n ? "Nuevo" : null, x.cliente, x.motivo, x.lista ? "Respuesta lista para aprobar en el CRM" : null].filter(Boolean).join(" · "))}</span>${x.enlace ? ` <a href="${esc(x.enlace)}" style="font-size:13px;color:#0b57d0;white-space:nowrap">Ver correo</a>` : ""}</td></tr>`;
   const bloque = (t: string, xs: Item[], num = false, tope = 12) => xs.length ? `<h2 style="font-size:16px;margin:26px 0 4px">${t}${num ? "" : ` (${xs.length})`}</h2><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse">${xs.slice(0, tope).map((x, i) => fila(x, num ? i + 1 : undefined)).join("")}</table>${xs.length > tope ? `<p style="color:#5b6170;font-size:13px;margin:8px 0 0">Y ${xs.length - tope} más en el CRM.</p>` : ""}` : "";
   const asunto = `Tu día en Vera · ${d.fecha}: ${primero.length ? `${primero.length} ${primero.length === 1 ? "prioridad" : "prioridades"}` : "sin urgencias"}`;
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f5f5f7;padding:24px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;margin:0 auto;background:#fff;border:1px solid #e2e3e8;border-radius:22px;padding:28px;color:#1d2433;font-size:15px;line-height:1.45">
@@ -87,3 +87,11 @@ export function paraCuando(ahora: Date) {
   const b = new Date(ahora.getTime() - 5 * 36e5); let f = b.toISOString().slice(0, 10); if (b.toISOString().slice(11, 16) >= "16:30") f = mas(f, 1);
   while (!habil(f)) f = mas(f, 1); return f;
 }
+
+// ——— Respuestas ———
+export const hueco = (t: string) => /\[[^\]\n]{2,80}\]/.test(t);
+export function destinos(v: unknown): string[] | null {
+  const xs = String(v ?? "").toLowerCase().split(/[;,]/).map((x) => x.trim()).filter(Boolean);
+  return xs.length && xs.length <= 5 && xs.every((x) => /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x)) ? xs : null;
+}
+export const enHtml = (cuerpo: string, firma: string) => `<div style="font-family:Aptos,Calibri,Arial,sans-serif;font-size:11pt">${esc(`${cuerpo.trim()}\n\n${firma}\nVera Seguros`).replace(/\r?\n/g, "<br>")}</div>`;

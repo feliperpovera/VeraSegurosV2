@@ -1,6 +1,6 @@
 // Prueba del agente diario (sin red): node tools/prueba-agente.mjs
 import assert from "node:assert";
-import { clasificar, numeros, numeroSiniestro, base, repartir, correoDia, habil, festivos, corte, paraCuando } from "../supabase/functions/_shared/agente.ts";
+import { clasificar, numeros, numeroSiniestro, base, repartir, correoDia, habil, festivos, corte, paraCuando, destinos, hueco, enHtml } from "../supabase/functions/_shared/agente.ts";
 const t = (de, asunto, x = {}) => clasificar({ de, asunto, ...x });
 const casos = [
   ["felipec@veraseguros.com", "Cotización autos: Ana Prueba · AAA000 · desde $445.508", "ruido"], ["felipec@veraseguros.com", "ELIGIÓ OFERTA (faltan documentos) autos: Ana Prueba · placa AAA000", "oferta"],
@@ -28,4 +28,7 @@ assert.deepEqual([co("2027-01-18"), co("2027-01-12"), co("2026-12-28"), co("2026
 assert.deepEqual(["2027-01-15T21:29:00Z", "2027-01-15T21:30:00Z", "2027-01-17T15:00:00Z", "2027-01-08T23:00:00Z", "2026-12-25T15:00:00Z"].map((x) => paraCuando(new Date(x))), ["2027-01-15", "2027-01-18", "2027-01-18", "2027-01-12", "2026-12-28"]);
 const lun = correoDia({ nombre: "Ana", fecha: "lunes", desde: "el viernes", informativos: 0, notas: [], items: [{ ...it(60, 1), nueva: true }, { ...it(40, 2), nueva: true }, it(55, 3)] }).html;
 assert(lun.includes("Llegó desde el viernes a las 4:30 p. m. (2)") && lun.includes("También para hoy (1)") && !lun.includes("Puede esperar"));
+assert.deepEqual([destinos("Ana@x.com; b@y.co"), destinos("ana"), destinos(""), destinos("a@x.com\nBcc: z@z.com")], [["ana@x.com", "b@y.co"], null, null, null]);
+assert(hueco("Su cita es el [fecha de la cita].") && !hueco("Todo listo."));
+assert(enHtml("Hola <b>\nchao", "Ana").includes("Hola &lt;b&gt;<br>chao<br><br>Ana<br>Vera Seguros"));
 console.log("AGENTE_OK", casos.length);

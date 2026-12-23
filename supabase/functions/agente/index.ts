@@ -1,9 +1,11 @@
-// Agente diario de Vera. Tareas (cabecera x-tarea, JSON): {accion:"leer"} trae el correo nuevo de cada buzón (solo lectura, nada queda como leído), lo clasifica y,
+// Agente diario de Vera. El equipo (sesión): {accion:"responder"|"descartar", clave} aprueba o descarta la respuesta escrita de su tarea.
+// Tareas (cabecera x-tarea, JSON): {accion:"leer"} trae el correo nuevo de cada buzón (solo lectura, nada queda como leído), lo clasifica y,
 // si agente_tareas = 1, crea tareas y siniestros; {accion:"dia"} arma y (si agente_envio = 1) manda a cada quien su día. Gerencia (sesión): POST {accion:"vista"} muestra lo que saldría.
 // Secretos: GRAPH_URL (buzón de Felipe e info@), RESEND_API_KEY (entrada a la función correo). config_interna.correo_leer: flujo verabot-leer (buzones del equipo).
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { base, clasificar, correoDia, habil, corte, paraCuando, type Item, limpio, numeros, propio } from "../_shared/agente.ts";
+import { base, clasificar, correoDia, corte, destinos, enHtml, habil, hueco, paraCuando, type Item, limpio, numeros, propio } from "../_shared/agente.ts";
 import { leerConIA } from "./ia.ts";
+import { type Caso, redactar } from "./respuesta.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const FELIPE = "feliperestrepo@veraseguros.com";
@@ -62,6 +64,52 @@ async function conIA() {
   return nuevo;
 }
 
+// Deja escrita la respuesta de las tareas que nacieron de un correo, las más importantes primero. Comparte el tope mensual de la IA.
+async function respuestas() {
+  if (await par("agente_respuestas") !== 1) return { apagado: true };
+  const mes = bogota().slice(0, 7), g = JSON.parse(await conf("agente_ia_gasto") || "{}"), gasto = g.mes === mes ? g : { mes, usd: 0, correos: 0 };
+  if (gasto.usd >= await par("agente_ia_tope")) return { tope: true };
+  const { data: xs, error } = await db.rpc("agente_por_redactar", { n: 24 }); if (error) throw error;
+  if (!xs?.length) return { escritas: 0 };
+  const { filas, usd, errores } = await redactar(xs as Caso[]);
+  if (filas.length) { const { error: e } = await db.from("agente_respuesta").upsert(filas, { onConflict: "clave", ignoreDuplicates: true }); if (e) throw e; }
+  await db.from("config_interna").upsert({ k: "agente_ia_gasto", v: JSON.stringify({ ...gasto, usd: +(gasto.usd + usd).toFixed(5), respuestas: (gasto.respuestas ?? 0) + filas.length }) });
+  return { escritas: filas.length, error: errores[0] ?? null };
+}
+
+// Sale del buzón del responsable, en el mismo hilo si va para quien escribió. Si Microsoft no deja enviar por esa persona, queda en sus Borradores.
+async function enviar(buzon: string, id: string | null, m: { para: string[]; asunto: string; html: string }): Promise<{ enviado: boolean; enlace: string | null }> {
+  const mensaje = { subject: m.asunto, body: { contentType: "HTML", content: m.html }, toRecipients: m.para.map((address) => ({ emailAddress: { address } })) };
+  const cuerpo = JSON.stringify(id ? { comment: m.html } : mensaje);
+  if (buzon !== FELIPE) { const r = await pedir(await conf("correo_responder"), { buzon, id: id ?? "", cuerpo }); return { enviado: !!r.enviado, enlace: r.enlace ?? null }; }
+  const g = (u: string, c: string) => pedir(Deno.env.get("GRAPH_URL")!, { metodo: "POST", url: `https://graph.microsoft.com/v1.0/me/messages${u}`, cuerpo: c });
+  const b = await g(id ? `/${encodeURIComponent(id)}/createReply` : "", cuerpo);
+  return await g(`/${b.id}/send`, "{}").then(() => ({ enviado: true, enlace: null }), () => ({ enviado: false, enlace: b.webLink ?? null }));
+}
+async function responder(emp: { id: string; nombre: string; email: string }, b: any) {
+  const clave = String(b.clave ?? ""), { data: t } = await db.from("tarea").select("id,asignada_a").eq("clave", clave).is("cerrada_at", null).maybeSingle();
+  if (!t) return { error: "Esta tarea ya está cerrada." };
+  if (t.asignada_a !== emp.id) return { error: "Solo la persona responsable puede enviarla, porque sale de su correo." };
+  if (b.accion === "descartar") { await db.from("agente_respuesta").update({ estado: "descartada", por: emp.id, cuando: new Date().toISOString() }).eq("clave", clave).eq("estado", "lista"); return { ok: true }; }
+  const para = destinos(b.para), asunto = String(b.asunto ?? "").trim().slice(0, 200), texto = String(b.cuerpo ?? "").trim().slice(0, 8000);
+  if (!para) return { error: "Revisa la dirección de correo." };
+  if (!asunto || texto.length < 5) return { error: "Falta el asunto o el texto." };
+  if (hueco(texto) || hueco(asunto)) return { error: "Completa lo que está entre corchetes antes de enviar." };
+  // Se aparta antes de enviar: dos clics no mandan dos correos.
+  const { data: x } = await db.from("agente_respuesta").update({ estado: "enviando", por: emp.id, cuando: new Date().toISOString(), final: texto, para_final: para.join(", "), error: null }).eq("clave", clave).eq("estado", "lista").select("mid,agente_correo(de,ids)").maybeSingle() as any;
+  if (!x) return { error: "Esta respuesta ya se envió o se está enviando." };
+  const buzon = emp.email.toLowerCase(), id = para.length === 1 && para[0] === x.agente_correo?.de ? x.agente_correo.ids?.[buzon] ?? null : null;
+  try {
+    const r = await enviar(buzon, id, { para, asunto, html: enHtml(texto, emp.nombre) });
+    await db.from("agente_respuesta").update({ estado: r.enviado ? "enviada" : "borrador" }).eq("clave", clave);
+    if (r.enviado) await db.from("tarea").update({ cerrada_at: new Date().toISOString(), resultado: "hecho" }).eq("id", t.id);
+    return { ok: true, ...r };
+  } catch (e) {
+    await db.from("agente_respuesta").update({ estado: "lista", error: String((e as Error).message ?? e).slice(0, 200) }).eq("clave", clave);
+    return { error: "No se pudo enviar. Mira en Enviados antes de volver a intentarlo." };
+  }
+}
+
 async function dias() {
   const fecha = bogota(), larga = new Date(fecha + "T12:00:00Z").toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const [{ data: plan, error }, { data: emps }, { data: sin }, { data: repa }, { data: lect }] = await Promise.all([db.rpc("agente_plan").limit(1000), db.from("empleado").select("id,nombre,email,rol").eq("activo", true).neq("rol", "comercial"),
@@ -69,14 +117,14 @@ async function dias() {
   if (error) throw error;
   const pers = [...new Set((plan ?? []).map((p: any) => p.persona_id).filter(Boolean))], mids = (plan ?? []).map((p: any) => p.correo).filter(Boolean);
   const lote = async (t: string, c: string, col: string, xs: string[]) => (await Promise.all(Array.from({ length: Math.ceil(xs.length / 50) }, (_, i) => db.from(t).select(c).in(col, xs.slice(i * 50, i * 50 + 50))))).flatMap((r) => r.data ?? []) as any[];
-  const [gente, correos] = await Promise.all([lote("persona", "id,nombre", "id", pers), lote("agente_correo", "mid,ids,ia,recibido", "mid", mids)]);
+  const [gente, correos, escritas] = await Promise.all([lote("persona", "id,nombre", "id", pers), lote("agente_correo", "mid,ids,ia,recibido", "mid", mids), lote("agente_respuesta", "clave,estado", "mid", mids)]), listas = new Set(escritas.filter((x) => x.estado === "lista").map((x) => x.clave));
   const nombre = Object.fromEntries(gente.map((g) => [g.id, g.nombre])), ids = Object.fromEntries(correos.map((c) => [c.mid, c.ids])), resumen = Object.fromEntries(correos.map((c) => [c.mid, c.ia?.resumen]));
   const { desde, texto } = corte(fecha), nuevos = new Set(correos.filter((c) => new Date(c.recibido) >= desde).map((c) => c.mid)); // el lunes trae todo desde el viernes a las 4:30 p. m.; igual con festivos
   const { data: inf } = await db.from("agente_correo").select("responsable_id").eq("tipo", "informativo").gte("recibido", desde.toISOString()).limit(1000);
   const area = (a: string) => repa?.find((r) => r.area === a)?.empleado_id, fallas = Object.values(JSON.parse(lect?.v ?? "{}")).filter((b: any) => !b.ok) as any[];
   return (emps ?? []).map((e) => {
     const items: Item[] = (plan ?? []).filter((p: any) => p.asignada_a === e.id).map((p: any) => { const id = p.correo && ids[p.correo]?.[e.email.toLowerCase()];
-      return { titulo: p.titulo, motivo: p.motivo, resumen: resumen[p.correo] ?? null, puntos: p.puntos, vence: p.vence, tipo: p.tipo, persona_id: p.persona_id, cliente: nombre[p.persona_id] ?? null, enlace: id ? `https://outlook.office.com/mail/deeplink/read/${encodeURIComponent(id)}` : null, nueva: nuevos.has(p.correo) }; });
+      return { titulo: p.titulo, motivo: p.motivo, resumen: resumen[p.correo] ?? null, puntos: p.puntos, vence: p.vence, tipo: p.tipo, persona_id: p.persona_id, cliente: nombre[p.persona_id] ?? null, enlace: id ? `https://outlook.office.com/mail/deeplink/read/${encodeURIComponent(id)}` : null, nueva: nuevos.has(p.correo), lista: listas.has(p.clave) }; });
     const notas: string[] = [];
     if (e.id === area("siniestros") && sin?.length) notas.push(`${sin.length} ${sin.length === 1 ? "siniestro del correo no está" : "siniestros del correo no están"} en el CRM: ${sin.slice(0, 6).map((s: any) => s.numero).join(", ")}${sin.length > 6 ? "…" : ""}`);
     if (e.email.toLowerCase() === FELIPE) {
@@ -97,7 +145,8 @@ Deno.serve(async (req) => {
   try {
     if (!tarea) {
       const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""), email = jwt ? (await db.auth.getUser(jwt)).data?.user?.email?.toLowerCase() : null;
-      const emp = email ? (await db.from("empleado").select("rol").eq("email", email).eq("activo", true).maybeSingle()).data : null;
+      const emp = email ? (await db.from("empleado").select("id,nombre,email,rol").eq("email", email).eq("activo", true).maybeSingle()).data : null;
+      if (emp && ["responder", "descartar"].includes(b.accion)) return res(await responder(emp, b));
       if (emp?.rol !== "gerente") return res({ error: "Sin acceso" }, 403);
       if (b.accion !== "vista") return res({ error: "Acción desconocida" }, 400);
       const xs = await dias(), { data: siniestros } = await db.rpc("agente_siniestros");
@@ -112,7 +161,8 @@ Deno.serve(async (req) => {
       const ia = await conIA().catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) }));
       const { error: e3 } = await db.rpc("agente_vincular"); if (e3) throw e3;
       const { data: aplicado, error: e2 } = await db.rpc("agente_aplicar", { para: paraCuando(new Date()) }); if (e2) throw e2;
-      return res({ buzones: r, vinculados, ia, aplicado });
+      const escritas = await respuestas().catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) }));
+      return res({ buzones: r, vinculados, ia, aplicado, respuestas: escritas });
     }
     if (b.accion === "dia") {
       if (!habil(bogota())) return res({ festivo: true });
