@@ -72,7 +72,8 @@ async function respuestas() {
   if (gasto.usd >= await par("agente_ia_tope")) return { tope: true };
   const { data: xs, error } = await db.rpc("agente_por_redactar", { n: 24 }); if (error) throw error;
   if (!xs?.length) return { escritas: 0 };
-  const { filas, usd, errores } = await redactar(xs as Caso[]);
+  const { data: saber } = await db.from("agente_saber").select("tema,destinatario,pregunta,plantilla,adjuntos,de_donde").eq("estado", "aprobada").order("ejemplos", { ascending: false }).limit(40);
+  const { filas, usd, errores } = await redactar(xs as Caso[], saber ?? []);
   if (filas.length) { const { error: e } = await db.from("agente_respuesta").upsert(filas, { onConflict: "clave", ignoreDuplicates: true }); if (e) throw e; }
   await db.from("config_interna").upsert({ k: "agente_ia_gasto", v: JSON.stringify({ ...gasto, usd: +(gasto.usd + usd).toFixed(5), respuestas: (gasto.respuestas ?? 0) + filas.length }) });
   return { escritas: filas.length, error: errores[0] ?? null };

@@ -12,16 +12,20 @@ Reglas:
 - cuerpo: español de Colombia, de usted, claro y breve, máximo 120 palabras. Saludo con el nombre si se sabe. Termina en la petición o el siguiente paso, sin firma.
 - Al cliente no le cuentes comentarios internos del equipo ni de la aseguradora.
 - falta: vacío si se puede enviar tal cual; si no, qué debe hacer o completar la persona antes, máximo 120 caracteres.
+- Si recibes respuestas tipo aprobadas por el equipo y una coincide con el caso, úsala como base: conserva su redacción y llena sus marcadores con los datos del caso; lo que no puedas llenar queda entre corchetes y va en falta.
 - util: false si la tarea no se resuelve con un correo (subir algo a un portal, una llamada, una reunión, un trámite interno); en ese caso deja cuerpo vacío.`;
 const S = { type: "string" };
 const ESQUEMA = { type: "object", additionalProperties: false, required: ["casos"], properties: { casos: { type: "array", items: { type: "object", additionalProperties: false, required: ["n", "util", "enviar_a", "asunto", "cuerpo", "falta"], properties: { n: { type: "integer" }, util: { type: "boolean" }, enviar_a: S, asunto: S, cuerpo: S, falta: S } } } } };
 export type Caso = { clave: string; mid: string; de: string; de_nombre: string | null; para: string[]; asunto: string; texto: string | null; titulo: string; cliente: string | null; cliente_correo: string | null; poliza: string | null; responsable: string };
-export async function redactar(xs: Caso[]) {
+export type Saber = { tema: string; destinatario: string; pregunta: string; plantilla: string; adjuntos: string[] | null; de_donde: string | null };
+export async function redactar(xs: Caso[], saber: Saber[] = []) {
+  // Solo lo que el equipo aprobó en Equipo y tiempos › Respuestas tipo.
+  const tipo = saber.length ? `<respuestas_tipo>\n${saber.map((k) => `- ${k.destinatario === "aseguradora" ? "A la aseguradora" : "Al cliente"}, ${k.tema}. Situación: ${k.pregunta}\n  Respuesta: ${k.plantilla.replace(/\s+/g, " ").slice(0, 900)}${k.adjuntos?.length ? `\n  Se adjunta: ${k.adjuntos.join(", ")}` : ""}${k.de_donde ? `\n  Sale de: ${k.de_donde}` : ""}`).join("\n")}\n</respuestas_tipo>\n` : "";
   const claude = new Anthropic({ timeout: 90_000, maxRetries: 1 }), filas: Record<string, unknown>[] = [], errores: string[] = []; let usd = 0;
   await Promise.all(Array.from({ length: Math.ceil(xs.length / 6) }, (_, i) => xs.slice(i * 6, i * 6 + 6)).map(async (g) => {
     try {
       const r = await claude.messages.create({ model: "claude-haiku-5-5", max_tokens: 16000, system: SISTEMA, output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA } },
-        messages: [{ role: "user", content: g.map((c, i) => `<caso n="${i + 1}">\nResponsable: ${c.responsable}\nTarea: ${c.titulo}\nCliente en el CRM: ${c.cliente ?? "sin identificar"}${c.cliente_correo ? ` <${c.cliente_correo}>` : ""}\nPóliza en el CRM: ${c.poliza ?? "sin identificar"}\nDe: ${c.de_nombre ?? ""} <${c.de}>\nPara: ${(c.para ?? []).join(", ")}\nAsunto: ${c.asunto}\n${(c.texto ?? "").replace(/https?:\/\/\S+/g, "").replace(/[ \t]+/g, " ").slice(0, 2500)}\n</caso>`).join("\n") }] } as any);
+        messages: [{ role: "user", content: tipo + g.map((c, i) => `<caso n="${i + 1}">\nResponsable: ${c.responsable}\nTarea: ${c.titulo}\nCliente en el CRM: ${c.cliente ?? "sin identificar"}${c.cliente_correo ? ` <${c.cliente_correo}>` : ""}\nPóliza en el CRM: ${c.poliza ?? "sin identificar"}\nDe: ${c.de_nombre ?? ""} <${c.de}>\nPara: ${(c.para ?? []).join(", ")}\nAsunto: ${c.asunto}\n${(c.texto ?? "").replace(/https?:\/\/\S+/g, "").replace(/[ \t]+/g, " ").slice(0, 2500)}\n</caso>`).join("\n") }] } as any);
       usd += r.usage.input_tokens * PRECIO.entra + r.usage.output_tokens * PRECIO.sale;
       if (r.stop_reason !== "end_turn") throw new Error(`se detuvo: ${r.stop_reason}`);
       const t = r.content.find((b: any) => b.type === "text") as any, vistos = new Set<number>();
