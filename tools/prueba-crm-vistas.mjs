@@ -121,3 +121,12 @@ h = pinta({ tipo: 'traslado', pj: '', dim: 'origen' }); assert(h.includes('<h1>C
 P.filtro({ tipo: 'nueva' }); P.comunes({ anio: 2025, hasta: 6, cia: 'SURA', ramo: 'Autos', asesor: 'e1' }); await P.produccion(mp);
 { const f = P.actual(); assert(f.anio === 2025 && f.hasta === 6 && f.aseguradora === 'SURA' && f.ramo === 'Autos' && f.asesor_id === 'e1' && mp.innerHTML.includes('$800'), 'filtros compartidos ' + JSON.stringify(f)); }
 console.log('HUMO_OK');
+// Embudo de autos: 5 personas, una por paso (la 5 compró sin marcar interés y cuenta en todos los pasos).
+{ const dia = (d) => new Date(Date.now() - d * 864e5).toISOString(), caso = (tel, x) => ({ tel, nombre: 'C' + tel, origen: 'Orgánico', canal: 'Cotizador web', producto: 'Autos', estado: 'cotizado', inicio: dia(5), ultima: dia(1), ...x });
+  const E = [caso('1', { estado: 'perdido' }), caso('2', { cotizado_en: dia(5) }), caso('3', { cotizado_en: dia(5), interes_en: dia(4) }), caso('4', { cotizado_en: dia(5), interes_en: dia(4), eligio_en: dia(4), precio: 900, nombre: 'Ana <b>' }), caso('5', { estado: 'ganado', ganado_en: dia(1) })];
+  const cod = toma('\nconst PASOS_AUTO', '\n}\n') + '\n}\n';
+  const ver = new Function('sb', 'todas', 'recordado', 'esc', 'cop', 'fechaLarga', 'masDias', 'segCom', 'enlazarCom', 'enlazar', cod + 'return embudoAutos;')(null, async () => E, {}, (v) => String(v ?? '').replace(/</g, '&lt;'), (v) => '$' + v, (v) => v, (d) => new Date(Date.now() + d * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }), () => '', () => {}, () => {});
+  const w = { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] }; await ver(w); const h = w.innerHTML;
+  assert(!/undefined|NaN/.test(h) && h.includes('<strong>20 %</strong><small>1 de 5 personas') && h.includes('Ana &lt;b>') && h.includes('$900') && !h.includes('>C3<'), 'embudo autos');
+  assert.deepEqual([...h.matchAll(/<b>\d\. [^<]+<\/b><span><b>(\d)<\/b>/g)].map((x) => +x[1]), [5, 4, 3, 2, 1], 'embudo autos: pasos');
+  console.log('ok embudo autos'); }

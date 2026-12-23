@@ -1,5 +1,5 @@
 // CSV de pólizas de autos emitidas que llegaron por Google Ads. Lo lee Google Ads (Data manager → HTTPS) con usuario "google" y la clave config_interna.ads_ventas_key.
-// Sin datos personales: gclid, hora, prima neta e id interno. Reglas y consentimiento en public.ads_ventas().
+// Sin datos personales: gclid, hora, comisión estimada e id interno. Reglas y consentimiento en public.ads_ventas().
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 Deno.serve(async (req) => {
