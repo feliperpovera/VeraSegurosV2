@@ -2530,7 +2530,7 @@ async function biblioteca(m, f) {
   if (f.ver === 'docs') {
     let c = sb.from('documento_cliente').select('ruta,nombre,carpeta,producto,tipo,anio,mes,persona_id', { count: 'exact' });
     if (limpio) c = c.ilike('ruta', `%${limpio.split(/\s+/).join('%')}%`);
-    if (f.anio) c = c.eq('anio', +f.anio);
+    if (f.anio) c = c.eq('anio', +f.anio); else c = c.or(`anio.is.null,anio.lte.${+hoy().slice(0, 4) + 1}`); // un nombre de archivo mal escrito da años como 2061: no van primero
     if (f.tipo) c = c.eq('tipo', f.tipo);
     const { data, count, error } = await c.order('anio', { ascending: false, nullsFirst: false }).order('mes', { ascending: false, nullsFirst: false }).order('ruta').range(desde, desde + POR_PAGINA - 1);
     if (error) throw error;
