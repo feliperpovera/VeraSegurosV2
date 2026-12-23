@@ -3,7 +3,7 @@
 // Agente Motor llama a ?cb=<id>.<token> con cada oferta (policy_list) o error (error_message).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import * as qualitas from "../_shared/qualitas.ts";
-import { cubre, llano, LLANO } from "../_shared/llano.ts";
+import { COBERTURA, cubre, textual } from "../_shared/coberturas.ts";
 import { codigoWaOk, enviarCodigoWa } from "../_shared/codigo_wa.ts";
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const API = "https://apipro.agentemotor.com";
@@ -467,7 +467,7 @@ function htmlSeguimiento(c: any, ofertas: any[], horas: number) {
   const wa = `https://wa.me/${TEL_VERA}?text=` + encodeURIComponent(`Hola Vera Seguros, soy ${d.nombre} ${d.apellido}. Quiero el seguro todo riesgo para la ${d.placa ? "placa " + d.placa : "(vehículo 0 km)"}${d.valor ? ` por debajo del valor Fasecolda (${peso(d.valor)})` : ""}.${c.opp_id ? " Ref. " + c.opp_id : ""}`);
   const det = (o: any) => `https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&det=${encodeURIComponent(String(o.id ?? ""))}&${u}#cotizador`;
   const cob = (o: any, tag: string) => (o.coberturas ?? []).find((x: any) => x.tag === tag)?.valor ?? "";
-  const dato = (o: any, tag: string) => { const v = cob(o, tag); return v ? `<tr><td style="padding:6px 10px 0 0;font-size:13px;color:#646a78;vertical-align:top;width:45%">${LLANO[tag]}</td><td style="padding:6px 0 0;font-size:13px;font-weight:700;vertical-align:top;color:${cubre(v) ? "#1d2433" : "#B23B4E"}">${esc(llano(tag, v))}</td></tr>` : ""; };
+  const dato = (o: any, tag: string) => { const v = cob(o, tag); return v ? `<tr><td style="padding:6px 10px 0 0;font-size:13px;color:#646a78;vertical-align:top;width:45%">${COBERTURA[tag]}</td><td style="padding:6px 0 0;font-size:13px;font-weight:700;vertical-align:top;color:${cubre(v) ? "#1d2433" : "#B23B4E"}">${esc(textual(v))}</td></tr>` : ""; };
   const tarjetas = propuesta(ofertas).map(({ o, tag }, k) => `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 12px;border:${k === 0 ? "2px solid #25D366" : "1px solid #e2e3e8"};border-radius:16px;background:${k === 0 ? "#f3fcf6" : "#ffffff"}">
     ${k === 0 && tag === "Premium" ? `<tr><td style="padding:10px 18px 0;font-size:13px;font-weight:800;color:#0f7a3a;letter-spacing:.02em">★ PROPUESTA ESTRELLA · el mejor precio en Premium</td></tr>` : ""}
@@ -496,7 +496,7 @@ function htmlSeguimiento(c: any, ofertas: any[], horas: number) {
     <div style="margin:20px 0 6px">${boton(wa, "Hablar por WhatsApp", "#25D366", "#0b2217")}${boton(`tel:+${TEL_VERA}`, "Llamar a un asesor", "#203152", "#ffffff")}${boton(`https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}&pdf=1&${u}#cotizador`, "Ver mi propuesta en PDF", "#e7ecf8", "#203152")}</div>
     <p style="font-size:13px;color:#646a78;text-align:center;margin:4px 0 0">Te acompañamos en la expedición, sin costo.</p>
   </div>
-  <p style="font-size:12px;color:#646a78;line-height:1.5;margin:16px 6px 0">Recibes este correo porque ${delCrm(d) ? "un asesor de Vera Seguros cotizó tu seguro contigo" : "cotizaste en veraseguros.com"} y autorizaste el contacto sobre tu cotización. Precios sujetos a inspección y aceptación de cada aseguradora. Vera Asesores Ltda., NIT 901.039.892-0, Medellín. Para no recibir más correos responde "no más".</p>
+  <p style="font-size:12px;color:#646a78;line-height:1.5;margin:16px 6px 0">Recibes este correo porque ${delCrm(d) ? "un asesor de Vera Seguros cotizó tu seguro contigo" : "cotizaste en veraseguros.com"} y autorizaste el contacto sobre tu cotización. Precios sujetos a inspección y aceptación de cada aseguradora. SMMLV o SMLMV: salario mínimo mensual legal vigente. SMDLV o SMLDV: salario mínimo diario legal vigente. Vera Asesores Ltda., NIT 901.039.892-0, Medellín. Para no recibir más correos responde "no más".</p>
   </div></div></body></html>`;
 }
 // Cotización hecha por el equipo en el cotizador del CRM: no es un cliente nuevo de la web.
