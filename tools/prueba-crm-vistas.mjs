@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import assert from 'node:assert';
 const src = fs.readFileSync(process.argv[2], 'utf8');
 const toma = (ini, fin) => { const a = src.indexOf(ini), b = src.indexOf(fin, a + 1); assert(a > 0 && b > a, ini); return src.slice(a, b); };
-const codigo = ['const esc = ', 'const cop = ', 'const hoy = ', 'const fecha = ', 'const nombreDe = ', 'const fechaLarga = ', 'const MESES = ', 'const ESTADO_REN = ', 'const TONO = ', 'const selEstado = ', 'const nombreMes = ', 'const anillo = '].map((k) => toma('\n' + k, '\n')).join('\n')
+const codigo = ['const esc = ', 'const cop = ', 'const hoy = ', 'const fecha = ', 'const nombreDe = ', 'const fechaLarga = ', 'const MESES = ', 'const ESTADO_REN = ', 'const TONO = ', 'const selEstado = ', 'const nombreMes = ', 'const anillo = ', 'const NOM_CONC = '].map((k) => toma('\n' + k, '\n')).join('\n')
   + toma('\nasync function todas(', '\n}\n') + '\n}\n' + toma('\nasync function renovaciones(', '\n}\n') + '\n}\n' + toma('\nconst ESTADOS_CONC', '\n}\n') + '\n}\n' + toma('\nasync function cruzada(', '\n}\n') + '\n}\n';
 const datos = {
   conciliacion_comision: [{ id: '1', persona_id: 'p1', cliente: 'Ana <b>', aseguradora: 'SURA', ramo: 'Autos', numero: '1', vigencia_desde: '2026-01-01', vigencia_hasta: '2027-01-01', prima: 1000, prima_pagada: 0, tasa_esperada: 0.125, comision_esperada: 125, esperada_hoy: 125, comision_pagada: 0, diferencia: 125, estado: 'Revisar', en_informes: false, colectiva: false },
@@ -18,7 +18,7 @@ const m = { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => []
 const enlazar = () => {}, personas = async () => ({ p1: { id: 'p1', nombre: 'Ana' } }), subirPolizas = () => {}, endosos = () => {}, guardo = () => {}, gestionar = () => {}, aviso = () => {};
 const { conciliacion, cruzada, renovaciones } = new Function('sb', 'recordado', 'equipo', 'yo', 'enlazar', 'personas', 'subirPolizas', 'endosos', 'guardo', 'gestionar', 'aviso', codigo + '\nreturn { conciliacion, cruzada, renovaciones };')(sb, recordado, equipo, yo, enlazar, personas, subirPolizas, endosos, guardo, gestionar, aviso);
 sb.rpc = async (f) => ({ data: f === 'conciliacion_filas' ? datos.conciliacion_comision : null, error: null });
-await conciliacion(m); assert(m.innerHTML.includes('Ana &lt;b&gt;') && m.innerHTML.includes('Revisar · 1') && !m.innerHTML.includes('HDI Hogar') && !/undefined|NaN/.test(m.innerHTML), 'conciliación');
+await conciliacion(m); assert(m.innerHTML.includes('Ana &lt;b&gt;') && m.innerHTML.includes('Por reclamar · 1') && !m.innerHTML.includes('HDI Hogar') && !/undefined|NaN/.test(m.innerHTML), 'conciliación');
 await conciliacion(m, '', ''); assert(m.innerHTML.includes('HDI Hogar') && m.innerHTML.indexOf('SURA Autos') < m.innerHTML.indexOf('HDI Hogar') && !/undefined|NaN/.test(m.innerHTML), 'conciliación todas');
 await cruzada(m); assert(m.innerHTML.indexOf('Luis') < m.innerHTML.indexOf('>Ana<') && /Monoproducto<\/small><strong>1</.test(m.innerHTML) && /Sin Salud<\/small><strong>1</.test(m.innerHTML) && !/undefined|NaN/.test(m.innerHTML), 'cruzada');
 await cruzada(m, 'Salud', 'e1'); assert(!m.innerHTML.includes('Luis'), 'cruzada filtro');
@@ -90,7 +90,7 @@ assert(h.includes('Cierre 2026 proyectado: $1.200') && h.includes('Cierre 2026 p
 assert(h.includes('<strong>$236</strong>') && h.includes('EBITDA por empleado: $92') && h.includes('Últimos 12 meses ÷ 5 empleados'), 'resumen: ingreso por empleado = (80 + 1.100) / 5 y EBITDA (20 + 440) / 5');
 h = await ver('pyg'); assert(h.includes('− Nómina y prestaciones') && h.includes('$660') === false && h.includes('<th class="n">$440</th>') && h.includes('<th class="n">$385</th>') && !h.includes('Depreciaciones') && !h.includes('− Impuestos') && graficas === 1, 'P&G');
 await new Promise((r) => setTimeout(r, 0)); assert(m.innerHTML.includes('Financiero'), 'P&G sigue en pie tras cargar la clasificación');
-h = await ver('ingresos'); assert(h.includes('HDI &lt;x>') && h.includes('<strong>10%</strong>') && h.includes('Juan') && h.includes('Revisar') && anios === 1, 'ingresos y comisiones');
+h = await ver('ingresos'); assert(h.includes('HDI &lt;x>') && h.includes('<strong>10%</strong>') && h.includes('Juan') && h.includes('Por reclamar') && anios === 1, 'ingresos y comisiones');
 h = await ver('flujo'); assert(h.includes('<strong>$1.320</strong>') && h.includes('<strong>$275</strong>') && h.includes('<strong>$300</strong>') && h.includes('solo egresos'), 'flujo: 11 × (120 − 95) = 275; proyección 300');
 h = await ver('rentabilidad'); assert(h.indexOf('<td>Vida &lt;v></td>') > 0 && h.indexOf('<td>Vida &lt;v></td>') < h.indexOf('<td>Autos</td>') && h.includes('Sin cruzar con una póliza'), 'rentabilidad por ramo');
 h = await ver('rentabilidad', { dim: 'cliente' }); assert(h.includes('Ana &lt;b>') && h.includes('data-p="p1"'), 'rentabilidad por cliente');

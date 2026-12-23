@@ -124,7 +124,7 @@ begin
   -- Respondido o pagado: la tarea se cierra sola.
   update public.tarea x set cerrada_at = now(), resultado = 'hecho' where x.cerrada_at is null and (x.clave like 'correo:%' or x.clave like 'cobro:%' or x.clave like 'siniestro:%')
     and (x.clave not like 'correo:%' or x.creado > now() - make_interval(days => (select valor::int - 1 from public.parametro where clave = 'agente_dias'))) -- un correo viejo sin respuesta no se da por hecho
-    and not exists (select 1 from public.agente_plan() p where p.clave = x.clave);
+    and not exists (select 1 from public.agente_plan() p where p.clave = x.clave and p.tipo <> 'tarea');
   get diagnostics c = row_count;
   insert into public.tarea (clave, asignada_a, titulo, vence, persona_id) select p.clave, p.asignada_a, p.titulo, p.vence, p.persona_id from public.agente_plan() p where p.tarea_id is null and p.tipo <> 'tarea' and p.asignada_a is not null on conflict (clave) do nothing;
   get diagnostics t = row_count;
