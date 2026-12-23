@@ -46,7 +46,7 @@ export function clasificar(c: Correo): Clase {
 }
 
 // ——— Correo de la mañana ———
-export type Item = { titulo: string; motivo: string; puntos: number; vence?: string | null; cliente?: string | null; persona_id?: string | null; enlace?: string | null; tipo: string; nueva?: boolean };
+export type Item = { titulo: string; motivo: string; resumen?: string | null; puntos: number; vence?: string | null; cliente?: string | null; persona_id?: string | null; enlace?: string | null; tipo: string; nueva?: boolean };
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 export const repartir = (xs: Item[]) => {
   const o = [...xs].sort((a, b) => b.puntos - a.puntos), primero = o.filter((x) => x.puntos >= 65).slice(0, 5), resto = o.filter((x) => !primero.includes(x));
@@ -55,7 +55,7 @@ export const repartir = (xs: Item[]) => {
 export function correoDia(d: { nombre: string; fecha: string; items: Item[]; notas: string[]; informativos: number; prueba?: boolean }) {
   const { primero, hoy, despues } = repartir(d.items), CRM = "https://veraseguros.com/crm/";
   const fila = (x: Item, n?: number) => `<tr>${n ? `<td style="vertical-align:top;width:34px;padding:12px 0"><span style="display:inline-block;width:24px;height:24px;line-height:24px;border-radius:12px;background:#1d2433;color:#fff;text-align:center;font-weight:600;font-size:13px">${n}</span></td>` : ""}
-    <td style="padding:${n ? 12 : 8}px 0;border-bottom:1px solid #eceef2"><b style="font-size:${n ? 15 : 14}px;font-weight:${n ? 600 : 500}">${esc(x.titulo)}</b><br><span style="color:#5b6170;font-size:13px">${esc([x.cliente, x.motivo].filter(Boolean).join(" · "))}</span>${x.enlace ? ` <a href="${esc(x.enlace)}" style="font-size:13px;color:#0b57d0;white-space:nowrap">Ver correo</a>` : ""}</td></tr>`;
+    <td style="padding:${n ? 12 : 8}px 0;border-bottom:1px solid #eceef2"><b style="font-size:${n ? 15 : 14}px;font-weight:${n ? 600 : 500}">${esc(x.titulo)}</b><br>${x.resumen ? `<span style="font-size:14px;color:#3a4050">${esc(x.resumen)}</span><br>` : ""}<span style="color:#5b6170;font-size:13px">${esc([x.cliente, x.motivo].filter(Boolean).join(" · "))}</span>${x.enlace ? ` <a href="${esc(x.enlace)}" style="font-size:13px;color:#0b57d0;white-space:nowrap">Ver correo</a>` : ""}</td></tr>`;
   const bloque = (t: string, xs: Item[], num = false, tope = 12) => xs.length ? `<h2 style="font-size:16px;margin:26px 0 4px">${t}${num ? "" : ` (${xs.length})`}</h2><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse">${xs.slice(0, tope).map((x, i) => fila(x, num ? i + 1 : undefined)).join("")}</table>${xs.length > tope ? `<p style="color:#5b6170;font-size:13px;margin:8px 0 0">Y ${xs.length - tope} más en el CRM.</p>` : ""}` : "";
   const asunto = `Tu día en Vera · ${d.fecha}: ${primero.length ? `${primero.length} ${primero.length === 1 ? "prioridad" : "prioridades"}` : "sin urgencias"}`;
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f5f5f7;padding:24px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:620px;margin:0 auto;background:#fff;border:1px solid #e2e3e8;border-radius:22px;padding:28px;color:#1d2433;font-size:15px;line-height:1.45">
