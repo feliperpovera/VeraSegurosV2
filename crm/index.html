@@ -1978,11 +1978,19 @@ async function embudoAutos(m, f = recordado.embudoAutos ?? { dias: 90, origen: '
 async function cruzada(m, falta, asesor) {
   if (falta == null) [falta, asesor] = recordado.cruzada ?? ['', ''];
   recordado.cruzada = [falta, asesor];
-  const filas = await todas(() => sb.from('venta_cruzada').select('*')), RAMOS = ['Salud', 'Vida', 'Autos', 'Hogar'];
+  const [filas, { data: recs }] = await Promise.all([todas(() => sb.from('venta_cruzada').select('*')), sb.from('recomendacion').select('id,persona_id,regla,producto,motivo,evidencia,estado').in('estado', ['nueva', 'oportunidad']).order('id').limit(1000)]), RAMOS = ['Salud', 'Vida', 'Autos', 'Hogar'];
+  // Recomendaciones del agente: reglas sobre lo que leyó el lector de documentos (carro con prenda sin vida deudores, salud con hijos sin vida). Primero las de mayor prima.
+  const primaDe = Object.fromEntries(filas.map((x) => [x.id, +x.prima || 0])), genteRec = await personas(recs ?? [], 'id,nombre,telefono,asesor_id,no_contactar');
+  const nuevas = (recs ?? []).filter((x) => x.estado === 'nueva' && (!asesor || genteRec[x.persona_id]?.asesor_id === asesor)).sort((a, b) => (primaDe[b.persona_id] ?? 0) - (primaDe[a.persona_id] ?? 0)), yaOp = (recs ?? []).filter((x) => x.estado === 'oportunidad').length;
   const de = filas.filter((x) => !asesor || x.asesor_id === asesor), lista = de.filter((x) => !falta || x.falta.includes(falta)).sort((a, b) => (+b.prima || 0) - (+a.prima || 0));
   m.innerHTML = `<div class="cab"><h1>Venta cruzada</h1>
       <div class="fila"><select id="falta"><option value="">Le falta: cualquiera</option>${RAMOS.map((r) => `<option${r === falta ? ' selected' : ''}>${r}</option>`).join('')}</select>
       <select id="asesor"><option value="">Asesor: todos</option>${equipo.filter((e) => filas.some((x) => x.asesor_id === e.id)).map((e) => `<option value="${e.id}"${e.id === asesor ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></div></div>
+    ${nuevas.length || yaOp ? `<div class="card scroll"><div class="cab" style="margin:0 0 4px"><h2 style="margin:0">Recomendaciones del agente</h2><span class="muted">${plural(nuevas.length, 'por abrir', 'por abrir')} · ${yaOp} ya ${yaOp === 1 ? 'es oportunidad' : 'son oportunidad'}</span></div>
+      <p class="muted" style="margin:0 0 10px">Salen de las pólizas que leyó el lector de documentos. Cada mañana el agente abre como oportunidad las de mayor prima; aquí puedes abrir o descartar las demás.</p>
+      ${nuevas.length ? `<table><tr><th>Cliente</th><th>Recomienda</th><th>Por qué</th><th></th></tr>${nuevas.slice(0, 40).map((x) => `<tr><td><a href="#" data-p="${x.persona_id}"><b>${esc(genteRec[x.persona_id]?.nombre ?? 'Ver cliente')}</b></a><br><span class="muted">${esc(nombreDe(genteRec[x.persona_id]?.asesor_id))}${primaDe[x.persona_id] ? ` · ${cop(primaDe[x.persona_id])}` : ''}</span></td>
+        <td><span class="chip curso">${esc(x.producto)}</span></td><td>${esc(x.motivo)}${x.evidencia ? `<br>${enlaceDoc(x.evidencia, 'Ver el documento')}` : ''}</td>
+        <td><div class="fila" style="flex-wrap:nowrap"><button class="s" data-rec-si="${x.id}">Abrir oportunidad</button><button class="s" data-rec-no="${x.id}">No aplica</button></div></td></tr>`).join('')}</table>${nuevas.length > 40 ? `<p class="muted">Se muestran 40 de ${nuevas.length}.</p>` : ''}` : '<p class="vacio">Todas las recomendaciones ya son oportunidades.</p>'}</div>` : ''}
     <div class="kpis"><div class="kpi"><small>Clientes con oportunidad</small><strong>${de.length}</strong></div>
       <div class="kpi"><small>Monoproducto</small><strong>${de.filter((x) => !String(x.tiene).includes(', ')).length}</strong><small>Tienen un solo ramo</small></div>
       ${RAMOS.map((r) => `<div class="kpi"><small>Sin ${r}</small><strong>${de.filter((x) => x.falta.includes(r)).length}</strong></div>`).join('')}</div>
@@ -1996,6 +2004,14 @@ async function cruzada(m, falta, asesor) {
     <p class="muted">Personas con al menos un seguro vigente. No incluye empresas, clientes archivados ni los que pidieron no ser contactados.</p>`;
   m.querySelector('#falta').onchange = (e) => cruzada(m, e.target.value, asesor);
   m.querySelector('#asesor').onchange = (e) => cruzada(m, falta, e.target.value);
+  m.querySelectorAll('[data-rec-si]').forEach((b) => b.onclick = async () => { const x = recs.find((y) => y.id === +b.dataset.recSi); b.disabled = true;
+    const { data: o, error } = await sb.from('oportunidad').insert({ persona_id: x.persona_id, producto: x.producto, origen: 'recomendación', etapa: 'nuevo', asesor_id: genteRec[x.persona_id]?.asesor_id ?? yo.id }).select('id').single();
+    if (error || !(await guardo(sb.from('recomendacion').update({ estado: 'oportunidad', oportunidad_id: o.id, por: yo.id, actualizado: new Date().toISOString() }).eq('id', x.id)))) { b.disabled = false; return aviso('No se pudo abrir la oportunidad.', { error: true }); }
+    aviso(`Oportunidad de ${x.producto} abierta.`); cruzada(m, falta, asesor); });
+  m.querySelectorAll('[data-rec-no]').forEach((b) => b.onclick = async () => { const x = recs.find((y) => y.id === +b.dataset.recNo);
+    const nota = await ventana(`<h2>¿Por qué no aplica?</h2><p class="muted">${esc(x.motivo)}</p><input id="rNota" placeholder="ej: ya tiene vida con otra compañía" maxlength="140" aria-label="Por qué no aplica" style="width:100%"><div class="fila der"><button class="s" data-no>Cancelar</button><button class="b" data-si>Descartar</button></div>`,
+      (v) => v.querySelector('#rNota').focus(), (v) => v.querySelector('#rNota').value.trim() || 'No aplica');
+    if (nota && await guardo(sb.from('recomendacion').update({ estado: 'descartada', nota, por: yo.id, actualizado: new Date().toISOString() }).eq('id', x.id))) { aviso('Recomendación descartada.'); cruzada(m, falta, asesor); } });
   enlazar(m);
 }
 
