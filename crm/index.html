@@ -816,7 +816,7 @@ function pintarProduccion(m) {
 
 // ───────── Cancelaciones: lo que Vera pierde por mes. Une el CRM (no renovó, mora, canceladas), las carpetas "…-Cancelada" de OneDrive
 // (desde 2014) y los avisos de cancelación del correo. No cuentan los cambios de compañía hechos por Vera, duplicados ni pólizas de otro asesor.
-const MOTIVO_CANC = { solicitud_cliente: 'Decisión personal', precio: 'Precio / economía', otro_seguro: 'Tiene otro seguro o prepagada', servicio: 'Servicio', mora: 'Mora', fin_credito: 'Terminó el crédito', venta_bien: 'Vendió el bien', empleo: 'Cambio de empleo', se_fue_del_pais: 'Se fue del país', fallecimiento: 'Fallecimiento', cambio_asesor: 'Se fue con otro asesor', otro: 'Otro' };
+const MOTIVO_CANC = { solicitud_cliente: 'Decisión personal', precio: 'Precio / economía', otro_seguro: 'Tiene otro seguro o prepagada', servicio: 'Servicio', mora: 'Mora', fin_credito: 'Terminó el crédito', venta_bien: 'Vendió el bien', perdida_total: 'Pérdida total', empleo: 'Cambio de empleo', se_fue_del_pais: 'Se fue del país', fallecimiento: 'Fallecimiento', cambio_asesor: 'Se fue con otro asesor', otro: 'Otro' };
 const FUENTE_CANC = { crm: 'CRM', onedrive: 'OneDrive', correo: 'Correo' };
 function barrasMes(vals, etiquetas, fmt, activo, antes) {
   const max = Math.max(1, ...vals, ...(antes ?? []));
@@ -993,7 +993,8 @@ async function finAnios(m, pref = prefFin()) {
 }
 // ───────── Financiero: tablero gerencial (gerencia y junta). Todo sale de financiero_tablero() y se calcula aquí. Regla del dueño: lo que no tiene dato real no se monta (ni tarjeta, ni fila, ni pestaña) ─────────
 const FIN_TABS = [['resumen', 'Resumen'], ['pyg', 'Resultados'], ['ingresos', 'Ingresos y comisiones'], ['flujo', 'Flujo de caja'], ['rentabilidad', 'Rentabilidad'], ['renovaciones', 'Renovaciones futuras'], ['personas', 'Personas'], ['valoracion', 'Valoración'], ['alertas', 'Alertas']];
-const ESTADOS_PEND = ['Revisar', 'Sin informe', 'En proceso', 'Cartera'];
+const NOM_CONC = { Revisar: 'Por reclamar', Confirmar: 'Por confirmar', 'En proceso': 'En plazo', 'Sin informe': 'Falta el informe', Cartera: 'El cliente debe', 'Al día': 'Al día (por cuotas)', Pagado: 'Pagada', Cerrada: 'No se cobra', 'Pendiente futuro': 'Aún no inicia' };
+const ESTADOS_PEND = ['Revisar']; // lo que ya debió pagar la aseguradora; lo que está en plazo o en cartera va aparte
 let finD = null, finHora = 0;
 const kpiSi = (t, v, s = '') => (v == null || v === '—' ? '' : `<div class="kpi"><small>${t}</small><strong>${v}</strong><small>${s || '&nbsp;'}</small></div>`); // sin dato no hay tarjeta
 const pctTxt = (v, d = 1) => (v == null || !isFinite(v) ? '—' : (v * 100).toLocaleString('es-CO', { maximumFractionDigits: d }) + '%');
@@ -1082,7 +1083,7 @@ const FIN_VISTAS = {
       { t: 'Margen EBITDA', v: pctTxt(I.margen), sem: semaforo(I.margen * 100, P.fin_ebitda_alerta, P.fin_ebitda_objetivo), var: I.margenB == null ? '' : `${puntos(I.margen, I.margenB)} vs ${B}`, serie: razon('ebitda', 'ingresos'), pie: cierra(I.cierreEb == null || !I.cierreIng ? null : pctTxt(I.cierreEb / I.cierreIng)) },
       { t: 'Utilidad neta aproximada', v: copN(I.un), sem: semaforo(I.mneto * 100, P.fin_neto_alerta, P.fin_neto_objetivo), var: I.un == null ? '' : `Margen ${pctTxt(I.mneto)}${I.unB == null ? '' : ` · ${pct(I.un, I.unB)} vs ${B}`}`, serie: ult12('neta'), pie: cierra(I.cierreUn == null ? null : cop(I.cierreUn)) },
       { t: 'Flujo de caja neto', v: copN(flu), var: vs(flu, fluB), serie: ult12('flujo'), pie: cierra(cierre('flujo') == null ? null : cop(cierre('flujo'))) },
-      { t: 'Comisiones pendientes', v: I.actual ? cop(I.pend) : '—', var: 'Esperado y no pagado a hoy, según Conciliación', pie: '' },
+      { t: 'Comisiones por reclamar', v: I.actual ? cop(I.pend) : '—', var: 'Ya debieron pagarse, según Conciliación', pie: '' },
       { t: 'Retención de clientes', v: pctTxt(I.retCli), sem: semaforo(I.retCli * 100, P.fin_ret_clientes_alerta, P.fin_ret_clientes_objetivo), var: I.retCli == null ? '' : `${Number(D.ret.perdidos).toLocaleString('es-CO')} perdidos de ${Number(D.ret.base).toLocaleString('es-CO')} clientes de hace 12 meses`, pie: '' },
       { t: 'Ingresos por empleado', v: I.emp && I.ing12 != null ? cop(I.ing12 / I.emp) : '—', var: I.emp ? `Últimos 12 meses ÷ ${Number(I.emp).toLocaleString('es-CO')} empleados` : '', pie: I.emp && I.eb12 != null ? `EBITDA por empleado: ${cop(I.eb12 / I.emp)}` : '' },
     ];
@@ -1145,15 +1146,15 @@ const FIN_VISTAS = {
     return { html: `<div class="kpis">${kpiSi('Comisión pagada a hoy', cop(tq), `${pct(suma('qa'), suma('qb'))} vs ${B}, mismos meses${suma('sin') ? ` · ${cop(suma('sin'))} aún sin informe` : ''}`)}${tc ? kpiSi('En camino', cop(tc), 'Estimado: pólizas de los últimos 90 días que llegaron por correo y aún no pagan comisión') : ''}
         ${kpiSi('Tasa efectiva de comisión', pctTxt(I.tasa), I.tasaB == null ? 'Comisiones ÷ primas de los informes' : `${puntos(I.tasa, I.tasaB)} vs ${B}`)}
         ${totTip ? kpiSi('Comisión de negocios nuevos', pctTxt(tip('nueva') / totTip, 0), `${cop(tip('nueva'))} del detalle por póliza`) + kpiSi('Comisión de renovaciones', pctTxt(tip('renovacion') / totTip, 0), `${cop(tip('renovacion'))} · sin cruzar ${pctTxt(tip('sin') / totTip, 0)}`) : ''}
-        ${I.actual ? kpiSi('Comisiones pendientes', cop(I.pend), 'Esperado y no pagado a hoy') : ''}</div>
+        ${I.actual ? kpiSi('Comisiones por reclamar', cop(I.pend), 'Ya debieron pagarse, según Conciliación') : ''}</div>
       <div class="card scroll"><h2>Comisiones por aseguradora · ene–${MESES[Math.max(hasta, 1) - 1].toLowerCase()} ${A}</h2><table><tr><th>Aseguradora</th><th class="n">Primas</th><th class="n">Comisión</th><th class="n">Tasa efectiva</th><th class="n">Participación</th><th class="n">vs ${B}</th><th>Al día hasta</th>${tc ? '<th class="n">En camino</th>' : ''}</tr>
         ${filas.map(([c, x]) => `<tr><td>${esc(c)}</td><td class="n">${cop(x.p)}</td><td class="n">${cop(x.q)}</td><td class="n">${x.p ? pctTxt(x.q / x.p) : '—'}</td><td class="n">${tq ? pctTxt(x.q / tq) : '—'}</td><td class="n">${pct(x.qa, x.qb)}</td><td>${x.mes ? MESES[x.mes - 1] : '—'}${x.parcial ? ' <span class="chip">parcial</span>' : ''}${x.arl && x.arl < x.mes ? ` <span class="muted">ARL ${MESES[x.arl - 1].toLowerCase()}</span>` : ''}</td>${tc ? `<td class="n">${camino[c] ? cop(camino[c]) : '—'}</td>` : ''}</tr>`).join('')}
         <tr><th>Total</th><th class="n">${cop(tp)}</th><th class="n">${cop(tq)}</th><th class="n">${tp ? pctTxt(tq / tp) : '—'}</th><th></th><th class="n">${pct(suma('qa'), suma('qb'))}</th><th></th>${tc ? `<th class="n">${cop(tc)}</th>` : ''}</tr></table>
         <small class="muted">Informes de cada compañía (incluye ARL), más lo facturado o avisado por correo cuyo informe no está cargado${suma('sin') ? `: ${filas.filter(([, x]) => x.sin).map(([c, x]) => `${esc(c)} ${cop(x.sin)}`).join(', ')}` : ''}. «Parcial» = el mes sigue abierto; no entra en la comparación con ${B}. Algunas compañías no informan prima en todos los meses, por eso su tasa puede verse alta.</small></div>
       <div class="grid2">${totRep ? `<div class="card scroll"><h2>Reparto de comisiones</h2><table><tr><th>Quién</th><th class="n">Comisión</th><th class="n">Parte</th></tr>${Object.entries(rep).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<tr><td>${esc(c === 'VERA' ? 'Vera (agencia)' : equipo.find((e) => e.codigo === c)?.nombre ?? c)} <span class="muted">${esc(c)}</span></td><td class="n">${cop(v)}</td><td class="n">${pctTxt(v / totRep)}</td></tr>`).join('')}</table>
           <small class="muted">Solo las comisiones del Maestro de SURA traen reparto. Lo que no es de Vera son las comisiones a terceros.</small></div>` : ''}
-        ${I.actual && D.conc.length ? `<div class="card scroll"><h2>Comisiones pendientes por estado</h2><table><tr><th>Estado</th><th class="n">Pólizas</th><th class="n">Esperado a hoy</th><th class="n">Pagado</th><th class="n">Por recibir</th></tr>${D.conc.map((x) => `<tr><td>${esc(x[0])}</td><td class="n">${Number(x[1]).toLocaleString('es-CO')}</td><td class="n">${cop(x[3])}</td><td class="n">${cop(x[4])}</td><td class="n">${cop(x[2])}</td></tr>`).join('')}</table>
-          <small class="muted">Foto de hoy de la Conciliación de comisiones (pólizas activas). Pendientes = Revisar, Sin informe, En proceso y Cartera.</small></div>` : ''}</div>
+        ${I.actual && D.conc.length ? `<div class="card scroll"><h2>Conciliación por estado</h2><table><tr><th>Estado</th><th class="n">Pólizas</th><th class="n">Esperado a hoy</th><th class="n">Pagado</th><th class="n">Por recibir</th></tr>${D.conc.map((x) => `<tr><td>${esc(NOM_CONC[x[0]] ?? x[0])}</td><td class="n">${Number(x[1]).toLocaleString('es-CO')}</td><td class="n">${cop(x[3])}</td><td class="n">${cop(x[4])}</td><td class="n">${cop(x[2])}</td></tr>`).join('')}</table>
+          <small class="muted">Foto de hoy de la Conciliación de comisiones (pólizas activas). Solo «Por reclamar» es plata atrasada.</small></div>` : ''}</div>
       <div id="finAnios"></div>`,
       despues: (m) => finAnios(m.querySelector('#finAnios')) };
   },
@@ -1786,21 +1787,24 @@ async function renovaciones(m, anio, estado = '', mes, ramo = '', cia = '') {
 }
 
 // ───────── Conciliación de comisiones: lo que la aseguradora debía pagar contra lo que pagó (vista conciliacion_comision) ─────────
-const ESTADOS_CONC = { Revisar: 'mal', 'En proceso': 'alerta', Cartera: 'alerta', Pagado: 'ok', 'Pendiente futuro': '', 'Sin informe': '' };
+const ESTADOS_CONC = { Revisar: 'mal', Confirmar: 'alerta', 'En proceso': 'alerta', 'Sin informe': '', Cartera: 'alerta', 'Al día': 'ok', Pagado: 'ok', Cerrada: '', 'Pendiente futuro': '' };
 async function conciliacion(m, estado, cia) {
   if (estado == null) [estado, cia] = recordado.conciliacion ?? ['Revisar', ''];
   recordado.conciliacion = [estado, cia];
   const { data: filas, error } = await sb.rpc('conciliacion_filas'); if (error) throw error;
   const de = filas.filter((x) => !cia || x.aseguradora === cia), suma = (xs, k) => xs.reduce((a, x) => a + (+x[k] || 0), 0);
-  const rev = de.filter((x) => x.estado === 'Revisar'), sinCruce = rev.filter((x) => !x.en_informes);
+  const en = (...e) => de.filter((x) => e.includes(x.estado)), mas = (xs) => xs.reduce((t, x) => t + Math.max(0, +x.diferencia || 0), 0), rev = en('Revisar'), conf = en('Confirmar'), plazo = en('En proceso', 'Sin informe', 'Cartera');
+  const motivos = {}; if (estado === 'Cerrada' || estado === 'Confirmar') for (const x of en(estado)) { const g = motivos[x.motivo] ??= [0, 0]; g[0]++; g[1] += Math.max(0, +(x.no_cobrado ?? x.diferencia) || 0); }
   const lista = de.filter((x) => !estado || x.estado === estado).sort((a, b) => (b.diferencia ?? -Infinity) - (a.diferencia ?? -Infinity));
   const plata = (n) => n == null ? '—' : cop(n);
   m.innerHTML = `<div class="cab"><h1>Conciliación de comisiones</h1>
       <select id="cia"><option value="">Aseguradora: todas</option>${[...new Set(filas.map((x) => x.aseguradora).filter(Boolean))].sort().map((c) => `<option${c === cia ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-    <div class="kpis"><div class="kpi"><small>Comisión esperada</small><strong>${cop(suma(de, 'comision_esperada'))}</strong><small>A hoy: ${cop(suma(de, 'esperada_hoy'))} · ${de.length} pólizas</small></div>
-      <div class="kpi"><small>Comisión pagada</small><strong class="up">${cop(suma(de, 'comision_pagada'))}</strong><small>Según los informes de las aseguradoras</small></div>
-      <div class="kpi"><small>Por reclamar (Revisar)</small><strong class="down">${cop(suma(rev, 'diferencia'))}</strong><small>${rev.length} pólizas${sinCruce.length ? ` · ${cop(suma(sinCruce, 'diferencia'))} en ${sinCruce.length} cuyo número no aparece en los informes` : ''}</small></div></div>
-    <div class="segmento" style="margin-bottom:12px">${['', ...Object.keys(ESTADOS_CONC)].map((e) => `<button data-est="${e}" aria-pressed="${e === estado}">${e || 'Todas'} · ${e ? de.filter((x) => x.estado === e).length : de.length}</button>`).join('')}</div>
+    <div class="kpis"><div class="kpi"><small>Por reclamar</small><strong class="down">${cop(mas(rev))}</strong><small>${rev.length} pólizas de más de 60 días sin el pago de la aseguradora</small></div>
+      <div class="kpi"><small>Por confirmar</small><strong>${cop(mas(conf))}</strong><small>${conf.length} pólizas: verificar si siguen vivas antes de reclamar</small></div>
+      <div class="kpi"><small>En plazo</small><strong>${cop(mas(plazo))}</strong><small>${plazo.length} pólizas recientes, sin informe o que el cliente debe</small></div>
+      <div class="kpi"><small>Comisión pagada</small><strong class="up">${cop(suma(de, 'comision_pagada'))}</strong><small>Según los informes de las aseguradoras</small></div></div>
+    <div class="segmento" style="margin-bottom:12px">${['', ...Object.keys(ESTADOS_CONC)].map((e) => `<button data-est="${e}" aria-pressed="${e === estado}">${e ? NOM_CONC[e] : 'Todas'} · ${e ? de.filter((x) => x.estado === e).length : de.length}</button>`).join('')}</div>
+    ${Object.keys(motivos).length ? `<div class="card scroll"><table><tr><th>Motivo</th><th class="n">Pólizas</th><th class="n">Comisión estimada</th></tr>${Object.entries(motivos).sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, v]]) => `<tr><td>${esc(k)}</td><td class="n">${n}</td><td class="n">${cop(v)}</td></tr>`).join('')}</table></div>` : ''}
     ${lista.length ? `<div class="card scroll"><table>
       <tr><th>Cliente</th><th>Póliza</th><th>Vigencia</th><th class="n">Prima</th><th class="n">Prima pagada</th><th class="n">Tasa</th><th class="n">Esperada</th><th class="n">Pagada</th><th class="n">Diferencia</th><th>Estado</th></tr>
       ${lista.slice(0, 300).map((x) => `<tr><td>${x.persona_id ? `<a href="#" data-p="${x.persona_id}">${esc(x.cliente ?? 'Ver cliente')}</a>` : '<span class="muted">Sin cliente</span>'}</td>
@@ -1809,10 +1813,10 @@ async function conciliacion(m, estado, cia) {
         <td class="n">${plata(x.prima)}${x.forma_pago ? `<br><span class="muted">${esc(x.forma_pago)}</span>` : ''}</td><td class="n">${plata(x.prima_pagada)}${x.ultimo_pago ? `<br><span class="muted">último ${esc(fechaLarga(x.ultimo_pago))}</span>` : ''}</td>
         <td class="n">${x.tasa_esperada == null ? '—' : (x.tasa_esperada * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + '%'}</td><td class="n">${plata(x.esperada_hoy)}</td><td class="n">${plata(x.comision_pagada)}</td>
         <td class="n ${x.diferencia > 0 ? 'vencida' : ''}">${plata(x.diferencia)}</td>
-        <td><span class="chip ${ESTADOS_CONC[x.estado] ?? ''}">${esc(x.estado)}</span>${x.en_informes ? '' : '<br><span class="muted">No aparece en informes</span>'}</td></tr>`).join('')}</table></div>
+        <td><span class="chip ${ESTADOS_CONC[x.estado] ?? ''}">${esc(NOM_CONC[x.estado] ?? x.estado)}</span>${x.motivo ? `<br><span class="muted">${esc(x.motivo)}</span>` : x.en_informes ? '' : '<br><span class="muted">No aparece en informes</span>'}</td></tr>`).join('')}</table></div>
       ${lista.length > 300 ? `<p class="muted">Se muestran las 300 de mayor diferencia, de ${lista.length}.</p>` : ''}`
       : '<div class="card"><p class="vacio">No hay pólizas con ese filtro.</p></div>'}
-    <p class="muted">Pólizas con vigencia iniciada este año o el anterior. La tasa esperada es la mediana de lo que esa aseguradora ha pagado en ese ramo. La esperada es prima × tasa (proporcional al tiempo corrido si se paga por cuotas; en colectivas, sobre lo cobrado). Revisar: inició hace más de 60 días, sin cartera pendiente, y le han pagado menos de la mitad. Si el número no aparece en los informes, puede estar pagada bajo otra póliza (la madre de una colectiva).</p>`;
+    <p class="muted">Pólizas con vigencia iniciada este año o el anterior. No se cobran: cambios de intermediario (hasta la próxima vigencia), certificados que se pagan en la colectiva, canceladas y vigencias terminadas. Por confirmar: sin carátula ni pago, reversadas por la aseguradora o que dejaron de pagarse. La tasa es la que la aseguradora ya pagó en esa póliza; si no ha pagado, la mediana del ramo.</p>`;
   m.querySelector('#cia').onchange = (e) => conciliacion(m, estado, e.target.value);
   m.querySelectorAll('[data-est]').forEach((b) => b.onclick = () => conciliacion(m, b.dataset.est, cia));
   enlazar(m);
@@ -2640,7 +2644,7 @@ function formPoliza(m, p, pols, x = null, base = null) {
   };
 }
 const QUITAR = { cancelada: 'Se canceló', no_renueva: 'No renovó (terminó su vigencia)', trasladada: 'La pasamos a otra compañía', cambio_asesor: 'Se fue con otro asesor o intermediario', duplicada: 'Está repetida en el CRM', anulada: 'Registro errado: no existe o no es póliza' };
-const MOTIVOS_CANC = { solicitud_cliente: 'Solicitud del cliente', mora: 'Mora', venta_bien: 'Vendió el bien', precio: 'Precio', servicio: 'Servicio', cambio_asesor: 'Cambio de asesor', fin_credito: 'Fin del crédito', otro_seguro: 'Tomó otro seguro', fallecimiento: 'Fallecimiento', se_fue_del_pais: 'Se fue del país', empleo: 'Empleo', otro: 'Otro' };
+const MOTIVOS_CANC = { solicitud_cliente: 'Solicitud del cliente', mora: 'Mora', venta_bien: 'Vendió el bien', perdida_total: 'Pérdida total', precio: 'Precio', servicio: 'Servicio', cambio_asesor: 'Cambio de asesor', fin_credito: 'Fin del crédito', otro_seguro: 'Tomó otro seguro', fallecimiento: 'Fallecimiento', se_fue_del_pais: 'Se fue del país', empleo: 'Empleo', otro: 'Otro' };
 function quitarPoliza(m, p, x) {
   m.innerHTML = `<p><a href="#" id="volver">← ${esc(p.nombre)}</a></p><form class="card" id="f"><h2>Quitar ${esc(x.ramo)} N.º ${esc(x.numero)}</h2>
     <p class="muted">Nada se borra: la póliza queda marcada, sale de donde corresponde (vigentes, Producción, renovaciones) y se puede deshacer desde "Cambios".</p>
