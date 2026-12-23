@@ -20,7 +20,7 @@ export async function redactar(xs: Caso[]) {
   const claude = new Anthropic({ timeout: 90_000, maxRetries: 1 }), filas: Record<string, unknown>[] = [], errores: string[] = []; let usd = 0;
   await Promise.all(Array.from({ length: Math.ceil(xs.length / 6) }, (_, i) => xs.slice(i * 6, i * 6 + 6)).map(async (g) => {
     try {
-      const r = await claude.messages.create({ model: "claude-haiku-5-5", max_tokens: 8000, system: SISTEMA, output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA } },
+      const r = await claude.messages.create({ model: "claude-haiku-5-5", max_tokens: 16000, system: SISTEMA, output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA } },
         messages: [{ role: "user", content: g.map((c, i) => `<caso n="${i + 1}">\nResponsable: ${c.responsable}\nTarea: ${c.titulo}\nCliente en el CRM: ${c.cliente ?? "sin identificar"}${c.cliente_correo ? ` <${c.cliente_correo}>` : ""}\nPóliza en el CRM: ${c.poliza ?? "sin identificar"}\nDe: ${c.de_nombre ?? ""} <${c.de}>\nPara: ${(c.para ?? []).join(", ")}\nAsunto: ${c.asunto}\n${(c.texto ?? "").replace(/https?:\/\/\S+/g, "").replace(/[ \t]+/g, " ").slice(0, 2500)}\n</caso>`).join("\n") }] } as any);
       usd += r.usage.input_tokens * PRECIO.entra + r.usage.output_tokens * PRECIO.sale;
       if (r.stop_reason !== "end_turn") throw new Error(`se detuvo: ${r.stop_reason}`);
