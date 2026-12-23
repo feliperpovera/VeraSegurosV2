@@ -59,7 +59,7 @@ async function conIA() {
   if (!xs?.length) return gasto;
   const { filas, usd, errores } = await leerConIA(xs), { data: n, error: e } = await db.rpc("agente_ia", { filas });
   if (e) throw e;
-  const nuevo = { mes, usd: +(gasto.usd + usd).toFixed(5), correos: gasto.correos + (n ?? 0), error: errores[0] ?? null, cuando: new Date().toISOString() };
+  const nuevo = { ...gasto, mes, usd: +(gasto.usd + usd).toFixed(5), correos: gasto.correos + (n ?? 0), error: errores[0] ?? null, cuando: new Date().toISOString() }; // conserva el contador de respuestas
   await db.from("config_interna").upsert({ k: "agente_ia_gasto", v: JSON.stringify(nuevo) });
   return nuevo;
 }
