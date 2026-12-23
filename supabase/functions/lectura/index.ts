@@ -1,11 +1,11 @@
 // Gran lectura: Claude lee el texto de los documentos de póliza (el PDF se queda en OneDrive o en el correo; aquí solo llega el texto).
 // El Mac (cabecera x-t = config_interna.lectura_token): {textos:[{ruta,hash,tipo,periodo,tamano,modificado,texto,error}]} guarda el texto que sacó de cada PDF (tools: datos/lectura-cola/gran_lectura.py).
 // Tareas (cabecera x-tarea = config_interna.tareas_token, JSON): {accion:"enviar", modelo, desde, hasta, n, relectura} arma un lote (Batch API, mitad de precio) sin pasar de config_interna.lectura_tope;
-// {accion:"recoger"} guarda lo leído de los lotes que ya terminaron; {accion:"estado"} cuenta cómo va; {accion:"probar", modelo, n, salto} mide costo y acierto contra carátulas ya leídas, sin guardar nada.
+// {accion:"recoger"} guarda lo leído de los lotes que ya terminaron; {accion:"clausulados", n} arma el lote de fichas de clausulados; {accion:"estado"} cuenta cómo va; {accion:"probar", modelo, n, salto} mide costo y acierto contra carátulas ya leídas, sin guardar nada.
 // Secreto: ANTHROPIC_API_KEY.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
-import { ESQUEMA, INSTRUCCION, mensaje } from "./esquema.ts";
+import { ESQUEMA, ESQUEMA_CLAUSULADO, INSTRUCCION, INSTRUCCION_CLAUSULADO, mensaje } from "./esquema.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 export const PRECIO: Record<string, { entra: number; sale: number }> = { "claude-haiku-5-5": { entra: 0.1, sale: 0.5 }, "claude-sonnet-5-6": { entra: 2, sale: 10 } }; // USD por millón de tokens; en lote (Batch API) es la mitad
 const COSTO: Record<string, number> = { "claude-haiku-5-5": 0.0005, "claude-sonnet-5-6": 0.0123 }; // USD por documento en lote, medido el 2026-12-23 con 60 y 24 carátulas reales
@@ -26,6 +26,20 @@ Deno.serve(async (req) => {
   const b = await req.json().catch(() => ({})), local = req.headers.get("x-t");
   if (local) { // el Mac sube textos
     const t = await conf("lectura_token"); if (!t || local !== t) return res({ error: "Sin acceso" }, 403);
+    if (b.clausulados) { // catálogo de clausulados: lo arma una investigación y lo sube el Mac
+      const filas = (b.clausulados as any[]).filter((x) => x.aseguradora && x.titulo).map((x) => ({ aseguradora: String(x.aseguradora).slice(0, 80), ramo: x.ramo ?? null, producto: x.producto ?? null, titulo: String(x.titulo).slice(0, 300),
+        pagina: x.pagina ?? null, pdf: x.pdf ?? null, codigo: x.codigo ?? null, fecha: x.fecha ?? null, verificado: !!x.verificado, nota: x.nota ?? null }));
+      const { error, count } = await db.from("clausulado").upsert(filas, { onConflict: "aseguradora,titulo", count: "exact" });
+      return error ? res({ error: error.message }, 500) : res({ cargados: count });
+    }
+    if (b.clausulo_textos) { // texto de cada clausulado, sacado en el Mac del PDF descargado
+      let n = 0;
+      for (const x of (b.clausulo_textos as any[]).slice(0, 40)) { const t = String(x.texto ?? ""), ok = t.length >= 2000;
+        const { error, count } = await db.from("clausulado").update({ archivo: x.archivo ?? null, texto: ok ? t.slice(0, 400000) : null, estado: ok ? "texto" : "error", error: ok ? null : String(x.error ?? "sin texto").slice(0, 120) }, { count: "exact" })
+          .eq("aseguradora", x.aseguradora).eq("titulo", x.titulo).in("estado", ["catalogo", "error", "texto"]);
+        if (!error) n += count ?? 0; }
+      return res({ cargados: n });
+    }
     if (b.dificiles) { const { data, error } = await db.rpc("lectura_dificiles"); return error ? res({ error: error.message }, 500) : res(data); } // escaneados y con clave, para el OCR local
     const { data, error } = await db.rpc("lectura_cargar", { filas: (b.textos ?? []).slice(0, 200) });
     return error ? res({ error: error.message }, 500) : res({ cargados: data });
@@ -58,6 +72,23 @@ Deno.serve(async (req) => {
         throw e;
       }
     }
+    if (b.accion === "clausulados") { // ficha de cada clausulado con el modelo fuerte, en lote
+      const modelo = "claude-sonnet-5-6", n = Math.min(Number(b.n) || 100, 150), tope = Number(await conf("lectura_tope")) || 0, { data: ls } = await db.from("lectura_lote").select("usd,estimado"), gastado = (ls ?? []).reduce((a, l) => a + Number(l.usd ?? l.estimado), 0);
+      const { data: xs, error } = await db.from("clausulado").select("id,aseguradora,ramo,titulo,texto").eq("estado", "texto").order("id").limit(n); if (error) throw error;
+      if (!xs?.length) return res({ docs: 0 });
+      // En lote, Sonnet cuesta US$ 1 por millón de tokens de entrada y US$ 5 de salida; un token son unos 3 caracteres.
+      const estimado = +((xs.reduce((a, x) => a + Math.min(x.texto.length, 240000) / 3, 0) + xs.length * 4000 * 5) / 1e6 * 1.2).toFixed(2);
+      if (gastado + estimado > tope) return res({ error: `Tope: van ${gastado.toFixed(2)} de ${tope} USD y estos clausulados costarían ${estimado}` }, 409);
+      const marca = `pendiente:${crypto.randomUUID()}`; await db.from("clausulado").update({ estado: "enviado", lote: marca }).in("id", xs.map((x) => x.id));
+      try {
+        const lote = await new Anthropic({ timeout: 120_000, maxRetries: 1 }).messages.batches.create({ requests: xs.map((x) => ({ custom_id: `c${x.id}`,
+          params: { model: modelo, max_tokens: 12000, system: INSTRUCCION_CLAUSULADO, output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA_CLAUSULADO } },
+            messages: [{ role: "user", content: `<clausulado aseguradora="${String(x.aseguradora).replace(/["<>]/g, " ")}" ramo="${String(x.ramo ?? "").replace(/["<>]/g, " ")}" titulo="${String(x.titulo).replace(/["<>]/g, " ")}">\n${x.texto.slice(0, 240000)}\n</clausulado>` }] } })) } as any);
+        await db.from("lectura_lote").insert({ id: lote.id, modelo, docs: xs.length, estimado, clase: "clausulado" });
+        await db.from("clausulado").update({ lote: lote.id }).eq("lote", marca);
+        return res({ lote: lote.id, docs: xs.length, estimado, gastado: +(gastado + estimado).toFixed(2), tope });
+      } catch (e) { await db.from("clausulado").update({ estado: "texto", lote: null }).eq("lote", marca); throw e; }
+    }
     if (b.accion === "ver") { // cómo quedó un lote en Anthropic (también uno cancelado: lo que alcanzó a procesar sí se cobra)
       const claude = new Anthropic({ timeout: 120_000, maxRetries: 1 }), r: any = await claude.messages.batches.retrieve(String(b.lote)); let entra = 0, sale = 0, modelo = "";
       if (r.processing_status === "ended" && b.costo) for await (const x of await claude.messages.batches.results(r.id) as any) { const m = x.result?.message; if (m) { entra += m.usage.input_tokens; sale += m.usage.output_tokens; modelo = m.model; } }
@@ -69,12 +100,15 @@ Deno.serve(async (req) => {
       return res({ id: r.id, estado: r.processing_status, cuenta: r.request_counts });
     }
     if (b.accion === "recoger") {
-      const { data: ls } = await db.from("lectura_lote").select("id,modelo").eq("estado", "en_proceso").order("creado"), claude = new Anthropic({ timeout: 120_000, maxRetries: 1 }), sal: unknown[] = [];
+      const { data: ls } = await db.from("lectura_lote").select("id,modelo,clase").eq("estado", "en_proceso").order("creado"), claude = new Anthropic({ timeout: 120_000, maxRetries: 1 }), sal: unknown[] = [];
       for (const l of ls ?? []) {
         const lote: any = await claude.messages.batches.retrieve(l.id);
         if (lote.processing_status !== "ended") { sal.push({ id: l.id, estado: lote.processing_status, cuenta: lote.request_counts }); continue; }
         let filas: unknown[] = [], entra = 0, sale = 0, n = 0;
-        const guardar = async () => { if (!filas.length) return; const { error } = await db.rpc("lectura_guardar", { p_lote: l.id, filas }); if (error) throw error; filas = []; };
+        const guardar = async () => { if (!filas.length) return;
+          if (l.clase === "clausulado") await Promise.all((filas as any[]).map((f) => db.from("clausulado").update({ ficha: f.datos, estado: f.error ? "error" : "leido", error: f.error, leido: new Date().toISOString() }).eq("id", Number(String(f.clave).slice(1))).eq("lote", l.id)));
+          else { const { error } = await db.rpc("lectura_guardar", { p_lote: l.id, filas }); if (error) throw error; }
+          filas = []; };
         for await (const r of await claude.messages.batches.results(l.id) as any) {
           const m = r.result?.message; let datos = null, error: string | null = null;
           if (r.result?.type === "succeeded") {
@@ -83,7 +117,7 @@ Deno.serve(async (req) => {
             if (!datos) error = m.stop_reason === "end_turn" ? "no cumple el formato" : `se detuvo: ${m.stop_reason}`;
           } else error = String(r.result?.type ?? "sin resultado");
           filas.push({ clave: r.custom_id, datos, entra: m?.usage?.input_tokens ?? 0, sale: m?.usage?.output_tokens ?? 0, error }); n++;
-          if (filas.length >= 200) await guardar();
+          if (filas.length >= (l.clase === "clausulado" ? 25 : 200)) await guardar();
         }
         await guardar();
         const usd = +((entra * PRECIO[l.modelo].entra + sale * PRECIO[l.modelo].sale) / 2e6).toFixed(4), { error } = await db.rpc("lectura_cerrar", { p_lote: l.id, p_usd: usd, p_cuenta: lote.request_counts });

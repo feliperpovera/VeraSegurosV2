@@ -360,7 +360,7 @@ async function inicio() {
   // Acceso total (gerente) ve todo; limitado (asesor) solo su trabajo diario.
   document.body.classList.toggle('solo-lectura', yo.rol === 'junta');
   const tabs = yo.rol === 'junta' ? [['produccion', 'Producción'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['financiero', 'Financiero']] // Hoy y Estrategia digital salieron del menú (Felipe, 2026-12-18); el código sigue
-    : [['embudo', 'Panel comercial'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
+    : [['embudo', 'Panel comercial'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['biblioteca', 'Biblioteca'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
       ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero'], ['conciliacion', 'Conciliación']] : []), ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['agente', 'Agente diario'], ['correos', 'Correos'], ['automatizaciones', 'Automatizaciones'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
   misTabs = tabs;
   const junta = yo.rol === 'junta', inicialesYo = yo.nombre.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -412,7 +412,7 @@ function menu(tabs) {
   const grupo = (g, items) => { const b = items.filter(([k]) => puede(k)); if (!b.length) return ''; if (b.length === 1) return boton(b[0]);
     return `<span class="grupo"><button type="button" class="abre" aria-expanded="false">${g} <i>▾</i></button><div class="sub" hidden>${b.map(boton).join('')}</div></span>`; };
   return [['inicio'], ['embudo'], ['agenda'], ['clientes'], ['cotizar', 'Cotizar']].filter(([k]) => puede(k)).map(boton).join('')
-    + grupo('Pólizas', [['renovaciones'], ['cartera'], ['endosos'], ['siniestros']])
+    + grupo('Pólizas', [['renovaciones'], ['cartera'], ['endosos'], ['siniestros'], ['biblioteca']])
     + grupo('Gerencia', [['financiero'], ['ventas'], ['cruzada'], ['conciliacion'], ['estrategia'], ['agente'], ['correos'], ['automatizaciones']]);
 }
 // Cada pilar tiene dos vistas del mismo dato: la lista de siempre y su tablero.
@@ -523,7 +523,7 @@ function marcarMenu(v) {
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
 }
 const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'produccion')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
-const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion: (m) => financiero(m, { ...prefFin(), tab: 'produccion' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, agente, correos, automatizaciones, revisar, ajustes, cliente: ficha, siniestro: fichaSiniestro });
+const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion: (m) => financiero(m, { ...prefFin(), tab: 'produccion' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, agente, correos, automatizaciones, revisar, ajustes, biblioteca, cliente: ficha, siniestro: fichaSiniestro });
 // Conversación de un cliente, leída de Woztell (cliente, bot y asesor).
 async function chatWa(caja, tels) {
   if (!tels.length) return;
@@ -2326,10 +2326,12 @@ async function leerCartera(archivo, m, filtro) {
 // ───────── Clientes ─────────
 const POR_PAGINA = 50;
 // Cliente = tiene carpeta en OneDrive o es tomador o asegurado. Contacto = nos escribió y no tiene ningún seguro con nosotros.
-const SEGMENTOS = [['Preferencial', 'Mayores primas'], ['Plus', 'Prima media alta'], ['Promedio', 'Prima media baja'], ['Falta de vinculación', 'Sin seguros vigentes propios']];
+const SEGMENTOS = [['Preferencial', 'Mayores primas'], ['Plus', 'Prima media alta'], ['Promedio', 'Prima media baja']];
+// Quien no tiene seguros vigentes propios cae en uno de estos tres (tabla cliente_estado; se recalcula cada media hora con lo que lee el lector de documentos).
+const ESTADOS_CLI = [['Por vincular', 'Seguro vigente que el CRM no muestra'], ['Asegurado', 'En la póliza de otra persona'], ['Histórico', 'Sin seguros vigentes']];
 const RAMOS = ['Salud', 'Vida', 'Autos', 'Hogar', 'SOAT', 'Empresarial', 'ARL'];
 async function clientes(m, f) {
-  f ??= recordado.clientes ?? { q: '', asesor: '', operativo: '', estado: 'vigentes', orden: 'nombre', pagina: 0 };
+  f ??= recordado.clientes ?? { q: '', asesor: '', operativo: '', estado: 'activos', orden: 'nombre', pagina: 0 };
   recordado.clientes = f;
   if (f.modo === 'asegurado') return asegurados(m, f);
   let c = sb.from('cliente_resumen').select('*', { count: 'exact' });
@@ -2338,12 +2340,15 @@ async function clientes(m, f) {
   const quien = (campo, v) => { if (v === 'yo') c = c.eq(campo, yo.id); else if (v === 'sin') c = c.is(campo, null); else if (v) c = c.eq(campo, v); };
   quien('asesor_id', f.asesor); quien('operativo_id', f.operativo);
   if (f.segmento) c = c.eq('segmento', f.segmento);
+  if (f.estadoCli) c = c.eq('estado_cliente', f.estadoCli);
   if (f.ramo) c = c.ilike('ramos', `%${f.ramo}%`);
   if (f.estado === 'archivados') c = c.not('archivado', 'is', null); else c = c.is('archivado', null);
-  if (f.estado === 'vigentes') c = c.eq('es_cliente', true); else if (f.estado === 'activos') c = c.gt('polizas_vigentes', 0);
+  // Por defecto solo quienes tienen seguros vigentes; al buscar por nombre o elegir un estado se buscan todos, también los históricos.
+  const soloVigentes = f.estado === 'activos' && !limpio && !f.estadoCli;
+  if (f.estado === 'vigentes' || (f.estado === 'activos' && !soloVigentes)) c = c.eq('es_cliente', true); else if (soloVigentes) c = c.gt('polizas_vigentes', 0);
   else if (f.estado === 'vencen') c = c.gte('proximo_vencimiento', hoy()).lte('proximo_vencimiento', masDias(60));
   c = { nombre: () => c.order('nombre'), prima: () => c.order('prima_vigente', { ascending: false }), vence: () => c.order('proximo_vencimiento', { nullsFirst: false }) }[f.orden]?.() ?? c.order('creado', { ascending: false });
-  const [{ data, count }, { data: resumen }] = await Promise.all([c.range(f.pagina * POR_PAGINA, f.pagina * POR_PAGINA + POR_PAGINA - 1), sb.from('segmento_resumen').select('*')]);
+  const [{ data, count }, { data: resumen }, { data: estados }] = await Promise.all([c.range(f.pagina * POR_PAGINA, f.pagina * POR_PAGINA + POR_PAGINA - 1), sb.from('segmento_resumen').select('*'), sb.from('cliente_estado_resumen').select('*')]);
   const seg = {};
   const ids = (data ?? []).filter((p) => p.polizas_vigentes).map((p) => p.id);
   if (ids.length) (await sb.from('poliza').select('persona_id,ramo,vigencia_hasta').in('persona_id', ids).gte('vigencia_hasta', hoy()).neq('tipo', 'modificacion').eq('estado', 'vigente').order('vigencia_hasta')).data
@@ -2353,16 +2358,16 @@ async function clientes(m, f) {
   const total = count ?? 0, paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
   const sel = (id, actual, primeras, opciones) => `<select id="${id}">${primeras}<option value="yo"${actual === 'yo' ? ' selected' : ''}>Yo</option><option value="sin"${actual === 'sin' ? ' selected' : ''}>Sin asignar</option>${opciones(actual)}</select>`;
   m.innerHTML = `<div class="cab"><h1>Clientes</h1><button class="b" id="nuevo">+ Nuevo cliente</button></div>
-    ${tarjetasSegmento(resumen ?? [], f.segmento)}
+    ${tarjetasSegmento(resumen ?? [], f.segmento, estados ?? [], f.estadoCli)}
     <div class="card">${selectorBusqueda('cliente')}<form class="fila" id="buscar"><div class="sugiere"><input id="q" placeholder="Escribe el nombre, cédula, celular o correo" value="${esc(f.q)}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="lista"><ul id="lista" role="listbox" hidden></ul></div><button class="b">Buscar</button></form>
       <div class="fila" style="margin-top:10px">
         ${sel('asesor', f.asesor, '<option value="">Asesor: todos</option>', opcionesEquipo)}
         ${sel('operativo', f.operativo, '<option value="">Operativo: todos</option>', opcionesOperativo)}
-        <select id="ramo"><option value="">Ramo: todos</option>${RAMOS.map((r) => `<option${f.ramo === r ? ' selected' : ''}>${r}</option>`).join('')}</select><select id="estado"><option value="vigentes">Todos los clientes</option><option value="activos"${f.estado === 'activos' ? ' selected' : ''}>Con seguros vigentes</option><option value="vencen"${f.estado === 'vencen' ? ' selected' : ''}>Vencen en 60 días</option><option value="archivados"${f.estado === 'archivados' ? ' selected' : ''}>Archivados</option></select>
+        <select id="ramo"><option value="">Ramo: todos</option>${RAMOS.map((r) => `<option${f.ramo === r ? ' selected' : ''}>${r}</option>`).join('')}</select><select id="estado"><option value="activos">Con seguros vigentes</option><option value="vigentes"${f.estado === 'vigentes' ? ' selected' : ''}>Todos, con históricos</option><option value="vencen"${f.estado === 'vencen' ? ' selected' : ''}>Vencen en 60 días</option><option value="archivados"${f.estado === 'archivados' ? ' selected' : ''}>Archivados</option></select>
         <select id="orden"><option value="reciente">Más recientes</option><option value="nombre"${f.orden === 'nombre' ? ' selected' : ''}>Por nombre</option><option value="prima"${f.orden === 'prima' ? ' selected' : ''}>Mayor prima</option><option value="vence"${f.orden === 'vence' ? ' selected' : ''}>Próximo vencimiento</option></select>
       </div><p class="muted" style="margin:10px 0 0">${total.toLocaleString('es-CO')} clientes</p></div>
     <div class="card scroll">${data?.length ? `<table><tr><th>Cliente</th><th>Celular y correo</th><th>Seguros con Vera · vencen</th><th class="n">Prima</th><th>Asesor</th></tr>
-      ${data.map((p) => `<tr><td><a href="#" data-p="${p.id}"><b>${esc(p.nombre)}</b></a>${p.cedula ? `<br><span class="muted">${esc(p.tipo_doc || 'CC')} ${esc(p.cedula)}</span>` : ''}${p.segmento ? `<br>${chipSegmento(p.segmento)}` : ''}${sinAb[p.id] ? ` ${chipSiniestro(sinAb[p.id])}` : ''}${p.no_contactar ? '<br><span class="chip mal">No contactar</span>' : ''}</td>
+      ${data.map((p) => `<tr><td><a href="#" data-p="${p.id}"><b>${esc(p.nombre)}</b></a>${p.cedula ? `<br><span class="muted">${esc(p.tipo_doc || 'CC')} ${esc(p.cedula)}</span>` : ''}${chipCliente(p) ? `<br>${chipCliente(p)}` : ''}${sinAb[p.id] ? ` ${chipSiniestro(sinAb[p.id])}` : ''}${p.no_contactar ? '<br><span class="chip mal">No contactar</span>' : ''}</td>
         <td>${[p.telefono, p.email].filter(Boolean).map(esc).join('<br>') || '<span class="muted">—</span>'}</td>
         <td>${(seg[p.id] ?? []).map((x) => `<span class="chip ${diasHasta(x.vigencia_hasta) <= 30 ? 'alerta' : ''}">${esc(x.ramo)} · ${fecha(x.vigencia_hasta + 'T12:00:00')} ${x.vigencia_hasta.slice(0, 4)}</span>`).join('') || '<span class="muted">—</span>'}</td>
         <td class="n">${p.prima_vigente ? cop(p.prima_vigente) : '—'}</td>
@@ -2370,7 +2375,7 @@ async function clientes(m, f) {
       <div class="fila" style="justify-content:space-between;margin-top:12px"><button class="s" id="ant"${f.pagina ? '' : ' disabled'}>← Anterior</button><span class="muted">Página ${f.pagina + 1} de ${paginas}</span><button class="s" id="sig"${f.pagina + 1 < paginas ? '' : ' disabled'}>Siguiente →</button></div>`
       : '<p class="vacio">Sin resultados.</p>'}</div>`;
   const leer = (pagina = 0) => ({ q: m.querySelector('#q').value, asesor: m.querySelector('#asesor').value, operativo: m.querySelector('#operativo').value,
-    estado: m.querySelector('#estado').value, orden: m.querySelector('#orden').value, ramo: m.querySelector('#ramo').value, segmento: f.segmento ?? '', pagina });
+    estado: m.querySelector('#estado').value, orden: m.querySelector('#orden').value, ramo: m.querySelector('#ramo').value, segmento: f.segmento ?? '', estadoCli: f.estadoCli ?? '', pagina });
   m.querySelector('#buscar').onsubmit = (e) => { e.preventDefault(); clientes(m, leer()); };
   sugerencias(m.querySelector('#q'), m.querySelector('#lista'), async (t) => {
     const c = sb.from('cliente_resumen').select('id,nombre,cedula').eq('es_cliente', true).is('archivado', null).ilike('nombre', `%${t}%`).order('nombre').limit(8);
@@ -2378,14 +2383,18 @@ async function clientes(m, f) {
   });
   m.querySelectorAll('[data-modo]').forEach((b) => b.onclick = () => clientes(m, { ...leer(), q: '', modo: b.dataset.modo }));
   ['asesor', 'operativo', 'estado', 'orden', 'ramo'].forEach((id) => m.querySelector('#' + id).onchange = () => clientes(m, leer()));
-  m.querySelectorAll('[data-seg]').forEach((b) => b.onclick = () => clientes(m, { ...leer(), segmento: b.dataset.seg === f.segmento ? '' : b.dataset.seg }));
+  m.querySelectorAll('[data-seg]').forEach((b) => b.onclick = () => clientes(m, { ...leer(), estadoCli: '', segmento: b.dataset.seg === f.segmento ? '' : b.dataset.seg }));
+  m.querySelectorAll('[data-est]').forEach((b) => b.onclick = () => clientes(m, { ...leer(), segmento: '', estadoCli: b.dataset.est === f.estadoCli ? '' : b.dataset.est }));
   m.querySelector('#ant')?.addEventListener('click', () => clientes(m, leer(f.pagina - 1)));
   m.querySelector('#sig')?.addEventListener('click', () => clientes(m, leer(f.pagina + 1)));
   m.querySelector('#nuevo').onclick = () => formCliente(m);
   enlazar(m);
 }
-const chipSegmento = (s) => `<span class="chip ${{ Preferencial: 'ok', Plus: 'curso', 'Falta de vinculación': 'alerta' }[s] ?? ''}">${esc(s)}</span>`;
-const tarjetasSegmento = (r, activo) => `<div class="segmentos">${SEGMENTOS.map(([s, d]) => { const x = r.find((y) => y.segmento === s); return `<button type="button" data-seg="${s}" aria-pressed="${s === activo}"><b>${esc(s)}</b><span class="cifra">${Number(x?.clientes ?? 0).toLocaleString('es-CO')}</span><span class="muted">${d}${x?.prima > 0 ? ` · ${cop(x.prima)}` : ''}</span></button>`; }).join('')}</div>`;
+const chipSegmento = (s) => `<span class="chip ${{ Preferencial: 'ok', Plus: 'curso' }[s] ?? ''}">${esc(s)}</span>`;
+// Con seguros vigentes: su segmento por prima. Sin ellos: su estado y el porqué.
+const chipCliente = (p) => p.polizas_vigentes > 0 || !p.estado_cliente || p.estado_cliente === 'Vigente' ? (p.segmento && p.segmento !== 'Falta de vinculación' ? chipSegmento(p.segmento) : '')
+  : `<span class="chip ${p.estado_cliente === 'Por vincular' ? 'alerta' : ''}">${esc(p.estado_cliente)}</span>${p.estado_motivo ? ` <span class="muted">${esc(p.estado_motivo)}</span>` : ''}`;
+const tarjetasSegmento = (r, activo, est = [], activoEst = '') => `<div class="segmentos">${SEGMENTOS.map(([s, d]) => { const x = r.find((y) => y.segmento === s); return `<button type="button" data-seg="${s}" aria-pressed="${s === activo}"><b>${esc(s)}</b><span class="cifra">${Number(x?.clientes ?? 0).toLocaleString('es-CO')}</span><span class="muted">${d}${x?.prima > 0 ? ` · ${cop(x.prima)}` : ''}</span></button>`; }).join('')}${ESTADOS_CLI.map(([s, d]) => { const x = est.find((y) => y.estado === s); return `<button type="button" data-est="${s}" aria-pressed="${s === activoEst}"><b>${esc(s)}</b><span class="cifra">${Number(x?.clientes ?? 0).toLocaleString('es-CO')}</span><span class="muted">${d}</span></button>`; }).join('')}</div>`;
 const selectorBusqueda = (modo) => `<div class="segmento" style="margin-bottom:10px">${[['cliente', 'Por cliente'], ['asegurado', 'Por asegurado']].map(([k, t]) => `<button type="button" data-modo="${k}" aria-pressed="${k === modo}">${t}</button>`).join('')}</div>`;
 // Lista desplegable mientras se escribe: flechas para moverse, Enter para abrir, Esc para cerrar.
 function sugerencias(input, lista, buscar) {
@@ -2498,11 +2507,61 @@ async function aseguradoEn(p) {
   const gente = await personas(filas, 'id,nombre');
   return `<div class="card"><h2>Asegurado en otras pólizas · ${filas.length}</h2><div class="scroll"><table><tr><th>Seguro</th><th>Tomador</th><th>Parentesco</th><th class="n">Último año</th></tr>${filas.map((x) => `<tr><td><b>${esc(x.producto ?? 'Carpeta principal')}</b>${x.numero ? `<br><span class="muted">Póliza ${esc(x.numero)}</span>` : ''}</td><td><a href="#" data-p="${x.persona_id}">${esc(gente[x.persona_id]?.nombre ?? 'Ver cliente')}</a></td><td>${esc(x.parentesco ?? '—')}</td><td class="n">${x.ultimo_anio ?? '—'}</td></tr>`).join('')}</table></div></div>`;
 }
-function tarjetaDocumentos(docs) {
-  if (!docs.length) return '';
+// Biblioteca: lo que ya no está vigente y todos los documentos. Los archivos se quedan en OneDrive (SharePoint); aquí solo va el enlace.
+const SP = 'https://veraseguroscom.sharepoint.com/sites/VeraSeguros/Documentos%20compartidos/_Comercial/Clientes/';
+const enlaceDoc = (ruta, html) => `<a href="${SP}${String(ruta).split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener">${html}</a>`;
+const TIPOS_DOC = ['Carátula', 'Renovación', 'Póliza', 'Certificado', 'Endoso', 'Recibo', 'Cotización', 'Reclamación', 'Identificación', 'Contrato', 'Formato', 'Factura', 'Sarlaft', 'RUT', 'Carta', 'Otro'];
+function tarjetaBiblioteca(docs, ant, lecturas) {
+  const H = hoy(), pasadas = lecturas.filter((x) => ['poliza', 'renovacion'].includes(x.clase) && x.hasta && x.hasta < H);
+  if (!docs.length && !ant.length && !pasadas.length) return '';
   const g = docs.reduce((a, d) => ((a[d.producto ?? 'Carpeta principal'] ??= []).push(d), a), {});
-  return `<div class="card"><h2>Documentos · ${docs.length.toLocaleString('es-CO')}${docs.length === 1000 ? '+' : ''}</h2>${Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([k, xs]) => `<details><summary><b>${esc(k)}</b> <span class="muted">${xs.length}</span></summary>
-    <div class="scroll"><table><tr><th>Archivo</th><th>Tipo</th><th>Asegurado</th><th>Fecha</th></tr>${xs.map((d) => `<tr title="${esc(d.ruta)}"><td>${esc(d.nombre)}</td><td>${esc(d.tipo ?? '')}</td><td>${esc(d.asegurado ?? '')}</td><td>${d.anio ?? ''}${d.mes ? `-${String(d.mes).padStart(2, '0')}` : ''}</td></tr>`).join('')}</table></div></details>`).join('')}</div>`;
+  return `<div class="card"><h2>Biblioteca</h2><p class="muted" style="margin:-4px 0 10px">Vigencias anteriores y todos los documentos del cliente. Los archivos están en OneDrive.</p>
+    ${pasadas.length ? `<details><summary><b>Vigencias anteriores</b> <span class="muted">${pasadas.length}</span></summary><div class="scroll"><table><tr><th>Seguro</th><th>Póliza</th><th>Vigencia</th><th class="n">Prima</th><th></th></tr>${pasadas.map((x) => `<tr><td>${esc([x.ramo, x.aseguradora].filter(Boolean).join(' · '))}${x.producto ? `<br><span class="muted">${esc(x.producto)}</span>` : ''}</td>
+      <td>${esc(x.numero ?? '')}</td><td>${x.desde ? fechaLarga(x.desde) : '—'} a ${fechaLarga(x.hasta)}</td><td class="n">${x.prima_neta ? cop(x.prima_neta) : '—'}</td><td>${enlaceDoc(x.ruta, 'Abrir')}</td></tr>`).join('')}</table></div></details>` : ''}
+    ${ant.length ? `<details><summary><b>Pólizas anteriores en el CRM</b> <span class="muted">${ant.length}</span></summary><div class="seguros" style="margin-top:12px">${ant.map((x) => tarjetaSeguro(x, true)).join('')}</div></details>` : ''}
+    ${Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([k, xs]) => `<details><summary><b>${esc(k)}</b> <span class="muted">${xs.length}${docs.length === 1000 ? '+' : ''}</span></summary>
+    <div class="scroll"><table><tr><th>Archivo</th><th>Tipo</th><th>Asegurado</th><th>Fecha</th></tr>${xs.map((d) => `<tr><td>${enlaceDoc(d.ruta, esc(d.nombre))}</td><td>${esc(d.tipo ?? '')}</td><td>${esc(d.asegurado ?? '')}</td><td>${d.anio ?? ''}${d.mes ? `-${String(d.mes).padStart(2, '0')}` : ''}</td></tr>`).join('')}</table></div></details>`).join('')}</div>`;
+}
+// ───────── Biblioteca: buscador de todos los documentos de las carpetas de clientes y catálogo de clausulados ─────────
+async function biblioteca(m, f) {
+  f ??= recordado.biblioteca ?? { ver: 'docs', q: '', anio: '', tipo: '', cia: '', pagina: 0 }; recordado.biblioteca = f;
+  const limpio = f.q.replace(/[,()%*]/g, ' ').trim(), desde = f.pagina * POR_PAGINA;
+  let filas = [], total = 0, gente = {}, cias = [];
+  if (f.ver === 'docs') {
+    let c = sb.from('documento_cliente').select('ruta,nombre,carpeta,producto,tipo,anio,mes,persona_id', { count: 'exact' });
+    if (limpio) c = c.ilike('ruta', `%${limpio.split(/\s+/).join('%')}%`);
+    if (f.anio) c = c.eq('anio', +f.anio);
+    if (f.tipo) c = c.eq('tipo', f.tipo);
+    const { data, count, error } = await c.order('anio', { ascending: false, nullsFirst: false }).order('mes', { ascending: false, nullsFirst: false }).order('ruta').range(desde, desde + POR_PAGINA - 1);
+    if (error) throw error;
+    filas = data ?? []; total = count ?? 0; gente = await personas(filas, 'id,nombre');
+  } else {
+    const { data, error } = await sb.from('clausulado').select('id,aseguradora,ramo,producto,titulo,pagina,pdf,codigo,fecha,verificado,nota,ficha').order('aseguradora').order('ramo').order('titulo').limit(1000);
+    if (error) throw error;
+    cias = [...new Set((data ?? []).map((x) => x.aseguradora))];
+    const q = limpio.toLowerCase();
+    filas = (data ?? []).filter((x) => (!f.cia || x.aseguradora === f.cia) && (!q || `${x.aseguradora} ${x.ramo} ${x.producto} ${x.titulo}`.toLowerCase().includes(q))); total = filas.length;
+  }
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA)), anios = Array.from({ length: 12 }, (_, i) => +hoy().slice(0, 4) - i);
+  m.innerHTML = `<div class="cab"><h1>Biblioteca</h1><div class="segmento"><button data-ver="docs" aria-pressed="${f.ver === 'docs'}">Documentos de clientes</button><button data-ver="claus" aria-pressed="${f.ver !== 'docs'}">Clausulados</button></div></div>
+    <div class="card"><form class="fila" id="bBus"><input id="bQ" placeholder="${f.ver === 'docs' ? 'Cliente, producto, placa o nombre del archivo' : 'Compañía, ramo o producto'}" value="${esc(f.q)}" style="flex:1 1 260px" aria-label="Buscar en la biblioteca">
+      ${f.ver === 'docs' ? `<select id="bAnio" aria-label="Año"><option value="">Año: todos</option>${anios.map((a) => `<option${+f.anio === a ? ' selected' : ''}>${a}</option>`).join('')}</select>
+      <select id="bTipo" aria-label="Tipo de documento"><option value="">Tipo: todos</option>${TIPOS_DOC.map((t) => `<option${f.tipo === t ? ' selected' : ''}>${t}</option>`).join('')}</select>`
+      : `<select id="bCia" aria-label="Compañía"><option value="">Compañía: todas</option>${cias.map((c) => `<option${f.cia === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}<button class="b">Buscar</button></form>
+      <p class="muted" style="margin:10px 0 0">${total.toLocaleString('es-CO')} ${f.ver === 'docs' ? 'documentos. Cada uno abre en OneDrive.' : 'clausulados, con enlace a la página oficial de la compañía.'}</p></div>
+    <div class="card scroll">${!filas.length ? '<p class="vacio">Sin resultados.</p>' : f.ver === 'docs' ? `<table><tr><th>Fecha</th><th>Cliente</th><th>Producto</th><th>Tipo</th><th>Archivo</th></tr>${filas.map((d) => `<tr><td class="f">${d.anio ?? ''}${d.mes ? `-${String(d.mes).padStart(2, '0')}` : ''}</td>
+        <td>${d.persona_id ? `<a href="#" data-p="${d.persona_id}"><b>${esc(gente[d.persona_id]?.nombre ?? d.carpeta ?? 'Ver cliente')}</b></a>` : esc(d.carpeta ?? '')}</td><td>${esc(d.producto ?? '')}</td><td>${esc(d.tipo ?? '')}</td><td>${enlaceDoc(d.ruta, esc(d.nombre))}</td></tr>`).join('')}</table>
+        <div class="fila" style="justify-content:space-between;margin-top:12px"><button class="s" id="bAnt"${f.pagina ? '' : ' disabled'}>← Anterior</button><span class="muted">Página ${f.pagina + 1} de ${paginas}</span><button class="s" id="bSig"${f.pagina + 1 < paginas ? '' : ' disabled'}>Siguiente →</button></div>`
+      : `<table><tr><th>Compañía</th><th>Ramo</th><th>Producto</th><th>Clausulado</th><th>Código y fecha</th></tr>${filas.map((x) => `<tr><td><b>${esc(x.aseguradora)}</b></td><td>${esc(x.ramo ?? '')}</td><td>${esc(x.producto ?? '')}</td>
+        <td>${x.pdf && /^https:\/\//i.test(x.pdf) ? `<a href="${esc(x.pdf)}" target="_blank" rel="noopener">${esc(x.titulo)}</a>` : esc(x.titulo)}${x.verificado ? '' : '<br><span class="chip alerta">Enlace sin verificar</span>'}${x.pagina && /^https:\/\//i.test(x.pagina) ? `<br><a class="muted" href="${esc(x.pagina)}" target="_blank" rel="noopener">Página de la compañía</a>` : ''}</td>
+        <td class="f">${esc(x.codigo ?? '')}${x.fecha ? `<br><span class="muted">${esc(x.fecha)}</span>` : ''}</td></tr>`).join('')}</table>`}</div>`;
+  const leer = (pagina = 0) => ({ ver: f.ver, q: m.querySelector('#bQ').value, anio: m.querySelector('#bAnio')?.value ?? f.anio, tipo: m.querySelector('#bTipo')?.value ?? f.tipo, cia: m.querySelector('#bCia')?.value ?? f.cia, pagina });
+  m.querySelector('#bBus').onsubmit = (e) => { e.preventDefault(); biblioteca(m, leer()); };
+  m.querySelectorAll('#bAnio,#bTipo,#bCia').forEach((x) => x.onchange = () => biblioteca(m, leer()));
+  m.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => biblioteca(m, { ...leer(), ver: b.dataset.ver, q: '' }));
+  m.querySelector('#bAnt')?.addEventListener('click', () => biblioteca(m, leer(f.pagina - 1)));
+  m.querySelector('#bSig')?.addEventListener('click', () => biblioteca(m, leer(f.pagina + 1)));
+  enlazar(m);
 }
 function tarjetaSeguro(x, acciones = false) {
   const ini = x.vigencia_desde, fin = x.vigencia_hasta, dias = fin ? diasHasta(fin) : null;
@@ -2511,7 +2570,7 @@ function tarjetaSeguro(x, acciones = false) {
   const clase = x.estado !== 'vigente' ? 'fin' : dias == null ? '' : dias < 0 ? 'fin' : dias <= 30 ? 'vence' : dias <= 90 ? 'pronto' : '';
   const estado = x.estado === 'cancelada' ? 'Cancelada' : x.estado === 'no_vigente' ? 'No vigente' : dias == null ? 'Sin fecha de fin' : dias < 0 ? `Terminó hace ${-dias} días` : dias === 0 ? 'Vence hoy' : `Vence en ${dias} días`;
   return `<div class="seguro ${clase}"><div class="fila" style="justify-content:space-between"><span class="ramo"><img src="/assets/icons/${RAMO_ICONO[x.ramo] ?? 'claridad'}.svg" alt="" loading="lazy">${esc(x.ramo)}</span><span class="muted">${esc(x.aseguradora)}</span></div>
-    <div class="fila" style="justify-content:space-between"><span class="muted">Póliza N.º ${esc(x.numero)}</span>${x.pdf_path ? `<a href="#" data-pdf="${esc(x.pdf_path)}">${I.archivo} Ver póliza</a>` : x.ruta_onedrive ? `<span class="muted" title="OneDrive › _Comercial/Clientes/${esc(x.ruta_onedrive)}">${I.carpeta} PDF en OneDrive · ${esc(x.ruta_onedrive.split('/').slice(0, -1).join(' › '))}</span>` : '<span class="muted">Sin PDF</span>'}</div>
+    <div class="fila" style="justify-content:space-between"><span class="muted">Póliza N.º ${esc(x.numero)}</span>${x.pdf_path ? `<a href="#" data-pdf="${esc(x.pdf_path)}">${I.archivo} Ver póliza</a>` : x.ruta_onedrive ? enlaceDoc(x.ruta_onedrive, `${I.carpeta} Abrir en OneDrive`) : '<span class="muted">Sin PDF</span>'}</div>
     <div class="barra"><i style="width:${pct}%"></i></div>
     <div class="fila" style="justify-content:space-between"><span class="muted">${fechaLarga(ini)} → ${fechaLarga(fin)}</span><span class="${clase === 'vence' ? 'vencida' : 'muted'}">${estado}</span></div>
     <div class="fila" style="justify-content:space-between;margin-top:6px"><span>${x.prima_neta ? cop(x.prima_neta) + ' <span class="muted">prima neta</span>' : ''}</span><span class="muted">${dias != null && dias >= 0 ? ESTADO_REN[x.renovacion] ?? '' : ''}</span></div>
@@ -2519,13 +2578,14 @@ function tarjetaSeguro(x, acciones = false) {
     ${acciones && yo.rol !== 'junta' ? `<div class="fila" style="margin-top:8px;gap:6px"><button class="s" data-pol-editar="${x.id}">Editar</button><button class="s" data-pol-mod="${x.id}">Modificación</button><button class="s" data-pol-quitar="${x.id}">Quitar</button><button class="enlace" data-pol-hist="${x.id}">Cambios</button></div>` : ''}</div>`;
 }
 async function ficha(m, id) {
-  const [{ data: p }, { data: pol }, { data: ops }, { data: ev }, { data: docs }, { data: resumen }] = await Promise.all([
+  const [{ data: p }, { data: pol }, { data: ops }, { data: ev }, { data: docs }, { data: resumen }, { data: lecturas }] = await Promise.all([
     sb.from('persona').select('*').eq('id', id).single(),
     sb.from('produccion').select('*').eq('persona_id', id).neq('tipo', 'modificacion').order('vigencia_hasta'),
     sb.from('oportunidad').select('*').eq('persona_id', id).order('creado', { ascending: false }),
     sb.from('evento').select('*').eq('persona_id', id).order('creado', { ascending: false }).limit(100),
     sb.from('documento_cliente').select('ruta,nombre,producto,asegurado,tipo,anio,mes').eq('persona_id', id).order('anio', { ascending: false, nullsFirst: false }).limit(1000),
-    sb.from('cliente_resumen').select('segmento').eq('id', id).maybeSingle(),
+    sb.from('cliente_resumen').select('segmento,estado_cliente,estado_motivo,polizas_vigentes').eq('id', id).maybeSingle(),
+    sb.from('biblioteca_vigencia').select('*').eq('persona_id', id).order('desde', { ascending: false, nullsFirst: false }).limit(300),
   ]);
   if (!p) { m.innerHTML = '<div class="card"><p class="vacio">Ese cliente no existe o no tienes acceso.</p><button class="b">Ir a clientes</button></div>'; m.querySelector('button').onclick = () => ir('clientes'); return; }
   const enOtras = await aseguradoEn(p), casos = await tarjetaCasos(pol ?? [], id);
@@ -2540,7 +2600,7 @@ async function ficha(m, id) {
   const iniciales = p.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   m.innerHTML = `<p><a href="#" id="volver">← Clientes</a></p>
     <div class="card"><div class="perfil"><div class="avatar" aria-hidden="true">${esc(iniciales)}</div>
-        <div style="flex:1;min-width:200px"><h1 style="margin:0">${esc(p.nombre)}</h1>${resumen?.segmento ? chipSegmento(resumen.segmento) : ""} ${chipSiniestro(casos.abiertos)}
+        <div style="flex:1;min-width:200px"><h1 style="margin:0">${esc(p.nombre)}</h1>${resumen ? chipCliente(resumen) : ''} ${chipSiniestro(casos.abiertos)}
           <p class="muted" style="margin:2px 0 0">${esc(p.tipo_doc || 'CC')} ${esc(p.cedula || '—')} · Asesor <b>${esc(nombreDe(p.asesor_id))}</b> · Operativo <b>${p.operativo_id ? esc(nombreDe(p.operativo_id)) : 'sin asignar'}</b></p></div>
         <div class="fila" style="gap:6px"><button class="s" id="editar">Editar datos</button>${soyMaestro && p.cedula ? '<button class="s" id="portal">Ver su portal</button>' : ''}${yo.rol !== 'junta' && !p.archivado ? '<button class="s" id="archivar">Archivar cliente</button>' : ''}</div></div>
       ${p.archivado ? `<p class="aviso">Cliente archivado el ${fechaLarga(p.archivado.slice(0, 10))}${p.archivado_motivo ? ` · ${esc(p.archivado_motivo)}` : ''}. No aparece en Clientes ni en plan caída. ${yo.rol !== 'junta' ? '<button class="s" id="desarchivar">Restaurar cliente</button>' : ''}</p>` : ''}
@@ -2555,10 +2615,9 @@ async function ficha(m, id) {
       <div class="kpi"><small>Prima vigente</small><strong>${cop(vig.reduce((a, x) => a + (+x.prima_neta || 0), 0))}</strong></div>
       <div class="kpi"><small>Próximo vencimiento</small><strong>${vig[0]?.vigencia_hasta ? fechaLarga(vig[0].vigencia_hasta) : '—'}</strong>${vig[0]?.vigencia_hasta ? `<small>${esc(vig[0].ramo)} · en ${diasHasta(vig[0].vigencia_hasta)} días</small>` : ''}</div></div>
     ${enOtras}${casos.html}
-    ${tarjetaDocumentos(docs ?? [])}
     <div class="card"><div class="cab" style="margin:0"><h2>Seguros con Vera</h2>${yo.rol !== 'junta' ? `<button class="b" id="polNueva">${I.mas} Agregar seguro</button>` : ''}</div>${vig.length ? `<div class="seguros">${vig.map((x) => tarjetaSeguro(x, true)).join('')}</div>` : '<p class="vacio">No tiene seguros vigentes.</p>'}
-      ${ant.length ? `<details><summary>Pólizas anteriores (${ant.length})</summary><div class="seguros" style="margin-top:12px">${ant.map((x) => tarjetaSeguro(x, true)).join('')}</div></details>` : ''}
       ${quitadas.length && yo.rol === 'gerente' ? `<details><summary>Quitadas del CRM: repetidas o anuladas (${quitadas.length})</summary><div class="seguros" style="margin-top:12px">${quitadas.map((x) => tarjetaSeguro(x, true)).join('')}</div></details>` : ''}</div>
+    ${tarjetaBiblioteca(docs ?? [], ant, lecturas ?? [])}
     <div id="chatWa"></div>
     <div class="grid2"><div class="card"><h2>Oportunidades</h2>
         ${faltan.length ? `<p class="muted">No tiene ${faltan.join(', ')}.</p><select id="nuevaOp" style="padding:4px 8px"><option value="">+ Abrir oportunidad…</option>${faltan.map((r) => `<option>${r}</option>`).join('')}</select>` : ''}
@@ -2897,9 +2956,14 @@ async function revisar(m) {
 // Vigía (función vigia_revisar, cada 15 min): hallazgos abiertos por regla. Se cierran solos cuando el dato se corrige.
 const VIGIA = { vence_sin_renovar: 'Vencen en 3 días sin renovar', renovada_sin_periodo: 'Renovadas sin periodo nuevo', renovada_sin_pago: 'Renovadas sin pago de la aseguradora', prima_caratula: 'Prima distinta a la carátula',
   prima_maestro: 'Prima menor a lo que reporta la aseguradora', comision_pct: 'Comisiones que no cuadran con el %', pagada_sin_poliza: 'Pagadas por la aseguradora y no están en el CRM',
-  sin_cliente: 'Pólizas sin cliente', sin_vigencia: 'Sin fecha de fin', prima_cero: 'Sin prima en el CRM', sin_contacto: 'Clientes sin celular ni correo' };
+  sin_cliente: 'Pólizas sin cliente', sin_vigencia: 'Sin fecha de fin', prima_cero: 'Sin prima en el CRM', sin_contacto: 'Clientes sin celular ni correo',
+  doc_no_vigente: 'Vigentes en OneDrive, no en el CRM', doc_cancelacion: 'Canceladas en OneDrive, vigentes en el CRM', doc_intermediario: 'Con otro intermediario en la carátula', doc_sin_poliza: 'Carátulas vigentes sin póliza en el CRM' };
 // Cada alerta explica por qué pasa y qué hacer, en palabras del equipo.
 const VIGIA_AYUDA = {
+  doc_no_vigente: 'El lector encontró en OneDrive una carátula que sigue vigente, pero en el CRM la póliza figura cancelada o sin renovar. Confirma el estado real con la aseguradora y corrige el que esté mal.',
+  doc_cancelacion: 'En OneDrive hay un documento de cancelación, o la carpeta está marcada como cancelada, y el CRM la muestra vigente. Si se canceló, quítala desde la ficha del cliente con su motivo.',
+  doc_intermediario: 'La carátula más reciente nombra a otro intermediario. Si el cliente cambió de asesor, quítala desde la ficha con el motivo "Cambio de asesor".',
+  doc_sin_poliza: 'El lector encontró una carátula vigente que no pudo unir a ninguna póliza: tiene otro número, no se lee la prima o hay dos periodos que se pisan. Ábrela en OneDrive y cárgala con "Agregar seguro".',
   vence_sin_renovar: 'Si nadie la gestiona, el cliente queda sin cobertura. Llámalo hoy y marca el resultado en Renovaciones.',
   renovada_sin_periodo: 'Alguien la marcó como renovada, pero no está la carátula del año nuevo. Cárgala, o cambia el estado si no renovó.',
   renovada_sin_pago: 'Dice renovada y la aseguradora no ha pagado comisión después del vencimiento. Puede que el cliente no pagara o que renovara con otro número. Confírmalo con la aseguradora.',
