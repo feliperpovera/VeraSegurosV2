@@ -662,7 +662,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
         return;
       }
       if (parent !== window && !prueba()) parent.postMessage({ veraCotizador:'lead', aseguradora:'', plan:'auto', nivel:'auto' }, location.origin);
-      paso('cotizacion', { plan: TRAB ? 'trabajo:' + TK : 'particular' });
+      paso('cotizacion', { plan: TRAB ? 'trabajo:' + TK : 'particular', correo: d.email, cel: '+57' + d.telefono }); // correo y cel: conversiones mejoradas; la página padre solo los usa con cookies de publicidad aceptadas
       vista('res'); $('f1').classList.add('oculto'); $('res').classList.remove('oculto');
       subir(document.body);
       d.placaTxt = placa || 'vehículo 0 km';
