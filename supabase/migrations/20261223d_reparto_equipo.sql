@@ -6,10 +6,10 @@ create policy editar on public.reparto for update using ((select public.es_geren
 insert into public.reparto (area, empleado_id, nota)
 select v.area, e.id, v.nota from (values
   ('siniestros', 'María Isabel', null), ('cartera', 'Julián', null), ('ventas', 'Julián', null),
-  ('colectiva', 'Alejandro', 'Todas las compañías; manda sobre el ramo'), ('Autos', 'Alejandro', 'Livianos y pesados'), ('SOAT', 'Alejandro', 'Por confirmar'),
+  ('colectiva', 'Alejandro', 'Todas las compañías; manda sobre el ramo'), ('Autos', 'Alejandro', 'Livianos y pesados'), ('SOAT', 'Alejandro', null),
   ('Empresarial', 'Nicolás', null), ('Cumplimiento', 'Nicolás', null), ('Hogar', 'Nicolás', null),
-  ('Responsabilidad civil', 'Nicolás', 'Por confirmar'), ('ARL', 'Nicolás', 'Por confirmar'), ('Arrendamiento', 'Nicolás', 'Por confirmar'), ('Otro', 'Nicolás', 'Por confirmar'),
-  ('Vida', 'Julián', 'Alejandro apoya. Por confirmar'), ('Salud', 'Julián', 'Por confirmar'), ('Renta', 'Julián', 'Por confirmar'),
+  ('Responsabilidad civil', 'Nicolás', 'Por confirmar'), ('ARL', 'Nicolás', 'Por confirmar'), ('Arrendamiento', 'Nicolás', null), ('Otro', 'Nicolás', 'Transporte y arrendamiento'), ('Mascotas', 'Julián', 'Vienen dentro del ramo Otro'),
+  ('Vida', 'Julián', 'Individual; Alejandro apoya'), ('Salud', 'Julián', 'Individual'), ('Renta', 'Julián', 'Por confirmar'),
   ('Accidentes personales', 'Julián', 'Por confirmar'), ('Viajes', 'Julián', 'Por confirmar')) v(area, quien, nota)
 join public.empleado e on e.nombre = v.quien and e.activo;
 
@@ -24,7 +24,8 @@ create function public.responsable_poliza(p public.poliza) returns uuid language
   select r.empleado_id from public.reparto r join public.empleado e on e.id = r.empleado_id and e.activo
   where r.area = p.ramo or (r.area = 'colectiva' and ((p.aseguradora = 'SURA' and (p.ramo, left(p.numero, 3)) in (('Salud', '091'), ('Vida', '083'), ('Autos', '800')))
     or exists (select 1 from public.colectiva_clave c where c.compania = p.aseguradora and c.clave in (p.clave_m1, p.clave_m2, p.clave_m3))))
-  order by (r.area = 'colectiva') desc limit 1 $$;
+    or (r.area = 'Mascotas' and p.ramo = 'Otro' and (p.datos::text ~* 'mascota' or (p.aseguradora = 'SURA' and p.numero like '190%')))
+  order by (r.area = 'colectiva') desc, (r.area = 'Mascotas') desc limit 1 $$;
 revoke execute on function public.responsable_poliza(public.poliza) from public, anon, authenticated;
 
 -- Póliza nueva sin operativo elegido (queda en VERA): pasa sola a su responsable.
