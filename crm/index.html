@@ -164,7 +164,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .monto{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;white-space:nowrap}.muted.mal{color:var(--bad)}
 .acc-t{flex:1;min-width:0}.acc-t>a,.acc-t>button.tt{color:var(--ink);font-weight:600;text-decoration:none;background:none;border:0;padding:0;font:600 15px var(--font);text-align:left;cursor:pointer}.acc-t>a:hover,.acc-t>button.tt:hover{color:var(--link);text-decoration:underline;text-underline-offset:3px}
 .acc-t .muted{display:block}.acc .chip{margin:0}
-.acc .fila{flex-wrap:nowrap}.cols.tres .acc{flex-wrap:wrap}.cols.tres .acc-t{flex:1 1 55%}.cols.tres .acc>.fila{width:100%;padding-left:48px}.cols.tres .acc>.fila:empty{display:none}.acc:has([data-resp]){flex-wrap:wrap}.acc:has([data-resp]) .acc-t{flex:1 1 55%}.acc:has([data-resp])>.fila{width:100%;padding-left:48px}
+.acc .fila{flex-wrap:nowrap}.cols.tres .acc{flex-wrap:wrap}.cols.tres .acc-t{flex:1 1 55%}.cols.tres .acc>.fila{width:100%;padding-left:48px}.cols.tres .acc>.fila:empty{display:none}.tareas .acc{flex-wrap:wrap}.tareas .acc-t{flex:1 1 55%}.tareas .acc>.fila{width:100%;padding-left:48px}.tareas .acc>.fila:empty{display:none}
 .tipo{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;flex:none;background:var(--neu-f);color:var(--neu)}.tipo.ren{background:var(--sel);color:var(--sel-ink)}.tipo.car{background:var(--av-f);color:var(--av)}.tipo.sin{background:var(--bad-f);color:var(--bad)}.tipo.ven{background:var(--ok-f);color:var(--ok)}
 .check{position:relative;width:36px;height:36px;flex:none;border:0;background:none;cursor:pointer;border-radius:50%}.check::before{content:"";position:absolute;inset:7px;border:2px solid var(--borde-ctl);border-radius:50%;transition:border-color .15s,background-color .15s}.check:hover::before{border-color:var(--accent);background:var(--ok-f)}.check.si::before{border-color:var(--accent-s);background:var(--accent-s) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/16px no-repeat}
 .acc.hecha .acc-t{opacity:.6;text-decoration:line-through}
@@ -1598,41 +1598,72 @@ const verRespuesta = (t, r) => { const mia = t.asignada_a === yo.id, c = r.agent
     v('#rNo')?.addEventListener('click', (e) => mandar(e.target, { accion: 'descartar' }));
     v('#rTxt').focus(); v('#rTxt').setSelectionRange(0, 0);
   }).then(() => hecho); };
+// "En curso": la tarea ya se empezó y falta algo. Queda aparte, con lo que falta a la vista, hasta que se termine.
+const ESPERA = { cliente: 'al cliente', compania: 'a la compañía', companero: 'a un compañero' };
+const puntosDe = (t, H) => t.puntos ?? (t.vence < H ? 69 : t.vence === H ? 60 : 35); // el agente pone los puntos; una tarea recién creada a mano usa su fecha
+const pedirParcial = (t) => { let hecho = null;
+  return ventana(`<h2>¿Qué falta para terminarla?</h2><p class="muted">${esc(t.titulo)}</p>
+    <label class="campo">Qué falta<input id="pNota" value="${esc(t.nota ?? '')}" placeholder="ej: que la compañía mande el anexo" maxlength="140"></label>
+    <label class="campo">A quién esperas<select id="pEsp"><option value="">A nadie, sigo yo</option>${Object.entries(ESPERA).map(([k, v]) => `<option value="${k}"${t.espera === k ? ' selected' : ''}>${v[0].toUpperCase()}${v.slice(1)}</option>`).join('')}</select></label>
+    <div class="fila der">${t.estado === 'parcial' ? '<button class="s" id="pQuitar" type="button">Ya no está en curso</button>' : ''}<button class="s" data-no>Cancelar</button><button class="b" data-si>Dejar en curso</button></div>`,
+  (v) => { v.querySelector('#pNota').focus(); v.querySelector('#pQuitar')?.addEventListener('click', () => { hecho = { estado: 'pendiente', parcial_desde: null }; v.close(); }); },
+  (v) => ({ estado: 'parcial', nota: v.querySelector('#pNota').value.trim() || null, espera: v.querySelector('#pEsp').value || null, ...(t.estado === 'parcial' ? {} : { parcial_desde: new Date().toISOString() }) })).then((d) => d ?? hecho); };
 async function agenda(m) {
-  const { data: escritas } = await sb.from('agente_respuesta').select('clave,para,asunto,cuerpo,falta,agente_correo(de,de_nombre,asunto,recibido,texto,ids)').eq('estado', 'lista').limit(1000);
+  const [{ data: escritas }, abiertas, { data: cerradas }] = await Promise.all([
+    sb.from('agente_respuesta').select('clave,para,asunto,cuerpo,falta,agente_correo(de,de_nombre,asunto,recibido,texto,ids)').eq('estado', 'lista').limit(1000),
+    todas(() => sb.from('tarea').select('*').is('cerrada_at', null)),
+    sb.from('tarea').select('*').gte('cerrada_at', masDias(-7) + 'T00:00:00-05:00').order('cerrada_at', { ascending: false }).limit(600)]);
   const resp = Object.fromEntries((escritas ?? []).map((r) => [r.clave, r]));
-  const [abiertas, { data: cerradas }] = await Promise.all([todas(() => sb.from('tarea').select('*').is('cerrada_at', null)),
-    sb.from('tarea').select('*').gte('cerrada_at', masDias(-7) + 'T00:00:00-05:00').order('cerrada_at', { ascending: false }).limit(80)]);
   const gente = await personas([...abiertas, ...(cerradas ?? [])], 'id,nombre,telefono,no_contactar');
   const f = recordado.agenda ??= { quien: 'yo', q: '' }, hechas = cerradas ?? [], auto = (t) => t.titulo.startsWith('Renovar ');
+  const diaDe = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
   let cliente = null;
   const pintar = () => {
     const id = f.quien === 'yo' ? yo.id : f.quien, H = hoy(), q = f.q.toLowerCase();
     const ve = (t) => !q || `${t.titulo} ${gente[t.persona_id]?.nombre ?? ''}`.toLowerCase().includes(q);
-    const orden = (a, b) => a.vence.localeCompare(b.vence) || a.creado.localeCompare(b.creado);
-    const mias = abiertas.filter((t) => (!id || t.asignada_a === id) && ve(t)).sort(orden), propias = mias.filter((t) => !auto(t)), renov = mias.filter(auto);
-    const fila = (t, quien = !id) => `<li class="acc${t.cerrada_at ? ' hecha' : ''}"><button class="check${t.cerrada_at ? ' si' : ''}" data-lista="${t.id}" aria-label="${t.cerrada_at ? 'Reabrir' : 'Marcar como hecha'}: ${esc(t.titulo)}"></button>
-      <div class="acc-t"><button class="tt" data-editar="${t.id}">${esc(t.titulo)}</button><span class="muted">${t.persona_id ? `<a href="#" data-p="${t.persona_id}">${esc(gente[t.persona_id]?.nombre ?? 'Ver cliente')}</a>` : 'Sin cliente'}${quien ? ` · ${esc(nombreDe(t.asignada_a))}` : ''}</span></div>
-      ${t.cerrada_at ? '' : `<span class="chip ${t.vence < H && !auto(t) ? 'mal' : t.vence === H ? 'curso' : ''}">${t.vence === H ? 'hoy' : fecha(t.vence + 'T12:00:00')}</span>`}<div class="fila">${!t.cerrada_at && resp[t.clave] ? `<button class="s" data-resp="${t.id}">${resp[t.clave].falta ? 'Completar respuesta' : 'Respuesta lista'}</button>` : ''}${t.cerrada_at || auto(t) ? '' : botonWa(gente[t.persona_id])}</div></li>`;
-    const lista = (titulo, xs, vacio, tope = 40) => `<section class="lista"><header>${titulo}<span class="cuenta">${xs.length}</span></header>${xs.length ? `<ul class="lt">${xs.slice(0, tope).map((t) => fila(t, false)).join('')}</ul>${xs.length > tope ? `<p class="muted" style="padding:10px 20px">y ${xs.length - tope} más</p>` : ''}` : `<p class="vacio" style="padding:0 20px 18px">${vacio}</p>`}</section>`;
-    const plegada = (titulo, xs) => xs.length ? `<details class="lista"><summary style="margin:0;padding:16px 20px;color:var(--ink);font-weight:600">${titulo} <span class="cuenta">${xs.length}</span></summary><ul class="lt">${xs.slice(0, 80).map((t) => fila(t)).join('')}</ul></details>` : '';
-    const tarde = propias.filter((t) => t.vence < H), dia = propias.filter((t) => t.vence === H), luego = propias.filter((t) => t.vence > H), listas = hechas.filter((t) => (!id || t.asignada_a === id) && ve(t));
+    // El mismo orden del correo de la mañana: primero lo más importante, no lo más viejo.
+    const orden = (a, b) => puntosDe(b, H) - puntosDe(a, H) || a.vence.localeCompare(b.vence) || a.creado.localeCompare(b.creado);
+    const partes = (p) => { const xs = abiertas.filter((t) => (!p || t.asignada_a === p) && ve(t)), propias = xs.filter((t) => !auto(t)), curso = propias.filter((t) => t.estado === 'parcial'), pend = propias.filter((t) => t.estado !== 'parcial').sort(orden),
+      primero = pend.filter((t) => puntosDe(t, H) >= 65).slice(0, 5), resto = pend.filter((t) => !primero.includes(t)), listas = hechas.filter((t) => (!p || t.asignada_a === p) && ve(t)), hoyListas = listas.filter((t) => diaDe(t.cerrada_at) === H).length;
+      const siguen = resto.filter((t) => puntosDe(t, H) >= 50), total = hoyListas + primero.length + siguen.length + curso.length;
+      return { curso, pend, primero, siguen, espera: resto.filter((t) => puntosDe(t, H) < 50), renov: xs.filter(auto), listas, hoyListas, total, pct: total ? Math.round(hoyListas / total * 100) : 0, urgentes: pend.filter((t) => puntosDe(t, H) >= 65).length, tarde: pend.filter((t) => t.vence < H).length }; };
+    const fila = (t, quien = false) => { const parcial = t.estado === 'parcial' && !t.cerrada_at, d = diasHasta(t.vence), r = !t.cerrada_at && resp[t.clave], hace = parcial && t.parcial_desde ? diasDesde(t.parcial_desde) : 0;
+      const sub = [t.persona_id ? `<a href="#" data-p="${t.persona_id}">${esc(gente[t.persona_id]?.nombre ?? 'Ver cliente')}</a>` : '',
+        esc(parcial ? [t.nota ? `Falta: ${t.nota}` : '', t.espera ? `espera ${ESPERA[t.espera]}` : ''].filter(Boolean).join(' · ') : t.cerrada_at ? '' : t.motivo ?? ''), quien ? esc(nombreDe(t.asignada_a)) : ''].filter(Boolean).join(' · ');
+      // La fecha solo se muestra cuando dice algo: atrasada, programada para más adelante o vencimiento de la póliza.
+      const chip = t.cerrada_at ? '' : parcial ? `<span class="chip curso">En curso${hace ? ` hace ${plural(hace, 'día', 'días')}` : ''}</span>` : auto(t) || d > 1 ? `<span class="chip">${fecha(t.vence + 'T12:00:00')}</span>` : d < 0 ? `<span class="chip mal">${plural(-d, 'día tarde', 'días tarde')}</span>` : '';
+      return `<li class="acc${t.cerrada_at ? ' hecha' : ''}"><button class="check${t.cerrada_at ? ' si' : ''}" data-lista="${t.id}" aria-label="${t.cerrada_at ? 'Reabrir' : 'Marcar como hecha'}: ${esc(t.titulo)}"></button>
+      <div class="acc-t"><button class="tt" data-editar="${t.id}">${esc(t.titulo)}</button><span class="muted">${sub || (t.cerrada_at ? '' : 'Sin cliente')}</span></div>${chip}
+      <div class="fila">${t.cerrada_at || auto(t) ? '' : `${r ? `<button class="s" data-resp="${t.id}">${r.falta ? 'Completar respuesta' : 'Respuesta lista'}</button>` : ''}<button class="s" data-parcial="${t.id}">${parcial ? 'Cambiar' : 'En curso'}</button>${botonWa(gente[t.persona_id])}`}</div></li>`; };
+    const lista = (titulo, xs, vacio, quien = false, tope = 40) => `<section class="lista"><header>${titulo}<span class="cuenta">${xs.length}</span></header>${xs.length ? `<ul class="lt">${xs.slice(0, tope).map((t) => fila(t, quien)).join('')}</ul>${xs.length > tope ? `<p class="muted" style="padding:10px 20px">y ${xs.length - tope} más</p>` : ''}` : `<p class="vacio" style="padding:0 20px 18px">${vacio}</p>`}</section>`;
+    const plegada = (titulo, xs, quien = false, abierta = false) => xs.length ? `<details class="lista"${abierta ? ' open' : ''}><summary style="margin:0;padding:16px 20px;color:var(--ink);font-weight:600">${titulo} <span class="cuenta">${xs.length}</span></summary><ul class="lt">${xs.slice(0, 80).map((t) => fila(t, quien)).join('')}</ul></details>` : '';
+    const barra = (x, estilo = '') => `<div class="barra" style="${estilo}" role="progressbar" aria-label="Avance de hoy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x.pct}"><i style="width:${x.pct}%"></i></div>`;
+    const x = partes(id);
+    const cuerpo = id ? `<div class="cols"><div>${lista('Primero esto', x.primero, x.siguen.length ? 'Nada urgente.' : 'Nada pendiente. Buen momento para adelantar renovaciones.')}${x.siguen.length ? lista('También para hoy', x.siguen, '') : ''}${plegada('Puede esperar', x.espera, false, x.espera.length <= 6)}</div>
+        <div><section class="lista" aria-label="Avance de hoy"><header>Avance de hoy<span class="cuenta">${x.hoyListas} de ${x.total}</span></header><div style="padding:0 20px 16px">${barra(x, 'margin-top:0')}<span class="muted">${plural(x.hoyListas, 'lista', 'listas')} · ${x.curso.length} en curso · ${x.primero.length + x.siguen.length} por hacer</span></div></section>
+          ${x.curso.length ? lista('En curso', x.curso, '') : ''}${plegada('Pólizas por renovar', x.renov)}${plegada('Hechas esta semana', x.listas)}</div></div>`
+      : `<div class="card scroll"><table><tr><th>Persona</th><th class="n">Por hacer</th><th class="n">Prioritarias</th><th class="n">En curso</th><th class="n">Listas hoy</th><th class="n">Listas en 7 días</th><th>Avance de hoy</th></tr>${delEquipo().map((e) => { const y = partes(e.id);
+          return `<tr data-quien="${e.id === yo.id ? 'yo' : e.id}" tabindex="0" style="cursor:pointer"><td><b>${esc(e.nombre)}</b></td><td class="n">${y.pend.length}</td><td class="n">${y.urgentes}</td><td class="n">${y.curso.length}</td><td class="n">${y.hoyListas}</td><td class="n">${y.listas.length}</td><td style="min-width:130px">${barra(y, 'margin:0')}</td></tr>`; }).join('')}</table></div>
+        ${plegada('En curso', x.curso, true, true)}${plegada('Pólizas por renovar (se llevan en Renovaciones)', x.renov, true)}${plegada('Hechas esta semana', x.listas, true)}`;
     m.innerHTML = `<div class="cab"><h1>Tareas</h1>${pestanasPersona(f.quien)}</div>
       <form class="card nueva-tarea" id="nueva"><input class="grande" id="nTit" required placeholder="Nueva tarea… ej: enviar cotización de hogar" aria-label="Nueva tarea" autocomplete="off">
         <select id="nQ" aria-label="Responsable">${delEquipo().map((e) => `<option value="${e.id}"${e.id === (id || yo.id) ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>
         <input type="date" id="nF" value="${H}" aria-label="Para cuándo">
         ${cliente ? `<button type="button" class="chip curso" id="quitarCli">${esc(cliente.nombre)} ×</button>` : `<div class="sugiere" style="flex:1 1 200px"><input id="nCli" placeholder="Cliente (opcional)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="nCliL"><ul id="nCliL" role="listbox" hidden></ul></div>`}
         <button class="b">Agregar</button></form>
-      <div class="fila" style="justify-content:space-between;margin-bottom:14px"><span class="muted">${plural(propias.length, 'abierta', 'abiertas')} · ${plural(tarde.length, 'atrasada', 'atrasadas')} · ${plural(listas.length, 'hecha', 'hechas')} esta semana</span><input type="search" id="bus" placeholder="Buscar tarea o cliente" value="${esc(f.q)}" aria-label="Buscar tarea o cliente"></div>
-      ${id ? `<div class="cols"><div>${tarde.length ? lista('Atrasadas', tarde, '') : ''}${lista('Hoy', dia, 'Sin tareas para hoy.')}</div><div>${lista('Próximas', luego, 'Nada programado.')}${plegada('Pólizas por renovar', renov)}${plegada('Hechas esta semana', listas)}</div></div>`
-    : `<div class="cols tres">${delEquipo().filter((e) => propias.some((t) => t.asignada_a === e.id)).map((e) => lista(esc(e.nombre), propias.filter((t) => t.asignada_a === e.id), '', 12)).join('') || '<div class="card"><p class="vacio">El equipo no tiene tareas abiertas.</p></div>'}</div>${plegada('Pólizas por renovar (se llevan en Renovaciones)', renov)}${plegada('Hechas esta semana', listas)}`}`;
+      <div class="fila" style="justify-content:space-between;margin-bottom:14px"><span class="muted">${x.pend.length} por hacer · ${x.curso.length} en curso · ${plural(x.tarde, 'atrasada', 'atrasadas')} · ${plural(x.listas.length, 'hecha', 'hechas')} esta semana</span><input type="search" id="bus" placeholder="Buscar tarea o cliente" value="${esc(f.q)}" aria-label="Buscar tarea o cliente"></div>
+      <div class="tareas">${cuerpo}</div>`;
     m.querySelectorAll('[data-quien]').forEach((b) => b.onclick = () => { f.quien = b.dataset.quien; pintar(); });
+    m.querySelectorAll('tr[data-quien]').forEach((b) => b.onkeydown = (e) => { if (e.key === 'Enter') b.click(); });
     m.querySelectorAll('[data-lista]').forEach((b) => b.onclick = async () => {
       const t = abiertas.find((x) => x.id === b.dataset.lista) ?? hechas.find((x) => x.id === b.dataset.lista), pasa = (de, a, c) => { de.splice(de.indexOf(t), 1); a.unshift(t); t.cerrada_at = c; pintar(); };
       if (!t.cerrada_at) return cerrarTarea(t, () => pasa(abiertas, hechas, new Date().toISOString()), () => pasa(hechas, abiertas, null));
       if (await guardo(sb.from('tarea').update({ cerrada_at: null, resultado: null }).eq('id', t.id))) { pasa(hechas, abiertas, null); aviso('Tarea reabierta.'); }
     });
     m.querySelectorAll('[data-editar]').forEach((b) => b.onclick = async () => { const t = [...abiertas, ...hechas].find((x) => x.id === b.dataset.editar); if (await editarTarea(t)) pintar(); });
+    m.querySelectorAll('[data-parcial]').forEach((b) => b.onclick = async () => { const t = abiertas.find((x) => x.id === b.dataset.parcial), d = await pedirParcial(t);
+      if (!d || !(await guardo(sb.from('tarea').update(d).eq('id', t.id)))) return;
+      Object.assign(t, d); aviso(d.estado === 'parcial' ? 'Quedó en curso.' : 'Volvió a la lista.'); pintar(); });
     m.querySelectorAll('[data-resp]').forEach((b) => b.onclick = async () => { const t = abiertas.find((x) => x.id === b.dataset.resp), x = await verRespuesta(t, resp[t.clave]); if (!x) return;
       delete resp[t.clave]; if (x.enviado) { abiertas.splice(abiertas.indexOf(t), 1); hechas.unshift(t); t.cerrada_at = new Date().toISOString(); } pintar();
       aviso(x.accion === 'descartar' ? 'Respuesta descartada. La tarea sigue abierta.' : x.enviado ? 'Respuesta enviada y tarea cerrada.' : 'Quedó en Borradores de tu Outlook: ábrela y dale Enviar.', x.enlace ? { accion: ['Abrir', () => window.open(x.enlace, '_blank', 'noopener')] } : undefined); });
@@ -1651,7 +1682,6 @@ async function agenda(m) {
   };
   pintar();
 }
-
 // ───────── Cotizaciones: todo lo que se cotizó en línea, con sus ofertas, por qué no cotizó y en qué va ─────────
 const CIA_COT = { SOLIDARIA: 'Solidaria', COLPATRIA: 'AXA Colpatria', BOLIVAR: 'Bolívar', LIBERTY: 'Liberty / HDI', ZURICH: 'Zurich', ALLIANZ: 'Allianz', MAPFRE: 'Mapfre', SURA: 'SURA', SBS: 'SBS', HDI: 'HDI', ESTADO: 'Seguros del Estado', EQUIDAD: 'La Equidad', QUALITAS: 'Qualitas', PREVISORA: 'Previsora' };
 const ciaCot = (c) => CIA_COT[String(c ?? '').toUpperCase()] ?? c ?? 'Sin dato';

@@ -117,14 +117,15 @@ async function dias() {
   if (error) throw error;
   const pers = [...new Set((plan ?? []).map((p: any) => p.persona_id).filter(Boolean))], mids = (plan ?? []).map((p: any) => p.correo).filter(Boolean);
   const lote = async (t: string, c: string, col: string, xs: string[]) => (await Promise.all(Array.from({ length: Math.ceil(xs.length / 50) }, (_, i) => db.from(t).select(c).in(col, xs.slice(i * 50, i * 50 + 50))))).flatMap((r) => r.data ?? []) as any[];
-  const [gente, correos, escritas] = await Promise.all([lote("persona", "id,nombre", "id", pers), lote("agente_correo", "mid,ids,ia,recibido", "mid", mids), lote("agente_respuesta", "clave,estado", "mid", mids)]), listas = new Set(escritas.filter((x) => x.estado === "lista").map((x) => x.clave));
+  const [gente, correos, escritas, tareas] = await Promise.all([lote("persona", "id,nombre", "id", pers), lote("agente_correo", "mid,ids,ia,recibido", "mid", mids), lote("agente_respuesta", "clave,estado", "mid", mids), lote("tarea", "id,estado,nota,espera", "id", (plan ?? []).map((p: any) => p.tarea_id).filter(Boolean))]),
+    enCurso = Object.fromEntries(tareas.filter((t) => t.estado === "parcial").map((t) => [t.id, t])), listas = new Set(escritas.filter((x) => x.estado === "lista").map((x) => x.clave));
   const nombre = Object.fromEntries(gente.map((g) => [g.id, g.nombre])), ids = Object.fromEntries(correos.map((c) => [c.mid, c.ids])), resumen = Object.fromEntries(correos.map((c) => [c.mid, c.ia?.resumen]));
   const { desde, texto } = corte(fecha), nuevos = new Set(correos.filter((c) => new Date(c.recibido) >= desde).map((c) => c.mid)); // el lunes trae todo desde el viernes a las 4:30 p. m.; igual con festivos
   const { data: inf } = await db.from("agente_correo").select("responsable_id").eq("tipo", "informativo").gte("recibido", desde.toISOString()).limit(1000);
   const area = (a: string) => repa?.find((r) => r.area === a)?.empleado_id, fallas = Object.values(JSON.parse(lect?.v ?? "{}")).filter((b: any) => !b.ok) as any[];
   return (emps ?? []).map((e) => {
     const items: Item[] = (plan ?? []).filter((p: any) => p.asignada_a === e.id).map((p: any) => { const id = p.correo && ids[p.correo]?.[e.email.toLowerCase()];
-      return { titulo: p.titulo, motivo: p.motivo, resumen: resumen[p.correo] ?? null, puntos: p.puntos, vence: p.vence, tipo: p.tipo, persona_id: p.persona_id, cliente: nombre[p.persona_id] ?? null, enlace: id ? `https://outlook.office.com/mail/deeplink/read/${encodeURIComponent(id)}` : null, nueva: nuevos.has(p.correo), lista: listas.has(p.clave) }; });
+      return { titulo: p.titulo, motivo: p.motivo, resumen: resumen[p.correo] ?? null, puntos: p.puntos, vence: p.vence, tipo: p.tipo, persona_id: p.persona_id, cliente: nombre[p.persona_id] ?? null, enlace: id ? `https://outlook.office.com/mail/deeplink/read/${encodeURIComponent(id)}` : null, nueva: nuevos.has(p.correo), lista: listas.has(p.clave), parcial: !!enCurso[p.tarea_id], nota: enCurso[p.tarea_id]?.nota ?? null, espera: enCurso[p.tarea_id]?.espera ?? null }; });
     const notas: string[] = [];
     if (e.id === area("siniestros") && sin?.length) notas.push(`${sin.length} ${sin.length === 1 ? "siniestro del correo no está" : "siniestros del correo no están"} en el CRM: ${sin.slice(0, 6).map((s: any) => s.numero).join(", ")}${sin.length > 6 ? "…" : ""}`);
     if (e.email.toLowerCase() === FELIPE) {

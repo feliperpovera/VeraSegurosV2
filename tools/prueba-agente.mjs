@@ -31,4 +31,6 @@ assert(lun.includes("Llegó desde el viernes a las 4:30 p. m. (2)") && lun.inclu
 assert.deepEqual([destinos("Ana@x.com; b@y.co"), destinos("ana"), destinos(""), destinos("a@x.com\nBcc: z@z.com")], [["ana@x.com", "b@y.co"], null, null, null]);
 assert(hueco("Su cita es el [fecha de la cita].") && !hueco("Todo listo."));
 assert(enHtml("Hola <b>\nchao", "Ana").includes("Hola &lt;b&gt;<br>chao<br><br>Ana<br>Vera Seguros"));
+const cur = correoDia({ nombre: "Ana", fecha: "lunes", informativos: 0, notas: [], items: [it(90, 1), { ...it(80, 2), parcial: true, nota: "el anexo", espera: "compania" }] }).html;
+assert(cur.includes("En curso (1)") && cur.includes("Falta: el anexo · espera a la compañía") && cur.includes("1 está en curso.") && cur.indexOf("Primero esto") < cur.indexOf("En curso (1)"));
 console.log("AGENTE_OK", casos.length);
