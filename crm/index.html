@@ -1248,19 +1248,46 @@ async function finClasificar(caja, D, f, cambiar) {
     if (ok) { finD = null; cambiar({}); }
   });
 }
-const FIN_DENTRO = { produccion: (c) => produccion(c), cancelaciones: (c) => cancelaciones(c) };
+// Lo esencial: las cifras que Felipe pidió ver primero (2026-12-23). Primas y comisiones salen de los informes de comisiones; producción nueva y cartera, de las pólizas del CRM.
+async function finEsencial(c) {
+  const { data: D, error } = await sb.rpc('financiero_esencial');
+  if (error || !D || D.error || !D.meses || !D.nuevo || !D.cartera) { c.innerHTML = '<div class="card"><p class="vacio">No se pudo cargar. Intenta de nuevo.</p></div>'; return; }
+  const mes = (a, m) => D.meses.find((x) => x[0] === a && x[1] === m), A = D.anio, pct = (x, y) => y > 0 ? (x - y) / y * 100 : null;
+  // Se compara hasta el último mes con informes completos; los meses que van parciales se muestran aparte.
+  let hasta = 0; for (let i = 1; i <= 12; i++) { const x = mes(A, i); if (x && !x[4] && i < D.mes) hasta = i; else if (i < D.mes && (!x || x[4])) break; }
+  const suma = (a, k, desde, fin) => D.meses.filter((x) => x[0] === a && x[1] >= desde && x[1] <= fin).reduce((t, x) => t + (+x[k] || 0), 0);
+  const parciales = D.meses.filter((x) => x[0] === A && x[1] > hasta).map((x) => x[1]);
+  const cambio = (x, y) => { const p = pct(x, y); return p == null ? '' : `<span class="${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '+' : ''}${p.toFixed(1).replace('.', ',')} %</span>`; };
+  const tarjeta = (titulo, k) => { const a = suma(A, k, 1, hasta), b = suma(A - 1, k, 1, hasta), enCurso = suma(A, k, hasta + 1, 12), anioPasado = suma(A - 1, k, 1, 12);
+    return `<div class="kpi"><small>${titulo} · enero a ${MESES[hasta - 1]?.toLowerCase() ?? ''} de ${A}</small><strong>${cop(a)}</strong><small>${cop(b)} en ${A - 1} · ${cambio(a, b)}</small>
+      ${parciales.length ? `<small class="pie">Van parciales ${unir(parciales.map((i) => MESES[i - 1].toLowerCase()))}: ${cop(enCurso)} más. Todo ${A - 1} cerró en ${cop(anioPasado)}.</small>` : ''}</div>`; };
+  const meta = +D.meta_polizas || 0, ritmo = D.dia ? Math.round(D.nuevo.polizas / D.dia * D.dias_mes) : 0, avance = meta ? Math.min(100, Math.round(D.nuevo.polizas / meta * 100)) : 0;
+  const cart = D.cartera.filter((x) => (+x[1] || 0) + (+x[2] || 0) > 0), tHoy = cart.reduce((t, x) => t + (+x[1] || 0), 0), tAnt = cart.reduce((t, x) => t + (+x[2] || 0), 0);
+  c.innerHTML = `<div class="kpis"><div class="kpi hl"><small>Producción nueva de ${MESES[D.mes - 1].toLowerCase()}</small><strong>${cop(D.nuevo.prima)}</strong><small>${plural(D.nuevo.polizas, 'póliza nueva', 'pólizas nuevas')} · ${D.nuevo_anterior.polizas} en ${MESES[D.mes - 1].toLowerCase()} de ${A - 1}</small></div>
+      ${tarjeta('Primas', 2)}${tarjeta('Comisiones', 3)}</div>
+    <div class="grid2"><div class="card"><h2>Ventas del mes frente a la meta</h2>
+        ${meta ? `<p style="margin:0"><b style="font:600 26px var(--font-display)">${D.nuevo.polizas}</b> de ${meta} pólizas nuevas</p><div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${avance}"><i style="width:${avance}%"></i></div>
+          <p class="muted" style="margin:0">Van ${D.dia} de ${D.dias_mes} días. Al ritmo actual el mes cierra en ${ritmo} ${ritmo >= meta ? '<span class="up">· alcanza la meta</span>' : `<span class="down">· faltarían ${meta - ritmo}</span>`}.</p>` : '<p class="vacio">No hay meta de pólizas definida.</p>'}
+        <p class="muted" style="margin:10px 0 0">${+D.meta_prima > 0 ? `Meta de prima del mes: ${cop(D.meta_prima)}. Van ${cop(D.nuevo.prima)}.` : 'La meta de prima del mes está en cero: se define en Ajustes.'}</p></div>
+      <div class="card scroll"><h2>Cartera vigente por ramo</h2><table><tr><th>Ramo</th><th class="n">Hoy</th><th class="n">Hace un año</th><th class="n">Cambio</th><th class="n">Parte</th></tr>
+        ${cart.map((x) => `<tr><td><b>${esc(x[0])}</b><br><span class="muted">${plural(x[3], 'póliza', 'pólizas')}</span></td><td class="n">${cop(x[1] ?? 0)}</td><td class="n">${x[2] ? cop(x[2]) : '—'}</td><td class="n">${cambio(+x[1] || 0, +x[2] || 0)}</td><td class="n">${tHoy ? Math.round((+x[1] || 0) / tHoy * 100) : 0} %</td></tr>`).join('')}
+        <tr><td><b>Total</b></td><td class="n"><b>${cop(tHoy)}</b></td><td class="n">${cop(tAnt)}</td><td class="n">${cambio(tHoy, tAnt)}</td><td class="n">100 %</td></tr></table></div></div>
+    <p class="muted">Primas y comisiones: informes de comisiones de las aseguradoras (las primas no incluyen ARL ni financiación). Producción nueva y cartera: pólizas del CRM. El resto del detalle sigue en las demás pestañas.</p>`;
+}
+const FIN_DENTRO = { esencial: (c) => finEsencial(c), produccion: (c) => produccion(c), cancelaciones: (c) => cancelaciones(c) };
 const finSegmento = (tabs, tab, nAlertas) => {
-  const [a, ...resto] = tabs, todas = [a, ['produccion', 'Producción'], ['cancelaciones', 'Cancelaciones'], ...resto, ...(permitida('tareas') ? [['ventas', 'Tablero de ventas']] : [])].filter(Boolean);
+  const [a, ...resto] = tabs, todas = [['esencial', 'Lo esencial'], a, ['produccion', 'Producción'], ['cancelaciones', 'Cancelaciones'], ...resto, ...(permitida('tareas') ? [['ventas', 'Tablero de ventas']] : [])].filter(Boolean);
   return `<div class="cab"><h1>Financiero</h1><div class="segmento">${todas.map(([c, t]) => `<button data-ftab="${c}" aria-pressed="${c === tab}">${t}${c === 'alertas' && nAlertas ? ` · ${nAlertas}` : ''}</button>`).join('')}</div></div>`;
 };
 // Cada pestaña abre su ruta: Producción y Cancelaciones tienen dirección propia; las demás viven en #financiero y se recuerdan.
 const finAbrir = (c, f, cambiar) => {
   if (c === 'ventas') { tableroVisto = 'ventas'; return ir('tareas'); }
-  if (FIN_DENTRO[c]) return ir(c);
+  if (c !== 'esencial' && FIN_DENTRO[c]) return ir(c); // Lo esencial vive dentro de #financiero
   if (vista === 'financiero' && cambiar) return cambiar({ tab: c });
   guardarFin({ ...f, tab: c }); ir('financiero');
 };
 async function financiero(m, pref = prefFin()) {
+  if (!pref.v2) { pref = { ...pref, tab: 'esencial', v2: true }; guardarFin(pref); } // la primera vez se abre en Lo esencial
   if (!finD || Date.now() - finHora > 3e5) {
     const { data, error } = await sb.rpc('financiero_tablero');
     if ((error || !data?.cxa) && FIN_DENTRO[pref.tab]) { // sin el cálculo financiero, Producción y Cancelaciones siguen funcionando
