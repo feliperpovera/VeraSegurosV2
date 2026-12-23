@@ -11,7 +11,7 @@ grant select on public.agente_respuesta to authenticated;
 create policy leer on public.agente_respuesta for select to authenticated using ((select public.es_gerente()) or exists (select 1 from public.tarea t where t.clave = agente_respuesta.clave and t.asignada_a = (select (public.mi_empleado()).id)));
 
 insert into public.parametro (clave, valor, unidad, nombre, descripcion, minimo, maximo, area) values
-  ('agente_respuestas', 1, '', 'Agente: escribir respuestas', '1 deja escrita la respuesta de cada correo para aprobarla en Tareas. 0 lo apaga.', 0, 1, 'Agente diario');
+  ('agente_respuestas', 1, (select unidad from public.parametro where clave = 'agente_envio'), 'Agente: escribir respuestas', '1 deja escrita la respuesta de cada correo para aprobarla en Tareas. 0 lo apaga.', 0, 1, 'Agente diario');
 
 create function public.agente_por_redactar(n integer) returns table (clave text, mid text, de text, de_nombre text, para text[], asunto text, texto text, titulo text, cliente text, poliza text, responsable text)
 language sql stable security definer set search_path to '' as $$
