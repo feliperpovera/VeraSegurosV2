@@ -598,7 +598,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     e.preventDefault(); limpio();
     var err = $('err'); err.textContent = ''; err.style.color = '';
     var placa = $('placa').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    var d = { accion:'cotizar', nombre:$('nombre').value, apellido:$('apellido').value, cedula:$('cedula').value, nacimiento:$('nacimiento').value,
+    var d = { accion:'cotizar', idioma: window.traducirDoc ? 'en' : 'es', nombre:$('nombre').value, apellido:$('apellido').value, cedula:$('cedula').value, nacimiento:$('nacimiento').value,
       genero:$('genero').value, ciudad: ciudadesMap[$('ciudad').value] || '', telefono:$('telefono').value, email:$('email').value, acepta:$('acepta').checked };
     if (TRAB) { if (!TK) { $('trab-k').scrollIntoView({ behavior:'smooth', block:'center' }); err.textContent = 'Elige qué vehículo es.'; return; } d.uso = $('t-uso').value; if (TPLACA === 'publico') d.placa_tipo = 'publico'; }
     if (!TRAB && servicio !== 'particular' && $('uso').value) d.uso = $('uso').value;
@@ -682,7 +682,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     var err = $('err'), b = $('enviar'), porCorreo = VIA === 'correo', email = $('email').value.trim();
     if (porCorreo && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return mal('email', 'Revisa el correo: ahí te llega el código.');
     b.disabled = true; b.textContent = porCorreo ? 'Enviando código…' : 'Enviando código…';
-    api(porCorreo ? { accion:'codigo_correo', correo: email } : { accion:'codigo_wa', telefono:tel }).then(function(r){
+    api(porCorreo ? { accion:'codigo_correo', correo: email, idioma: window.traducirDoc ? 'en' : 'es' } : { accion:'codigo_wa', telefono:tel }).then(function(r){
       b.disabled = false;
       if (!r.ok && !porCorreo && r.error !== 'limite') { b.textContent = 'Ver precios'; ponVia('correo'); err.textContent = 'No pudimos escribirte por WhatsApp. Da "Ver precios" y te enviamos el código al correo.'; return; }
       if (!r.ok) { b.textContent = 'Ver precios'; err.textContent = r.error === 'limite' ? 'Ya pediste varios códigos. Espera unos minutos.' : 'No pudimos enviar el código. Revisa el correo o elige WhatsApp.'; return; }
@@ -1251,6 +1251,6 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 
 })();
 </script>
-<script>if(new URLSearchParams(location.search).get('lang')==='en'){var s=document.createElement('script');s.src='/cotizador-de-autos/i18n-en.js?v=5';document.body.appendChild(s);}</script>
+<script>if(new URLSearchParams(location.search).get('lang')==='en'){var s=document.createElement('script');s.src='/cotizador-de-autos/i18n-en.js?v=6';document.body.appendChild(s);}</script>
 </body>
 </html>

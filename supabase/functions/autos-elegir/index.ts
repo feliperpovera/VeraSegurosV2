@@ -3,6 +3,7 @@
 // (función autos, accion expedir → correo "EXPEDIR" con todo adjunto). Por eso este aviso y el correo al cliente llevan ese enlace.
 // GET ?docs=<id>.<token>: enlace corto para WhatsApp (bot o asesor) que abre el formulario de documentos de la oferta elegida.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { enIdioma } from "../_shared/en.ts";
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const EQUIPO = (Deno.env.get("CORREO_INTERNO") ?? "info@veraseguros.com,comercial@veraseguros.com,feliperestrepo@veraseguros.com").split(",");
@@ -58,14 +59,14 @@ async function elegir(b: any) {
   &nbsp; <a href="${linkDocs(c, of.id, "asesor")}" style="color:#2d4777">Formulario de documentos</a></p>
   <p style="font-size:13px;color:#646a78">Enlace para pegar en el chat: ${esc(corto)}</p>`}</div>`;
   await correo(EQUIPO, `${d.valor ? "[DEBAJO DE FASECOLDA] " : ""}${of.renovacion ? "QUIERE RENOVAR" : d.empresa ? "ELIGIÓ OFERTA (empresa)" : "ELIGIÓ OFERTA (faltan documentos)"} autos: ${d.nombre} ${d.apellido} · ${veh} · ${of.aseguradora} ${of.plan} ${precio}`, html);
-  if (!asesor && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email ?? "")) await correo([d.email], `${n}, completa tus documentos para expedir ${of.aseguradora}`, `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1d2433">
+  if (!asesor && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email ?? "")) await correo([d.email], ...enIdioma(d, `${n}, completa tus documentos para expedir ${of.aseguradora}`, `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1d2433">
   <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="120" style="margin:16px 0">
   <h1 style="font-size:22px;color:#203152;margin:0 0 8px">${esc(n)}, falta un paso para expedir tu póliza</h1>
   <p style="font-size:15px;line-height:1.5;color:#4b5263">Elegiste <b>${esc(of.aseguradora)} · ${esc(of.plan)}</b> por <b>${precio}</b> al año para tu ${esc(veh)}. Para expedirla, la aseguradora pide:</p>
   <ul style="font-size:15px;line-height:1.6;color:#4b5263;padding-left:20px"><li>El formulario SARLAFT (lo llenas en línea)</li><li>Foto de tu cédula, frente y reverso</li><li>Foto de la ${d.placa ? "tarjeta de propiedad" : "factura de compra del vehículo"}</li></ul>${avisoCliente}
   <p style="margin:24px 0"><a href="${linkDocs(c, of.id, "correo")}" style="background:#203152;color:#fff;padding:14px 24px;border-radius:980px;text-decoration:none;font-weight:600;display:inline-block">Completar mis documentos (4 min)</a></p>
   <p style="font-size:15px;line-height:1.5;color:#4b5263">¿Prefieres que te ayudemos? Responde este correo o escríbenos por <a href="https://wa.me/573156705627" style="color:#1f7a3d">WhatsApp</a>.</p>
-  <p style="font-size:12px;color:#646a78;line-height:1.5;margin-top:28px">La expedición está sujeta a la aceptación de la aseguradora, a la inspección del vehículo cuando aplique y al pago. Vera Asesores Ltda., NIT 901.039.892-0, Medellín.</p></div>`);
+  <p style="font-size:12px;color:#646a78;line-height:1.5;margin-top:28px">La expedición está sujeta a la aceptación de la aseguradora, a la inspección del vehículo cuando aplique y al pago. Vera Asesores Ltda., NIT 901.039.892-0, Medellín.</p></div>`));
   return { status: 200, body: { ok: true } };
 }
 

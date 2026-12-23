@@ -3,6 +3,7 @@
 // Uno por persona (celular), cuando su última cotización cumple 15 días y ya_es_cliente (CRM + correo) dice que no lo tomó. Se apaga en CRM → Correos (correo_paso autos_16d).
 // ?baja=<id>.<token> lo saca de la lista. Modos (header x-tarea): "" solo cuenta · prueba: un ejemplo a Felipe · enviar: envío real.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { enIdioma } from "../_shared/en.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const LOTE = 40, FELIPE = "feliperestrepo@veraseguros.com"; // ponytail: 40 al día con 2 s entre correos (Outlook acepta 30/min)
 const BASE = "https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1/autos-semanal";
@@ -67,8 +68,9 @@ Deno.serve(async (req) => {
   let enviados = 0; const fallidos: string[] = [];
   for (const c of turno) {
     const link = modo === "prueba" ? `${BASE}?baja=ejemplo.ejemplo` : `${BASE}?baja=${c.id}.${c.token}`;
+    const [as, ht] = enIdioma(c.datos, asunto(c.datos), html(c, link));
     const r = await fetch(fl.v, { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ para: modo === "prueba" ? FELIPE : c.datos.email, asunto: `${modo === "prueba" ? "[EJEMPLO] " : ""}${asunto(c.datos)}`, html: html(c, link) }) });
+      body: JSON.stringify({ para: modo === "prueba" ? FELIPE : c.datos.email, asunto: `${modo === "prueba" ? "[EJEMPLO] " : ""}${as}`, html: ht }) });
     if (!r.ok) { fallidos.push(`${r.status} ${(await r.text()).slice(0, 160)}`); continue; }
     enviados++;
     if (modo === "prueba") break;

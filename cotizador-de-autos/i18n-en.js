@@ -837,6 +837,7 @@
     }
     return r == null ? x : x.replace(k, r);
   }
+  if (typeof document === 'undefined') { globalThis.veraEN = tr; return; } // en el servidor: solo el diccionario, para los correos (_shared/en.ts)
   var ATR = ['placeholder', 'aria-label', 'title', 'alt'];
   function traducir(raiz) {
     if (!raiz) return;

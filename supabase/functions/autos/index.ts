@@ -4,6 +4,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import * as qualitas from "../_shared/qualitas.ts";
 import { COBERTURA, cubre, textual } from "../_shared/coberturas.ts";
+import { enIdioma } from "../_shared/en.ts";
 import { codigoWaOk, enviarCodigoWa } from "../_shared/codigo_wa.ts";
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const API = "https://apipro.agentemotor.com";
@@ -332,6 +333,7 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     if (!vencida && (ofs?.length || Date.now() - Date.parse(vigente.creado) < 10 * 60_000)) { // sin ofertas aún: pueden seguir llegando los primeros minutos
       if (mismo) {
         if (previo) await db.from("auto_cotizacion").update({ estado: "completada" }).eq("id", previo.id);
+        if (!emp && (vigente.datos?.idioma === "en") !== (b.idioma === "en")) await db.from("auto_cotizacion").update({ datos: { ...vigente.datos, idioma: b.idioma === "en" ? "en" : null } }).eq("id", vigente.id); // cambió de idioma: los correos que falten salen en el nuevo
         return { status: 200, body: { ok: true, id: vigente.id, t: vigente.token, reusada: true, canal: canal(vigente.id) } };
       }
       if (ofs?.length) copiarDe = vigente;
@@ -342,7 +344,7 @@ async function cotizar(b: any, ip: string, emp: string | null) {
   const guia0 = factura && b.marca ? Number((await versiones(b.marca, modelo, b.ref, true).catch(() => [])).find((x: any) => String(x.fasecolda) === fasecolda)?.valor) || 0 : 0; // solo para comparar
   const quien = emp ? (await db.from("empleado").select("nombre").eq("email", emp).maybeSingle()).data?.nombre ?? emp : null;
   const codigo_via = emp || viaSura ? null : previo ? previo.datos?.codigo_via : porCorreo ? "correo" : b.via === "whatsapp" ? "whatsapp" : "sms"; // correo = celular sin confirmar
-  const datos = { ...(codigo_via ? { codigo_via } : {}), placa, fasecolda, modelo, ceroKm, doc, ciudad, nac, genero, nombre, apellido, email, tel, ...(uso || previo?.datos?.uso ? { uso: uso || previo.datos.uso } : {}), ...(placaPub || previo?.datos?.placa_tipo ? { placa_tipo: "publico" } : {}), // al retomar por correo se conserva el uso
+  const datos = { ...(codigo_via ? { codigo_via } : {}), ...(!emp && b.idioma === "en" ? { idioma: "en" } : {}), placa, fasecolda, modelo, ceroKm, doc, ciudad, nac, genero, nombre, apellido, email, tel, ...(uso || previo?.datos?.uso ? { uso: uso || previo.datos.uso } : {}), ...(placaPub || previo?.datos?.placa_tipo ? { placa_tipo: "publico" } : {}), // al retomar por correo se conserva el uso
     utm: emp ? { source: "crm", medium: "asesor" } : b.utm ?? null,
     ...(empresa ? { empresa } : {}), ...(factura ? { factura, guia0 } : {}), ...(ren ? { renovacion: ren } : {}), ...(excluir.length ? { excluir } : {}),
     ...(valor ? { guia, valor, pct, consentimiento: { fecha: new Date().toISOString(), version: "2026-11-24" } } : {}), ...(emp ? { empleado: emp, empleado_nombre: quien } : {}) };
@@ -440,13 +442,13 @@ async function correo(para: string | string[], asunto: string, html: string, pdf
   if (!r.ok) console.error(`correo ${r.status} ${(await r.text()).slice(0, 200)}`);
   return r.ok;
 }
-async function correo_(para: string, codigo: string) {
-  return correo(para, `${codigo} es tu código para ver tus precios · Vera Seguros`, `<div style="background:#f5f5f7;padding:24px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:480px;margin:0 auto;background:#fff;border:1px solid #e2e3e8;border-radius:22px;padding:28px;color:#1d2433;font-size:15px;line-height:1.5">
+async function correo_(para: string, codigo: string, idioma = "") {
+  return correo(para, ...enIdioma({ idioma }, `${codigo} es tu código para ver tus precios · Vera Seguros`, `<div style="background:#f5f5f7;padding:24px 12px"><div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:480px;margin:0 auto;background:#fff;border:1px solid #e2e3e8;border-radius:22px;padding:28px;color:#1d2433;font-size:15px;line-height:1.5">
   <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="120" style="display:block;margin:0 0 18px">
   <p style="margin:0 0 8px">Tu código para ver los precios de tu seguro todo riesgo:</p>
   <p style="font-size:34px;font-weight:700;letter-spacing:8px;margin:8px 0 14px">${codigo}</p>
   <p style="margin:0;color:#646a78">Vence en ${MIN_CODIGO} minutos y sirve una sola vez. Si no lo pediste, ignora este correo. Vera Seguros nunca te pedirá este código por teléfono ni por WhatsApp.</p>
-  <p style="font-size:12px;color:#646a78;margin-top:24px;border-top:1px solid #e2e3e8;padding-top:14px">Vera Asesores Ltda., NIT 901.039.892-0, Medellín.</p></div></div>`);
+  <p style="font-size:12px;color:#646a78;margin-top:24px;border-top:1px solid #e2e3e8;padding-top:14px">Vera Asesores Ltda., NIT 901.039.892-0, Medellín.</p></div></div>`));
 }
 // Correo al cliente: las 2 mejores Premium y la mejor Básica en tarjetas, y solo dos botones: WhatsApp o llamar a un asesor.
 const LOGOS_CIA: [RegExp, string][] = [[/allianz/i, "allianz"], [/qu[aá]litas/i, "qualitas"], [/sura/i, "sura"], [/bol[ií]var/i, "bolivar"], [/axa|colpatria/i, "axa-colpatria"],
@@ -755,7 +757,7 @@ async function tareas() {
     if (!(await completa(c))) continue;
     const ofertas = await ofertasUnicas(c.id);
     if (!c.datos?.email || !ofertas.length) { if (!c.datos?.email || c.creado < hace(60)) await db.from("auto_cotizacion").update({ correo_cliente: new Date().toISOString() }).eq("id", c.id); continue; }
-    if (await correo(c.datos.email, `${saludo(c.datos)}, tus ofertas de seguro todo riesgo para ${c.datos.placa || "tu vehículo 0 km"}`, htmlSeguimiento(c, ofertas, 0), null)) {
+    if (await correo(c.datos.email, ...enIdioma(c.datos, `${saludo(c.datos)}, tus ofertas de seguro todo riesgo para ${c.datos.placa || "tu vehículo 0 km"}`, htmlSeguimiento(c, ofertas, 0)), null)) {
       await db.from("auto_cotizacion").update({ correo_cliente: new Date().toISOString() }).eq("id", c.id); clientes++;
     }
   }
@@ -769,7 +771,7 @@ async function tareas() {
       if (!c.datos?.email || exp || c.wa_eleccion || c.retoma_baja || cliente !== false) { // ya lo tomó (CRM, correo) o no se pudo comprobar
         await db.from("auto_cotizacion").update({ [col]: new Date().toISOString() }).eq("id", c.id); continue; }
       const ofertas = await ofertasUnicas(c.id);
-      if (await correo(c.datos.email, `${saludo(c.datos)}, no pierdas la oferta de tu seguro todo riesgo`, htmlSeguimiento(c, ofertas, h), null)) {
+      if (await correo(c.datos.email, ...enIdioma(c.datos, `${saludo(c.datos)}, no pierdas la oferta de tu seguro todo riesgo`, htmlSeguimiento(c, ofertas, h)), null)) {
         await db.from("auto_cotizacion").update({ [col]: new Date().toISOString() }).eq("id", c.id); correos++;
       }
     }
@@ -794,7 +796,7 @@ async function tareas() {
       const { count } = await db.from("auto_cotizacion").select("id", { count: "exact", head: true }).eq("datos->>tel", d.tel ?? "").neq("estado", "rechazada").gte("creado", c.creado);
       let ok = false;
       if (!count && d.email && /placa no encontrada/i.test(c.msg ?? "")) {
-        ok = await correo(d.email, `${saludo(d)}, te falta un paso para ver los precios de tu seguro`, htmlRetomar(saludo(d), "te falta un paso", `No encontramos los datos de la placa ${esc(d.placa || "")} en el sistema de las aseguradoras. Ya tenemos todos tus datos: solo elige marca, año y versión de tu vehículo y verás los precios al instante, sin otro código SMS.`, `https://veraseguros.com/seguros/auto/?c=${c.id}.${c.token}&${utm("correo", "autos_placa")}#cotizador`, "Ver mis precios"));
+        ok = await correo(d.email, ...enIdioma(d, `${saludo(d)}, te falta un paso para ver los precios de tu seguro`, htmlRetomar(saludo(d), "te falta un paso", `No encontramos los datos de la placa ${esc(d.placa || "")} en el sistema de las aseguradoras. Ya tenemos todos tus datos: solo elige marca, año y versión de tu vehículo y verás los precios al instante, sin otro código SMS.`, `https://veraseguros.com/seguros/auto/?c=${c.id}.${c.token}&${utm("correo", "autos_placa")}#cotizador`, "Ver mis precios")));
         if (ok) retomas++;
       }
       await db.from("auto_cotizacion").update({ correo_cliente: new Date().toISOString() }).eq("id", c.id);
@@ -850,14 +852,14 @@ async function expedir(b: any) {
   &nbsp; <a href="https://veraseguros.com/seguros/auto/?ver=${c.id}.${c.token}#cotizador" style="color:#2d4777">Ver sus ofertas</a></p></div>`;
   const okEq = await correo(EQUIPO, `${marcaCrm(d)}${marcaMenor(d)}EXPEDIR póliza autos: ${d.nombre} ${d.apellido} · ${veh} · ${of.aseguradora} ${of.plan} ${of.precio ? peso(of.precio) : ""}`, htmlEquipo, c.pdf_b64, adjuntos);
   let okCl = false;
-  if (d.email) okCl = await correo(d.email, `${saludo(d)}, tu póliza ${of.aseguradora} quedó en proceso de expedición`, `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1d2433">
+  if (d.email) okCl = await correo(d.email, ...enIdioma(d, `${saludo(d)}, tu póliza ${of.aseguradora} quedó en proceso de expedición`, `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1d2433">
   <img src="https://veraseguros.com/assets/logo-vera-wordmark.png" alt="Vera Seguros" width="120" style="margin:16px 0">
   <h1 style="font-size:22px;color:#203152;margin:0 0 8px">${esc(saludo(d))}, tu póliza quedó en proceso de expedición</h1>
   <p style="font-size:15px;line-height:1.5;color:#4b5263">Recibimos tus datos y documentos para el seguro todo riesgo de tu ${esc(veh)}:</p>
   <p style="font-size:16px;font-weight:700;color:#203152">${esc(of.aseguradora)} · ${esc(of.plan)} · ${of.precio ? peso(of.precio) : ""} al año</p>${d.valor ? `<p style="font-size:15px;line-height:1.5;background:#fff8e1;color:#5c4400;padding:12px 14px;border-radius:10px">Esta oferta asegura <b>${esc(vaDe(of) || "un valor por confirmar")}</b>. Valor Fasecolda: ${peso(d.guia)}. En pérdida total o hurto recibirías como máximo el valor asegurado, menos el deducible.</p>` : ""}
   <p style="font-size:15px;line-height:1.5;color:#4b5263">Un asesor de Vera Seguros te contacta para confirmar la inspección (si la aseguradora la pide), el pago y enviarte la póliza.</p>
   <p style="margin:24px 0"><a href="https://wa.me/573156705627?text=${encodeURIComponent(`Hola Vera Seguros, soy ${d.nombre} ${d.apellido}. Envié los documentos para expedir ${of.aseguradora} ${of.plan} para la ${veh}.${c.opp_id ? " Ref. " + c.opp_id : ""}`)}" style="background:#25D366;color:#0b2217;padding:14px 24px;border-radius:980px;text-decoration:none;font-weight:600;display:inline-block">Hablar con mi asesor</a></p>
-  <p style="font-size:12px;color:#646a78;line-height:1.5;margin-top:28px">La expedición está sujeta a la aceptación de la aseguradora, a la inspección del vehículo cuando aplique y al pago. Vera Asesores Ltda., NIT 901.039.892-0, Medellín.</p></div>`, c.pdf_b64);
+  <p style="font-size:12px;color:#646a78;line-height:1.5;margin-top:28px">La expedición está sujeta a la aceptación de la aseguradora, a la inspección del vehículo cuando aplique y al pago. Vera Asesores Ltda., NIT 901.039.892-0, Medellín.</p></div>`), c.pdf_b64);
   await db.from("auto_expedicion").update({ correo_equipo: okEq ? new Date().toISOString() : null, correo_cliente: okCl ? new Date().toISOString() : null }).eq("id", e!.id);
   return { status: 200, body: { ok: true } };
 }
@@ -984,7 +986,7 @@ Deno.serve(async (req) => {
         const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
         await db.from("auto_codigo").update({ usado: true }).eq("correo", correo).eq("usado", false);
         await db.from("auto_codigo").insert({ correo, hash: await hmac(`${correo}:${codigo}`), ip_hash, vence: new Date(Date.now() + MIN_CODIGO * 60_000).toISOString() });
-        const ok = await correo_(correo, codigo);
+        const ok = await correo_(correo, codigo, b.idioma);
         return res({ ok });
       }
       case "auth": { await token(); return res({ ok: tok !== "" }); } // diagnóstico sin costo
