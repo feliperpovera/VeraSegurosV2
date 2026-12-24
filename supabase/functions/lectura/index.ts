@@ -96,6 +96,27 @@ async function barrer(ensayo: boolean) {
   return { barrido: "sigue", van: e.n };
 }
 const cupoIA = async () => { const { data, error } = await db.rpc("lectura_cupo"); if (error) throw error; return data as { cupo: number; gastado: number; tope: number; regla: string }; };
+// Un PDF ya descargado: saca el texto y lo deja para el lector; si es escaneado, Claude lo lee directamente. Con ensayo no escribe en lectura_doc (solo anota el costo).
+async function leerPdf(base: { ruta: string; tipo: unknown; periodo: unknown }, bytes: Uint8Array, modificado: unknown, cedulas: string[], ensayo = false) {
+  const ruta = base.ruta, cargar = async (f: Record<string, unknown>) => { if (ensayo) return; const { error } = await db.rpc("lectura_cargar", { filas: [{ ...base, ...f }] }); if (error) throw error; };
+  await cargar({ error: "no se pudo leer en el servidor" }); // si la función se cae con este PDF, queda a la vista como no leído en vez de reintentarse sin fin
+  const meta = { hash: Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (x) => x.toString(16).padStart(2, "0")).join(""), tamano: bytes.length, modificado };
+  const t = await sacarTexto(bytes, [...CLAVES, ...cedulas].slice(0, 28)), ver = ensayo ? { paginas: t.paginas, cifrado: t.cifrado, letras: t.texto?.length, inicio: t.texto?.slice(0, 240) } : {};
+  if (t.error) { await cargar({ ...meta, error: t.error }); return { ruta, estado: t.error }; }
+  if (t.texto!.length >= 200) { await cargar({ ...meta, texto: t.texto }); return { ruta, estado: "texto", ...ver }; }
+  // Escaneado: Claude lee el PDF directamente (antes era OCR en el Mac). Solo documentos cortos y con cupo, para no gastar de más.
+  const modelo = String(base.periodo ?? "") >= ((await conf("lectura_precisa_desde")) || "999999") ? "claude-sonnet-5-6" : "claude-haiku-5-5", p = PRECIO[modelo];
+  if (t.cifrado || t.paginas! > 12 || bytes.length > 8e6 || (await cupoIA()).cupo < 0.5) { await cargar({ ...meta, texto: t.texto }); return { ruta, estado: "imagen", ...ver }; }
+  try {
+    const r = await leer(new Anthropic({ timeout: 100_000, maxRetries: 1 }), modelo, [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: encodeBase64(bytes) } },
+      { type: "text", text: `<archivo>${ruta}</archivo>\nEl documento está escaneado: léelo de las imágenes de sus páginas.` }]);
+    const usd = +((r.entra * p.entra + r.sale * p.sale) / 1e6).toFixed(4);
+    const { error } = ensayo ? await db.from("lectura_lote").insert({ id: `ensayo:${crypto.randomUUID()}`, modelo, docs: 1, estimado: usd, usd, estado: "terminado", terminado: new Date().toISOString() })
+      : await db.rpc("lectura_directa", { f: { ...base, ...meta, texto: "(Escaneado: Claude leyó el PDF directamente.)", modelo, datos: r.d, entra: r.entra, sale: r.sale, usd, error: r.d ? null : `se detuvo: ${r.fin}` } });
+    if (error) throw error;
+    return { ruta, estado: r.d ? "leido" : "imagen", usd, ...(ensayo ? { ...ver, modelo, entra: r.entra, sale: r.sale, fin: r.fin, datos: r.d } : {}) };
+  } catch (e) { console.error("leerPdf", e); await cargar({ ...meta, texto: t.texto }); return { ruta, estado: "imagen", ...(ensayo ? { falla: String((e as any)?.message ?? e).slice(0, 200) } : {}) }; }
+}
 
 async function leer(claude: Anthropic, modelo: string, contenido: unknown) {
   const r = await claude.messages.create({ model: modelo, max_tokens: 8000, system: INSTRUCCION, output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } }, messages: [{ role: "user", content: contenido }] } as any);
@@ -126,6 +147,9 @@ Deno.serve(async (req) => {
     if (b.nube_url) { // dirección del flujo verabot-archivos: la manda un programa local leyéndola de Azure, sin mostrarla
       const u = String(b.nube_url); if (!/^https:\/\/[a-z0-9.-]+\.logic\.azure\.com(:443)?\/workflows\//.test(u)) return res({ error: "Dirección no válida" }, 400);
       const { error } = await guardarConf("lectura_nube", u); return error ? res({ error: error.message }, 500) : res({ ok: true });
+    }
+    if (b.ensayo_pdf) { // prueba con un PDF que manda el Mac: mismo camino de un archivo de OneDrive, sin escribir en lectura_doc
+      return res(await leerPdf({ ruta: String(b.ruta ?? "ensayo.pdf"), tipo: null, periodo: b.periodo ?? null }, Uint8Array.from(atob(String(b.ensayo_pdf)), (c) => c.charCodeAt(0)), null, (b.cedulas as string[]) ?? [], true));
     }
     if (b.indice) { // listado completo de las carpetas de clientes (solo nombres, tamaños y fechas): la base agrega lo nuevo y marca lo que ya no está en esa ruta
       if (!b.vuelta) return res({ error: "Falta la vuelta" }, 400);
@@ -290,27 +314,10 @@ Deno.serve(async (req) => {
       } catch (e) { await visto({ error: String((e as any)?.message ?? e).slice(0, 200) }); throw e; }
     }
     if (b.accion === "nube_doc") {
-      const ruta = String(b.ruta ?? ""), base = { ruta, tipo: b.tipo ?? null, periodo: b.periodo ?? null };
-      const cargar = async (f: Record<string, unknown>) => { const { error } = await db.rpc("lectura_cargar", { filas: [{ ...base, ...f }] }); if (error) throw error; };
-      const d = await bajar(ruta);
+      const ruta = String(b.ruta ?? ""), d = await bajar(ruta);
       if (d.estado === 404) { await db.from("documento_cliente").update({ falta: true }).eq("ruta", ruta); return res({ ruta, estado: "ya no está" }); } // lo movieron o le cambiaron el nombre
       if (!d.bytes) return res({ ruta, estado: "reintentar", motivo: d.motivo }); // OneDrive no lo entregó: no se escribe nada y sale en la siguiente vuelta
-      await cargar({ error: "no se pudo leer en el servidor" }); // si la función se cae con este PDF, queda a la vista como no leído en vez de reintentarse sin fin
-      const meta = { hash: Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", d.bytes)), (x) => x.toString(16).padStart(2, "0")).join(""), tamano: d.bytes.length, modificado: b.modificado ?? null };
-      const t = await sacarTexto(d.bytes, [...CLAVES, ...((b.cedulas as string[]) ?? [])].slice(0, 28));
-      if (t.error) { await cargar({ ...meta, error: t.error }); return res({ ruta, estado: t.error }); }
-      if (t.texto!.length >= 200) { await cargar({ ...meta, texto: t.texto }); return res({ ruta, estado: "texto" }); }
-      // Escaneado: Claude lee el PDF directamente (antes era OCR en el Mac). Solo documentos cortos y con cupo, para no gastar de más.
-      const modelo = String(base.periodo ?? "") >= ((await conf("lectura_precisa_desde")) || "999999") ? "claude-sonnet-5-6" : "claude-haiku-5-5", p = PRECIO[modelo];
-      if (t.cifrado || t.paginas! > 12 || d.bytes.length > 8e6 || (await cupoIA()).cupo < 0.5) { await cargar({ ...meta, texto: t.texto }); return res({ ruta, estado: "imagen" }); }
-      try {
-        const r = await leer(new Anthropic({ timeout: 100_000, maxRetries: 1 }), modelo, [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: encodeBase64(d.bytes) } },
-          { type: "text", text: `<archivo>${ruta}</archivo>\nEl documento está escaneado: léelo de las imágenes de sus páginas.` }]);
-        const usd = +((r.entra * p.entra + r.sale * p.sale) / 1e6).toFixed(4);
-        const { error } = await db.rpc("lectura_directa", { f: { ...base, ...meta, texto: "(Escaneado: Claude leyó el PDF directamente.)", modelo, datos: r.d, entra: r.entra, sale: r.sale, usd, error: r.d ? null : `se detuvo: ${r.fin}` } });
-        if (error) throw error;
-        return res({ ruta, estado: r.d ? "leido" : "imagen", usd });
-      } catch (e) { console.error("nube_doc", e); await cargar({ ...meta, texto: t.texto }); return res({ ruta, estado: "imagen" }); }
+      return res(await leerPdf({ ruta, tipo: b.tipo ?? null, periodo: b.periodo ?? null }, d.bytes, b.modificado ?? null, (b.cedulas as string[]) ?? []));
     }
     if (b.accion === "probar") {
       const modelo = PRECIO[b.modelo] ? b.modelo : "claude-haiku-5-5", n = Math.min(Number(b.n) || 30, 80), salto = Number(b.salto) || 0, p = PRECIO[modelo];
