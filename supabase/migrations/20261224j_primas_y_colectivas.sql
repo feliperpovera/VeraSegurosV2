@@ -1,0 +1,28 @@
+-- Resumen de lo aplicado en vivo el 2026-12-23 (el SQL completo está en las migraciones de Supabase:
+-- primas_al_anio_y_colectivas, primas_afinar_estricta, primas_afinar_desempate, colectivas_portal_y_tarea).
+--
+-- Pedido de Felipe: (1) las primas de un mes estaban quedando como prima neta del año; (2) cada colectiva debe verse como un solo seguro.
+-- Todo con reglas sobre lo ya leído y los informes de comisiones, sin IA. Corre solo en el cron lectura-cruce (cada 30 min).
+--
+-- primas_afinar(): la prima de la póliza es la de toda la vigencia.
+--   · Guarda en datos la forma de pago (cuota_periodicidad) y la cuota (cuota_valor) que dice el documento leído, solo si la cuota cuadra con la prima.
+--   · Lleva al año la prima cuando el valor guardado es el de un solo pago. Evidencia exigida, dentro de la MISMA vigencia (330 días):
+--       tres pagos iguales a la prima en comision_detalle, o dos más lo que dice el documento, o uno más el documento exacto
+--       (cuota = prima guardada, o prima anual del documento = 12 × la guardada). Semestral ×2, trimestral ×4.
+--   · Si las comisiones muestran pagos de la doceava parte, la prima ya es anual y no se toca (Vida SURA 0830…: el lector pone la prima anual como cuota).
+--   · No aplica a Cumplimiento, SOAT, Transporte ni Viajes, ni a vigencias de menos de 300 días.
+--   · Deja rastro: datos.prima_anualizada, prima_antes, prima_total_antes, prima_regla. Lo que no alcanza la evidencia queda en datos.prima_duda
+--     y sale en Por revisar con la regla prima_un_pago (vista lectura_hallazgo).
+--   · Ojo: la primera versión contaba el pago de la renovación (un año después) como "mismo valor cada mes" y llevó al año 50 pólizas;
+--     se devolvieron todas con prima_antes. Por eso la ventana es de 330 días.
+--
+-- colectivas_afinar(): los certificados, riesgos e inclusiones de una misma colectiva llevan la misma llave en datos.colectiva
+--   (más colectiva_rol: principal | inclusion | certificado, y colectiva_nombre). Reglas, en orden:
+--   1. el documento nombra la "póliza principal" (SURA autos colectivo, Bolívar transporte);  2. es la principal que otros nombran;
+--   3. carpeta de OneDrive con "Colectiv" o "Grupo" en el nombre;  4. programa: 10 o más personas distintas en la misma carpeta de producto
+--   (Clínica Vida › Complicaciones Estéticas);  5. póliza madre (madre_certificados) y las de su misma fecha y ramo;
+--   6. el número trae adentro el de la colectiva (VGPL-284186346-2).
+--   Solo agrupa con dos filas o más. No cambia Producción ni fuera_produccion.
+--
+-- Vista produccion: columnas nuevas al final (forma_pago, cuota, colectiva, colectiva_rol, colectiva_nombre, prima_anualizada).
+-- portal_datos: periodicidad sale de cuota_periodicidad y cada póliza trae su colectiva.

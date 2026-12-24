@@ -304,6 +304,17 @@ table.coberturas tr.grupo td { font-size: 13px; font-weight: 600; color: var(--o
 .seg-grupo[open] > summary .flecha { transform: rotate(180deg); }
 .seg-grupo > summary .quien { flex-basis: 100%; padding-left: 34px; font-size: 14px; color: var(--ink-3); overflow-wrap: anywhere; }
 .seg-grupo > .rejilla { padding: 6px 0 18px; }
+/* Colectiva: un solo seguro que se despliega para ver sus certificados (igual que en el CRM). */
+.seg-col { border: 1px solid var(--hairline); border-radius: 18px; margin: 6px 0 14px; }
+.seg-col > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 14px 16px; min-height: 52px; border-radius: 18px; }
+.seg-col > summary::-webkit-details-marker { display: none; }
+.seg-col > summary:hover { background: var(--hover); }
+.seg-col > summary .nombre { font-weight: 600; }
+.seg-col > summary .cia { color: var(--ink-3); font-size: 14px; }
+.seg-col > summary .flecha { margin-left: auto; color: var(--ink-3); }
+.seg-col[open] > summary .flecha { transform: rotate(180deg); }
+.seg-col > summary .quien { flex-basis: 100%; font-size: 14px; color: var(--ink-3); overflow-wrap: anywhere; }
+.seg-col > .rejilla { padding: 2px 16px 16px; }
 @media (max-width: 820px) { .seg-lista { padding: 2px 12px; } .seg-grupo > summary .quien { padding-left: 0; } }
 
 /* ---------- líneas de las compañías y cómo reclamar ---------- */

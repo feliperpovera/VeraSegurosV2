@@ -342,6 +342,22 @@ function vistaEmergencias(c) {
     h("p", { class: "aviso" }, `Líneas tomadas de la página oficial de cada compañía, revisadas el ${AYUDA_REVISADO}.`)));
 }
 
+// Cada colectiva cuenta como un solo seguro, con sus certificados adentro. Misma regla del CRM: la llave la pone la base (colectivas_afinar).
+function segurosDe(ps) {
+  const cols = new Map(), ss = [];
+  for (const p of ps) { if (!p.colectiva) { ss.push({ p }); continue; }
+    let c = cols.get(p.colectiva); if (!c) { c = { nombre: p.colectiva_nombre, ps: [] }; cols.set(p.colectiva, c); ss.push(c); } c.ps.push(p); }
+  return ss.map((s) => s.ps && s.ps.length === 1 ? { p: s.ps[0] } : s);
+}
+const afueraDe = (ps) => { const gente = [...new Map(ps.flatMap(aseguradosDe).map((a) => [llano(a.nombre), a.nombre])).values()], placas = [...new Set(ps.map((p) => p.placa).filter(Boolean))];
+  return [gente.length ? listaCorta(gente.length === 1 ? "Asegurado" : "Asegurados", gente, 4) : "", placas.length ? listaCorta(placas.length === 1 ? "Placa" : "Placas", placas, 4) : ""].filter(Boolean).join(" · "); };
+function tarjetaColectiva(s) {
+  const afuera = afueraDe(s.ps), cia = s.ps[0].compania;
+  return h("details", { class: "seg-col" },
+    h("summary", {}, h("span", { class: "nombre" }, s.nombre || "Colectiva"), h("span", { class: "chip gris" }, `Colectiva · ${plural(s.ps.length, "certificado", "certificados")}`), cia ? h("span", { class: "cia" }, cia) : null,
+      h("span", { class: "flecha", "aria-hidden": "true" }, "▾"), afuera ? h("span", { class: "quien" }, afuera) : null),
+    h("div", { class: "rejilla" }, s.ps.map(tarjetaSeguro)));
+}
 function vistaPrincipal(c) {
   const d = datos;
   const vigentes = d.polizas.filter((p) => p.vigente);
@@ -354,10 +370,11 @@ function vistaPrincipal(c) {
 
   // Resumen: las tres cifras que más se consultan, como en el CRM.
   const porRamo = {}; for (const p of vigentes) (porRamo[p.ramo] = porRamo[p.ramo] || []).push(p);
-  const grupos = Object.entries(porRamo).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "es"));
+  const grupos = Object.entries(porRamo).map(([ramo, ps]) => [ramo, ps, segurosDe(ps)]).sort((a, b) => b[2].length - a[2].length || a[0].localeCompare(b[0], "es"));
+  const nSeg = grupos.reduce((t, g) => t + g[2].length, 0);
   const proxRen = vigentes.filter((p) => p.fin).sort((a, b) => a.fin.localeCompare(b.fin))[0], pago = proximos[0];
   c.append(h("section", { class: "kpis" },
-    h("div", { class: "kpi hl" }, h("small", {}, "Seguros vigentes"), h("strong", {}, vigentes.length), h("small", {}, grupos.length ? `en ${plural(grupos.length, "ramo", "ramos")}` : "Aún no tienes seguros activos")),
+    h("div", { class: "kpi hl" }, h("small", {}, "Seguros vigentes"), h("strong", {}, nSeg), h("small", {}, grupos.length ? `en ${plural(grupos.length, "ramo", "ramos")}` : "Aún no tienes seguros activos")),
     h("div", { class: "kpi" }, h("small", {}, "Próximo pago"), h("strong", {}, pago ? fechaCorta(pago.proximo_pago.fecha) : "—"),
       h("small", {}, pago ? `${pago.ramo}${pago.proximo_pago.valor ? ` · ${pesos(pago.proximo_pago.valor)}` : ""}` : "Sin pagos programados")),
     h("div", { class: "kpi" }, h("small", {}, "Próxima renovación"), h("strong", {}, proxRen ? fechaCorta(proxRen.fin) : "—"),
@@ -367,17 +384,16 @@ function vistaPrincipal(c) {
 
   // 1. Seguros vigentes, agrupados por ramo. Con pocos seguros los grupos van abiertos; con muchos, cerrados y con buscador.
   const seguros = h("section", { class: "seccion" }, h("h2", {}, "Tus seguros vigentes"),
-    h("p", { class: "bajada" }, vigentes.length ? `${plural(vigentes.length, "seguro activo", "seguros activos")}. Abre un ramo y entra a cada seguro para ver su detalle.` : ""));
+    h("p", { class: "bajada" }, vigentes.length ? `${plural(nSeg, "seguro activo", "seguros activos")}. Abre un ramo y entra a cada seguro para ver su detalle.` : ""));
   if (!vigentes.length) seguros.append(h("div", { class: "panel" }, h("p", { class: "vacio" }, "No encontramos seguros vigentes a tu nombre. Si crees que es un error, comunícate con tu asesor.")));
   else {
-    const abiertos = vigentes.length <= 6 || grupos.length === 1;
-    const cajas = grupos.map(([ramo, ps]) => {
-      const gente = [...new Map(ps.flatMap(aseguradosDe).map((a) => [llano(a.nombre), a.nombre])).values()], placas = [...new Set(ps.map((p) => p.placa).filter(Boolean))];
-      const afuera = [gente.length ? listaCorta(gente.length === 1 ? "Asegurado" : "Asegurados", gente, 4) : "", placas.length ? listaCorta(placas.length === 1 ? "Placa" : "Placas", placas, 4) : ""].filter(Boolean).join(" · ");
+    const abiertos = nSeg <= 6 || grupos.length === 1;
+    const cajas = grupos.map(([ramo, ps, ss]) => {
+      const afuera = afueraDe(ps), sueltos = ss.filter((x) => x.p);
       return h("details", { class: "seg-grupo", open: abiertos, "data-abierto": abiertos ? "1" : "0" },
-        h("summary", {}, h("span", { class: "ramo" }, iconoRamo(ramo), ramo), h("span", { class: "chip gris" }, plural(ps.length, "seguro", "seguros")), h("span", { class: "flecha", "aria-hidden": "true" }, "▾"),
+        h("summary", {}, h("span", { class: "ramo" }, iconoRamo(ramo), ramo), h("span", { class: "chip gris" }, plural(ss.length, "seguro", "seguros")), h("span", { class: "flecha", "aria-hidden": "true" }, "▾"),
           afuera ? h("span", { class: "quien" }, afuera) : null),
-        h("div", { class: "rejilla" }, ps.map(tarjetaSeguro)));
+        ss.filter((x) => x.ps).map(tarjetaColectiva), sueltos.length ? h("div", { class: "rejilla" }, sueltos.map((x) => tarjetaSeguro(x.p))) : null);
     });
     if (vigentes.length >= 5) {
       const cuenta = h("span", { class: "seg-cuenta", role: "status" });
@@ -386,6 +402,7 @@ function vistaPrincipal(c) {
         for (const g of cajas) {
           let en = 0;
           for (const t of g.querySelectorAll(".seguro")) { const ok = !q || t.dataset.b.includes(q); t.hidden = !ok; en += ok; }
+          for (const col of g.querySelectorAll(".seg-col")) { const k = col.querySelectorAll(".seguro:not([hidden])").length; col.hidden = !k; col.open = !!q && k > 0; }
           g.hidden = !en; g.open = q ? en > 0 : g.dataset.abierto === "1"; n += en;
         }
         cuenta.textContent = !q ? "" : n ? `${n} de ${vigentes.length}` : "Ningún seguro coincide. Prueba con otro nombre, número de póliza o placa.";

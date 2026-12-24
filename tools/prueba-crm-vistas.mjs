@@ -96,7 +96,7 @@ assert(h.includes('Ingresos por comisiones') && !h.includes('EBITDA') && !h.incl
 h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clientes') && !h.includes('Comisiones pendientes') && h.includes('<strong>$960</strong>'), 'año anterior');
 // Seguros con Vera por ramo: el grupo más grande va primero, afuera dice asegurados y placas, el cliente no se repite como único asegurado y "Otro" se muestra como ramo por definir.
 { const cod = ['const esc = ', 'const cop = ', 'const plural = ', 'const RAMO_ICONO = ', 'const ramoTxt = '].map((k) => toma('\n' + k, '\n')).join('\n') + toma('\nconst llanoSeg = ', '\nfunction tarjetaSeguro(') + toma('\nfunction tarjetaSeguro(', '\n}\n') + '\n}\n' + toma('\nfunction gruposSeguros(', '\n}\n') + '\n}\n';
-  const G = new Function('diasHasta', 'fechaLarga', 'ESTADO_REN', 'I', 'enlaceDoc', 'yo', cod + '\nreturn { gruposSeguros, aseguradosDe };')((f) => (f > '2026-12-31' ? 100 : -100), (f) => f, {}, { archivo: '', carpeta: '' }, () => '', { rol: 'gerente' });
+  const G = new Function('diasHasta', 'fechaLarga', 'ESTADO_REN', 'I', 'enlaceDoc', 'yo', cod + '\nreturn { gruposSeguros, aseguradosDe, segurosDe, primaSeguro };')((f) => (f > '2026-12-31' ? 100 : -100), (f) => f, {}, { archivo: '', carpeta: '' }, () => '', { rol: 'gerente' });
   const pol = (id, ramo, extra = {}) => ({ id, ramo, aseguradora: 'SURA', numero: 'N' + id, estado: 'vigente', vigencia_desde: '2026-01-01', vigencia_hasta: '2027-01-01', prima_neta: 100, ...extra });
   const vig = [pol('1', 'Salud'), pol('2', 'Salud'), pol('3', 'Autos', { placa: 'ABC123' }), pol('4', 'Otro'), pol('5', 'Salud'), pol('6', 'Vida'), pol('7', 'Salud')], yoCli = { nombre: 'Cliente Uno', cedula: '900' };
   const aseg = { 1: [{ nombre: 'Ana Pérez', cedula: '123', parentesco: 'AFILIADO(A)' }], 2: [{ nombre: 'Cliente Uno', cedula: '900', parentesco: null }], 6: [{ nombre: 'Luis Gómez', cedula: '456', parentesco: 'HIJO(A)' }, { nombre: 'Cliente Uno', cedula: '900' }] };
@@ -105,7 +105,13 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
   assert(g.includes('4 seguros') && g.includes('$400 en prima') && g.includes('Asegurado: Ana Pérez') && g.includes('Placa: ABC123') && g.includes('Asegurados: Luis Gómez, Cliente Uno'), 'lo que dice afuera cada grupo');
   assert(g.includes('id="segBusca"') && !g.includes('<details class="seg-grupo" data-abierto="1"') && g.includes('data-b="salud sura n1 ana perez 123 afiliado(a)"') && g.includes('data-d="1 123"') && g.includes('<b>Ana Pérez</b> · 123 · Afiliado(a)'), 'buscador, grupos cerrados y asegurado en la tarjeta');
   assert(G.aseguradosDe(vig[1], aseg, yoCli).length === 0 && G.aseguradosDe(vig[5], aseg, yoCli).length === 2 && !/undefined|NaN/.test(g), 'el cliente solo no se repite');
-  const pocos = G.gruposSeguros(vig.slice(0, 3), aseg, yoCli); assert(!pocos.includes('segBusca') && pocos.includes('data-abierto="1" open'), 'con pocos seguros: abiertos y sin buscador'); }
+  const pocos = G.gruposSeguros(vig.slice(0, 3), aseg, yoCli); assert(!pocos.includes('segBusca') && pocos.includes('data-abierto="1" open'), 'con pocos seguros: abiertos y sin buscador');
+  // Colectiva: sus certificados cuentan como un solo seguro; la prima es la de la principal o la suma de certificados (la mayor), más las inclusiones.
+  const col = [pol('8', 'Autos', { colectiva: 'sura:1', colectiva_rol: 'principal', colectiva_nombre: 'Colectiva N.º 1', prima_neta: 500 }), pol('9', 'Autos', { colectiva: 'sura:1', colectiva_rol: 'certificado', placa: 'XYZ987', prima_neta: 200 }),
+    pol('10', 'Autos', { colectiva: 'sura:1', colectiva_rol: 'inclusion', prima_neta: 50 }), pol('11', 'Autos', { forma_pago: 'mensual', cuota: 10, prima_neta: 120 }), pol('12', 'Vida', { colectiva: 'sola' })];
+  const gc = G.gruposSeguros(col, {}, yoCli);
+  assert(gc.includes('2 seguros') && gc.includes('$670 en prima') && gc.includes('Colectiva · 3 certificados') && gc.includes('Colectiva N.º 1') && gc.includes('$550 en prima') && !/undefined|NaN/.test(gc), 'colectiva como un solo seguro');
+  assert(gc.includes('pago mensual de $10') && G.segurosDe(col).length === 3 && G.segurosDe(col)[2].x.id === '12' && G.primaSeguro({ xs: [pol('a', 'Vida', { prima_neta: 10 }), pol('b', 'Vida', { prima_neta: 30 })] }) === 40, 'forma de pago, colectiva de una sola fila y suma sin principal'); }
 console.log('HUMO_OK');
 // Embudo de autos: 5 personas, una por paso (la 5 compró sin marcar interés y cuenta en todos los pasos).
 { const dia = (d) => new Date(Date.now() - d * 864e5).toISOString(), caso = (tel, x) => ({ tel, nombre: 'C' + tel, origen: 'Orgánico', canal: 'Cotizador web', producto: 'Autos', estado: 'cotizado', inicio: dia(5), ultima: dia(1), ...x });
