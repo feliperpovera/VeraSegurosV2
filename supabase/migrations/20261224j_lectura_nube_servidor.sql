@@ -1,0 +1,14 @@
+-- Lectura diaria de pólizas en el servidor (pedido de Felipe, 2026-12-23): lo nuevo de OneDrive se busca y se lee con la API de Anthropic, sin depender del Mac.
+-- Aplicada en producción el 2026-12-23 como migración lectura_nube_servidor. Resumen de lo que creó:
+--   config_interna.lectura_tope_mes = 8      tope de gasto por mes (USD) que rige después de lectura_cierre
+--   lectura_cupo()                           cupo de IA: hasta lectura_cierre manda lectura_tope (crédito inicial); después, lectura_tope_mes sobre lo gastado en el mes
+--   documento_nuevos(filas)                  entrada incremental de archivos a documento_cliente (no marca faltantes; revive los que volvieron)
+--   lectura_nube_pendientes(n)               pólizas del índice sin texto todavía, con las cédulas que pueden abrir un PDF con clave
+--   lectura_directa(f)                       guarda un PDF escaneado leído por Claude sin lote, con su costo en lectura_lote (id directo:…)
+--   lectura_resumen()                        ahora da gasto/tope según la regla vigente, gasto_total, nube_conectada y nube (última búsqueda automática)
+-- Tareas programadas (pg_cron):
+--   lectura-nube     17,47 * * * *    {accion:"nube"}                 busca archivos nuevos y saca el texto de las pólizas que falten
+--   lectura-barrido  */5 6-9 * * *    {accion:"nube",barrido:true}    de 1 a 5 a. m. repasa la biblioteca completa (movidos, renombrados, borrados)
+-- Otras llaves de config_interna que escribe la función: lectura_nube (dirección del flujo verabot-archivos, secreta), lectura_nube_id (último elemento visto),
+-- lectura_nube_visto (resultado de la última búsqueda), lectura_barrido (estado del repaso nocturno).
+-- En Azure (rg-vera-bot): flujo verabot-archivos + conexión sharepoint-verabot (solo GET a la biblioteca del sitio VeraSeguros).

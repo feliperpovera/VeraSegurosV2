@@ -3,9 +3,14 @@
 // {indice:[{carpeta,ruta,nombre,producto,tipo,anio,mes,ext,tamano,modificado}], vuelta, fin} manda por tandas el listado completo de archivos (indexar_onedrive.py) y con fin:true la base lo compara con documento_cliente.
 // Tareas (cabecera x-tarea = config_interna.tareas_token, JSON): {accion:"enviar", modelo, desde, hasta, n, relectura, clave} arma un lote (clave: true solo documentos de póliza, false solo los demás) (Batch API, mitad de precio) sin pasar de config_interna.lectura_tope;
 // {accion:"recoger"} guarda lo leído de los lotes que ya terminaron; {accion:"clausulados", n} arma el lote de fichas de clausulados; {accion:"correos"} el de fichas de correos enviados y {accion:"saber"} saca de ellas las respuestas tipo; {accion:"estado"} cuenta cómo va; {accion:"probar", modelo, n, salto} mide costo y acierto contra carátulas ya leídas, sin guardar nada.
+// {accion:"nube"} busca en OneDrive (SharePoint) los archivos nuevos y saca el texto de las pólizas que falten, sin el Mac: usa el flujo de Azure verabot-archivos (config_interna.lectura_nube, solo lectura).
+// Cada PDF se procesa en una llamada aparte ({accion:"nube_doc"}) porque sacar el texto gasta procesador; los escaneados los lee Claude directamente del PDF. {accion:"nube", barrido:true} repasa de noche la biblioteca completa
+// para ver qué se movió o se borró. Después del cierre del crédito inicial el gasto se limita por mes (función lectura_cupo, config_interna.lectura_tope_mes).
 // Secreto: ANTHROPIC_API_KEY.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
+import { getDocumentProxy } from "npm:unpdf@0.12.1";
+import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { ESQUEMA, ESQUEMA_CLAUSULADO, ESQUEMA_CORREO, ESQUEMA_SABER, INSTRUCCION, INSTRUCCION_CLAUSULADO, INSTRUCCION_CORREO, INSTRUCCION_SABER, mensaje, TEMAS } from "./esquema.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 export const PRECIO: Record<string, { entra: number; sale: number }> = { "claude-haiku-5-5": { entra: 0.1, sale: 0.5 }, "claude-sonnet-5-6": { entra: 2, sale: 10 } }; // USD por millón de tokens; en lote (Batch API) es la mitad
@@ -15,15 +20,85 @@ const dig = (v: unknown) => String(v ?? "").replace(/\D/g, "").replace(/^0+/, ""
 const llano = (v: unknown) => String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/seguros|generales|de vida|del|de|s\.?a\.?/g, "").replace(/[^a-z0-9]/g, "");
 const cerca = (a: unknown, b: unknown) => { const x = Number(a) || 0, y = Number(b) || 0; return Math.abs(x - y) <= Math.max(5, 0.01 * Math.max(x, y)); };
 
-// OneDrive desde el servidor: el flujo de Azure GRAPH_URL (el mismo puente del agente) llama a Microsoft Graph como Felipe. Solo lectura (GET).
-const GRAPH = "https://graph.microsoft.com/v1.0", SITIO = `${GRAPH}/sites/veraseguroscom.sharepoint.com:/sites/VeraSeguros:`;
-async function nube(url: string) {
-  const r = await fetch(Deno.env.get("GRAPH_URL")!, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ metodo: "GET", url, cuerpo: "" }), signal: AbortSignal.timeout(100_000) });
-  return { estado: r.status, texto: await r.text() };
-}
+// OneDrive desde el servidor. El flujo verabot-archivos recibe {uri} (consulta a la API de SharePoint, siempre GET) o {archivo} (contenido de un archivo) y responde 502 con el detalle si SharePoint falla.
+const BIBLIOTECA = "/sites/VeraSeguros/Documentos compartidos", CLIENTES = `${BIBLIOTECA}/_Comercial/Clientes/`;
+// Misma clasificación por nombre que indexar_onedrive.py (gana el primero que coincide)
+const TIPOS: [string, RegExp][] = [["Carátula", /car[aá]tula|caratula/i], ["Recibo", /recibo/i], ["Renovación", /renovaci/i], ["Cotización", /cotizaci/i], ["Certificado", /certificad/i], ["Reclamación", /reclamaci|siniestro/i],
+  ["Identificación", /c[eé]dula|identificaci|pasaporte/i], ["Póliza", /p[oó]liza/i], ["Contrato", /contrato/i], ["Endoso", /endoso/i], ["Formato", /formato|formulario/i], ["Factura", /factura/i], ["Sarlaft", /sarlaft/i], ["RUT", /\brut\b/i], ["Carta", /carta/i]];
+const CLAVES = ["901039892", "9010398920", "39892"]; // NIT de Vera, NIT con dígito y SURA; después van las cédulas del cliente
+const guardarConf = (k: string, v: string) => db.from("config_interna").upsert({ k, v });
 
-async function leer(claude: Anthropic, modelo: string, nombre: string, texto: string) {
-  const r = await claude.messages.create({ model: modelo, max_tokens: 8000, system: INSTRUCCION, output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } }, messages: [{ role: "user", content: mensaje(nombre, texto) }] } as any);
+// Un elemento de la biblioteca → fila de documento_cliente (o null si es carpeta o está fuera de las carpetas de clientes)
+export function fila(x: any) {
+  const ref = String(x?.FileRef ?? "").normalize("NFC");
+  if (Number(x?.FSObjType) !== 0 || !ref.startsWith(CLIENTES)) return null;
+  const ruta = ref.slice(CLIENTES.length), seg = ruta.split("/"), nombre = seg[seg.length - 1];
+  if (!nombre || nombre.startsWith(".") || nombre.startsWith("~$") || nombre.toLowerCase() === "icon\r") return null;
+  const m = nombre.match(/^(\d{4})[-_ ]?(\d{2})/), a = m ? +m[1] : 0, me = m ? +m[2] : 0, ok = a >= 2000 && a <= 2030 && me >= 1 && me <= 12;
+  return { carpeta: seg[0], ruta, nombre, producto: seg.length > 2 ? seg[1] : null, tipo: TIPOS.find(([, rx]) => rx.test(nombre))?.[0] ?? "Otro", anio: ok ? a : null, mes: ok ? me : null,
+    ext: nombre.includes(".") ? nombre.split(".").pop()!.toLowerCase() : null, tamano: x.File?.Length != null ? Number(x.File.Length) : null, modificado: x.Modified ?? null };
+}
+async function sp(cuerpo: { uri?: string; archivo?: string }) {
+  const url = await conf("lectura_nube"); if (!url) throw new Error("Falta conectar OneDrive (flujo verabot-archivos)");
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(100_000) });
+  if (r.ok) return { estado: 200, r };
+  const t = await r.text(); let dentro = r.status; try { dentro = Number(JSON.parse(t).statusCode) || r.status; } catch { /* no vino como JSON */ }
+  return { estado: dentro, motivo: (t.match(/"message":\s*"([^"]{0,220})/)?.[1] ?? t.slice(0, 160)).replace(/sig=[\w%-]+/g, "") };
+}
+// Elementos con número mayor que `desde`, en orden. El número tiene índice en SharePoint: así no choca con el límite de 5.000 de las listas grandes.
+async function listar(desde: number, top: number, orden = "asc"): Promise<any[]> {
+  const q = (extra: string) => `_api/web/GetList('${encodeURI(BIBLIOTECA)}')/items?$select=Id,FileRef,FSObjType,Modified${extra}&$filter=Id%20gt%20${desde}&$orderby=Id%20${orden}&$top=${top}`;
+  let x = await sp({ uri: q(",File/Length&$expand=File") });
+  if (x.estado === 400) x = await sp({ uri: q("") }); // sin el tamaño, por si la biblioteca no lo entrega junto con las carpetas
+  if (!x.r) throw new Error(`OneDrive ${x.estado}: ${x.motivo}`);
+  const j = await x.r.json(); return j.value ?? j.d?.results ?? [];
+}
+async function bajar(ruta: string): Promise<{ estado: number; bytes?: Uint8Array; motivo?: string }> {
+  let x = await sp({ archivo: `/Documentos compartidos/_Comercial/Clientes/${ruta}` });
+  if (!x.r && x.estado !== 404) x = await sp({ uri: `_api/web/GetFileByServerRelativePath(decodedurl='${encodeURIComponent(CLIENTES + ruta).replace(/'/g, "''")}')/$value` });
+  if (!x.r) return { estado: x.estado, motivo: x.motivo };
+  if ((x.r.headers.get("content-type") ?? "").includes("json")) { // el flujo puede entregar el archivo envuelto en base64
+    const j = await x.r.json(); if (!j?.$content) return { estado: 502, motivo: "respuesta sin contenido" };
+    return { estado: 200, bytes: Uint8Array.from(atob(j.$content), (c) => c.charCodeAt(0)) };
+  }
+  return { estado: 200, bytes: new Uint8Array(await x.r.arrayBuffer()) };
+}
+// Texto de las primeras 8 páginas (igual que el lector del Mac). Con clave prueba las de siempre y las cédulas del cliente.
+async function sacarTexto(bytes: Uint8Array, claves: string[]): Promise<{ texto?: string; paginas?: number; cifrado?: boolean; error?: string }> {
+  let doc: any = null, cifrado = false;
+  for (const c of [undefined, ...claves]) {
+    try { doc = await getDocumentProxy(bytes.slice(), c ? { password: c } : {}); break; }
+    catch (e) { if ((e as any)?.name !== "PasswordException" && !/password/i.test(String((e as any)?.message))) return { error: "pdf dañado" }; cifrado = true; }
+  }
+  if (!doc) return { error: "clave" };
+  const partes: string[] = [];
+  for (let i = 1; i <= Math.min(doc.numPages, 8); i++) { const c = await (await doc.getPage(i)).getTextContent(); partes.push(c.items.map((x: any) => (x.str ?? "") + (x.hasEOL ? "\n" : " ")).join("")); }
+  return { texto: partes.join("\n\n").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 60000), paginas: doc.numPages, cifrado };
+}
+// Barrido completo de la biblioteca, por partes: documento_indexar agrega lo nuevo, marca lo que ya no está y no toca nada si el listado llega corto.
+// Con ensayo solo deja el listado en documento_indice (para compararlo con el índice antes de confiar en él): no agrega ni marca nada.
+async function barrer(ensayo: boolean) {
+  const hoy = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10), K = ensayo ? "lectura_barrido_ensayo" : "lectura_barrido"; // día en Bogotá
+  let e: any = {}; try { e = JSON.parse((await conf(K)) || "{}"); } catch { /* estado dañado: empieza de nuevo */ }
+  if (e.hecho === hoy) return { barrido: "ya se hizo hoy", resultado: e.resultado };
+  if (!e.vuelta || e.dia !== hoy) e = { vuelta: `${ensayo ? "ensayo" : "nube"}-${hoy}`, dia: hoy, id: 0, n: 0 };
+  for (let i = 0; i < 3; i++) {
+    const xs = await listar(e.id, 5000), filas = xs.map(fila).filter(Boolean);
+    for (let j = 0; j < filas.length; j += 2500) { const { data, error } = await db.rpc("documento_indexar", { filas: filas.slice(j, j + 2500), p_vuelta: e.vuelta, p_fin: false }); if (error) throw error; if (data?.error) throw new Error(data.error); }
+    if (xs.length) e.id = Math.max(...xs.map((x: any) => Number(x.Id ?? x.ID) || 0)); e.n += filas.length;
+    if (xs.length < 5000) {
+      let data: any = { ensayo: true, vuelta: e.vuelta, en_clientes: e.n };
+      if (!ensayo) { const x = await db.rpc("documento_indexar", { filas: [], p_vuelta: e.vuelta, p_fin: true }); if (x.error) throw x.error; data = x.data; }
+      await guardarConf(K, JSON.stringify({ hecho: hoy, cuando: new Date().toISOString(), resultado: data })); return { barrido: "terminado", ...data };
+    }
+    await guardarConf(K, JSON.stringify(e));
+  }
+  return { barrido: "sigue", van: e.n };
+}
+const cupoIA = async () => { const { data, error } = await db.rpc("lectura_cupo"); if (error) throw error; return data as { cupo: number; gastado: number; tope: number; regla: string }; };
+
+async function leer(claude: Anthropic, modelo: string, contenido: unknown) {
+  const r = await claude.messages.create({ model: modelo, max_tokens: 8000, system: INSTRUCCION, output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } }, messages: [{ role: "user", content: contenido }] } as any);
   const t = r.content.find((b: any) => b.type === "text") as any;
   let d = null; if (r.stop_reason === "end_turn") try { d = JSON.parse(t?.text ?? "null"); } catch { /* respuesta que no cumple el esquema: se cuenta como fallida */ }
   return { d, entra: r.usage.input_tokens, sale: r.usage.output_tokens, fin: r.stop_reason };
@@ -48,6 +123,10 @@ Deno.serve(async (req) => {
         if (!error) n += count ?? 0; }
       return res({ cargados: n });
     }
+    if (b.nube_url) { // dirección del flujo verabot-archivos: la manda un programa local leyéndola de Azure, sin mostrarla
+      const u = String(b.nube_url); if (!/^https:\/\/[a-z0-9.-]+\.logic\.azure\.com(:443)?\/workflows\//.test(u)) return res({ error: "Dirección no válida" }, 400);
+      const { error } = await guardarConf("lectura_nube", u); return error ? res({ error: error.message }, 500) : res({ ok: true });
+    }
     if (b.indice) { // listado completo de las carpetas de clientes (solo nombres, tamaños y fechas): la base agrega lo nuevo y marca lo que ya no está en esa ruta
       if (!b.vuelta) return res({ error: "Falta la vuelta" }, 400);
       const { data, error } = await db.rpc("documento_indexar", { filas: (b.indice as unknown[]).slice(0, 3000), p_vuelta: String(b.vuelta).slice(0, 40), p_fin: !!b.fin });
@@ -67,10 +146,10 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "enviar") {
       const modelo = COSTO[b.modelo] ? String(b.modelo) : null; if (!modelo) return res({ error: "Modelo desconocido" }, 400);
-      const tope = Number(await conf("lectura_tope")) || 0, { data: ls } = await db.from("lectura_lote").select("usd,estimado"), gastado = (ls ?? []).reduce((a, l) => a + Number(l.usd ?? l.estimado), 0);
+      const { tope, gastado } = await cupoIA();
       // El tope se revisa antes de apartar nada: el lote se achica a lo que cabe, y si no cabe ni un documento no sale.
       const n = Math.min(Number(b.n) || 500, 800, Math.floor((tope - gastado) / (COSTO[modelo] * 1.15)));
-      if (n < 1) return res({ error: `Tope: van ${gastado.toFixed(2)} de ${tope} USD` }, 409);
+      if (n < 1) return res({ error: `Tope: van ${Number(gastado).toFixed(2)} de ${tope} USD` }, 409);
       const marca = `pendiente:${crypto.randomUUID()}`, { data: xs, error } = await db.rpc("lectura_tomar", { p_n: n, p_desde: String(b.desde ?? "000000"), p_hasta: String(b.hasta ?? "999999"), p_marca: marca, p_modelo: modelo, p_relectura: !!b.relectura, p_clave: typeof b.clave === "boolean" ? b.clave : null });
       if (error) throw error;
       if (!xs?.length) return res({ docs: 0 });
@@ -87,13 +166,13 @@ Deno.serve(async (req) => {
       }
     }
     if (b.accion === "clausulados") { // ficha de cada clausulado con el modelo fuerte, en lote
-      const modelo = "claude-sonnet-5-6", n = Math.min(Number(b.n) || 100, 150), tope = Number(await conf("lectura_tope")) || 0, { data: ls } = await db.from("lectura_lote").select("usd,estimado"), gastado = (ls ?? []).reduce((a, l) => a + Number(l.usd ?? l.estimado), 0);
+      const modelo = "claude-sonnet-5-6", n = Math.min(Number(b.n) || 100, 150), { tope, gastado } = await cupoIA();
       const { data: xs, error } = await db.from("clausulado").select("id,aseguradora,ramo,titulo,texto").eq("estado", "texto").order("id").limit(n); if (error) throw error;
       if (!xs?.length) return res({ docs: 0 });
       // En lote, Sonnet cuesta US$ 1 por millón de tokens de entrada y US$ 5 de salida; un token son unos 3 caracteres.
       // El primer lote costó 16 % más que este cálculo con margen de 1,2 (5,82 contra 5,02): el margen sube a 1,5 para que el tope no se pase.
       const estimado = +((xs.reduce((a, x) => a + Math.min(x.texto.length, 240000) / 3, 0) + xs.length * 4000 * 5) / 1e6 * 1.5).toFixed(2);
-      if (gastado + estimado > tope) return res({ error: `Tope: van ${gastado.toFixed(2)} de ${tope} USD y estos clausulados costarían ${estimado}` }, 409);
+      if (gastado + estimado > tope) return res({ error: `Tope: van ${Number(gastado).toFixed(2)} de ${tope} USD y estos clausulados costarían ${estimado}` }, 409);
       const marca = `pendiente:${crypto.randomUUID()}`; await db.from("clausulado").update({ estado: "enviado", lote: marca }).in("id", xs.map((x) => x.id));
       try {
         const lote = await new Anthropic({ timeout: 120_000, maxRetries: 1 }).messages.batches.create({ requests: xs.map((x) => ({ custom_id: `c${x.id}`,
@@ -105,11 +184,11 @@ Deno.serve(async (req) => {
       } catch (e) { await db.from("clausulado").update({ estado: "texto", lote: null }).eq("lote", marca); throw e; }
     }
     if (b.accion === "correos") { // ficha de cada correo enviado, con el modelo económico, en lote
-      const modelo = "claude-haiku-5-5", n = Math.min(Number(b.n) || 1000, 1500), tope = Number(await conf("lectura_tope")) || 0, { data: ls } = await db.from("lectura_lote").select("usd,estimado"), gastado = (ls ?? []).reduce((a, l) => a + Number(l.usd ?? l.estimado), 0);
+      const modelo = "claude-haiku-5-5", n = Math.min(Number(b.n) || 1000, 1500), { tope, gastado } = await cupoIA();
       const { data: xs, error } = await db.from("correo_ejemplo").select("id,asunto,texto").eq("estado", "texto").order("id").limit(n); if (error) throw error;
       if (!xs?.length) return res({ docs: 0 });
       const estimado = +(xs.length * COSTO[modelo] * 1.15).toFixed(2);
-      if (gastado + estimado > tope) return res({ error: `Tope: van ${gastado.toFixed(2)} de ${tope} USD` }, 409);
+      if (gastado + estimado > tope) return res({ error: `Tope: van ${Number(gastado).toFixed(2)} de ${tope} USD` }, 409);
       const marca = `pendiente:${crypto.randomUUID()}`; for (let i = 0; i < xs.length; i += 300) await db.from("correo_ejemplo").update({ estado: "enviado", lote: marca }).in("id", xs.slice(i, i + 300).map((x) => x.id));
       try {
         const lote = await new Anthropic({ timeout: 120_000, maxRetries: 1 }).messages.batches.create({ requests: xs.map((x) => ({ custom_id: `e${x.id}`,
@@ -125,8 +204,8 @@ Deno.serve(async (req) => {
       const pendientes = TEMAS.flatMap((t) => ["cliente", "aseguradora"].map((d) => [t, d])).filter(([t, d]) => t !== "otro" && !ya.has(`${t}|${d}`)).slice(0, Number(b.max) || 5);
       if (!pendientes.length) return res({ listo: true });
       // Cada tema puede costar hasta US$ 0,25 (60 fichas de entrada y hasta 12.000 tokens de salida, sin descuento de lote): también respeta el tope.
-      const tope = Number(await conf("lectura_tope")) || 0, { data: ls } = await db.from("lectura_lote").select("usd,estimado"), gastado = (ls ?? []).reduce((a, l) => a + Number(l.usd ?? l.estimado), 0);
-      if (gastado + pendientes.length * 0.25 > tope) return res({ error: `Tope: van ${gastado.toFixed(2)} de ${tope} USD` }, 409);
+      const { tope, gastado } = await cupoIA();
+      if (gastado + pendientes.length * 0.25 > tope) return res({ error: `Tope: van ${Number(gastado).toFixed(2)} de ${tope} USD` }, 409);
       const claude = new Anthropic({ timeout: 120_000, maxRetries: 1 }), p = PRECIO["claude-sonnet-5-6"]; let usd = 0;
       const sal = await Promise.all(pendientes.map(async ([tema, destinatario]) => { try {
         const { data: fs } = await db.from("correo_ejemplo").select("ficha").eq("estado", "leido").eq("ficha->>tema", tema).eq("ficha->>destinatario", destinatario).eq("ficha->>util", "true").order("enviado", { ascending: false }).limit(60);
@@ -182,10 +261,53 @@ Deno.serve(async (req) => {
       }
       return res({ lotes: sal });
     }
-    if (b.accion === "nube_probar") { // diagnóstico: ¿el puente llega a los archivos?
-      const url = String(b.url ?? `${SITIO}/drive?$select=id,name,webUrl`);
-      if (![`${GRAPH}/sites/veraseguroscom.sharepoint.com`, `${GRAPH}/drives/`, `${GRAPH}/me/drive`].some((x) => url.startsWith(x))) return res({ error: "Solo archivos de Vera" }, 400);
-      const r = await nube(url); return res({ estado: r.estado, largo: r.texto.length, inicio: r.texto.slice(0, Number(b.ver) || 400) });
+    if (b.accion === "nube") {
+      const t0 = Date.now(), visto = (x: Record<string, unknown>) => guardarConf("lectura_nube_visto", JSON.stringify({ cuando: new Date().toISOString(), ...x }));
+      try {
+        if (b.barrido) return res(await barrer(!!b.ensayo));
+        // 1. Lo nuevo de la biblioteca. La primera vez arranca 5.000 elementos atrás: lo que ya estaba en el índice no se repite.
+        let desde = Number(await conf("lectura_nube_id")) || 0, nuevos = 0, vistos = 0;
+        if (!desde) desde = Math.max(0, (Number((await listar(0, 1, "desc"))[0]?.Id) || 0) - 5000);
+        for (let i = 0; i < 6; i++) {
+          const xs = await listar(desde, 1000); if (!xs.length) break;
+          const filas = xs.map(fila).filter(Boolean); vistos += xs.length;
+          if (b.ensayo) { const { error } = await db.rpc("documento_indexar", { filas, p_vuelta: "ensayo-nuevo", p_fin: false }); if (error) throw error; nuevos += filas.length; }
+          else if (filas.length) { const { data, error } = await db.rpc("documento_nuevos", { filas }); if (error) throw error; nuevos += data ?? 0; }
+          desde = Math.max(...xs.map((x: any) => Number(x.Id ?? x.ID) || 0)); if (!b.ensayo) await guardarConf("lectura_nube_id", String(desde));
+          if (xs.length < 1000) break;
+        }
+        if (b.ensayo) return res({ ensayo: true, vistos, en_clientes: nuevos, hasta: desde }); // quedó en documento_indice (vuelta ensayo-nuevo) para compararlo
+        // 2. Texto de las pólizas que falten: una llamada por archivo, tres a la vez, hasta donde alcance el tiempo. Lo que no alcance sale en la siguiente vuelta.
+        const { data: ps, error } = await db.rpc("lectura_nube_pendientes", { p_n: Math.min(Number(b.n) || 40, 100) }); if (error) throw error;
+        const yo = `${Deno.env.get("SUPABASE_URL")}/functions/v1/lectura`, cuenta: Record<string, number> = {}; let i = 0;
+        await Promise.all(Array.from({ length: 3 }, async () => { while (i < (ps ?? []).length && Date.now() - t0 < 80_000) { const p = ps![i++];
+          const x: any = await fetch(yo, { method: "POST", headers: { "content-type": "application/json", "x-tarea": token }, body: JSON.stringify({ accion: "nube_doc", ...p }), signal: AbortSignal.timeout(55_000) }).then((r) => r.json()).catch(() => ({ estado: "sigue" }));
+          const k = String(x.estado ?? "falló"); cuenta[k] = (cuenta[k] ?? 0) + 1; } }));
+        const sal = { vistos, nuevos, pendientes: (ps ?? []).length, ...cuenta }; await visto(sal); return res(sal);
+      } catch (e) { await visto({ error: String((e as any)?.message ?? e).slice(0, 200) }); throw e; }
+    }
+    if (b.accion === "nube_doc") {
+      const ruta = String(b.ruta ?? ""), base = { ruta, tipo: b.tipo ?? null, periodo: b.periodo ?? null };
+      const cargar = async (f: Record<string, unknown>) => { const { error } = await db.rpc("lectura_cargar", { filas: [{ ...base, ...f }] }); if (error) throw error; };
+      const d = await bajar(ruta);
+      if (d.estado === 404) { await db.from("documento_cliente").update({ falta: true }).eq("ruta", ruta); return res({ ruta, estado: "ya no está" }); } // lo movieron o le cambiaron el nombre
+      if (!d.bytes) return res({ ruta, estado: "reintentar", motivo: d.motivo }); // OneDrive no lo entregó: no se escribe nada y sale en la siguiente vuelta
+      await cargar({ error: "no se pudo leer en el servidor" }); // si la función se cae con este PDF, queda a la vista como no leído en vez de reintentarse sin fin
+      const meta = { hash: Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", d.bytes)), (x) => x.toString(16).padStart(2, "0")).join(""), tamano: d.bytes.length, modificado: b.modificado ?? null };
+      const t = await sacarTexto(d.bytes, [...CLAVES, ...((b.cedulas as string[]) ?? [])].slice(0, 28));
+      if (t.error) { await cargar({ ...meta, error: t.error }); return res({ ruta, estado: t.error }); }
+      if (t.texto!.length >= 200) { await cargar({ ...meta, texto: t.texto }); return res({ ruta, estado: "texto" }); }
+      // Escaneado: Claude lee el PDF directamente (antes era OCR en el Mac). Solo documentos cortos y con cupo, para no gastar de más.
+      const modelo = String(base.periodo ?? "") >= ((await conf("lectura_precisa_desde")) || "999999") ? "claude-sonnet-5-6" : "claude-haiku-5-5", p = PRECIO[modelo];
+      if (t.cifrado || t.paginas! > 12 || d.bytes.length > 8e6 || (await cupoIA()).cupo < 0.5) { await cargar({ ...meta, texto: t.texto }); return res({ ruta, estado: "imagen" }); }
+      try {
+        const r = await leer(new Anthropic({ timeout: 100_000, maxRetries: 1 }), modelo, [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: encodeBase64(d.bytes) } },
+          { type: "text", text: `<archivo>${ruta}</archivo>\nEl documento está escaneado: léelo de las imágenes de sus páginas.` }]);
+        const usd = +((r.entra * p.entra + r.sale * p.sale) / 1e6).toFixed(4);
+        const { error } = await db.rpc("lectura_directa", { f: { ...base, ...meta, texto: "(Escaneado: Claude leyó el PDF directamente.)", modelo, datos: r.d, entra: r.entra, sale: r.sale, usd, error: r.d ? null : `se detuvo: ${r.fin}` } });
+        if (error) throw error;
+        return res({ ruta, estado: r.d ? "leido" : "imagen", usd });
+      } catch (e) { console.error("nube_doc", e); await cargar({ ...meta, texto: t.texto }); return res({ ruta, estado: "imagen" }); }
     }
     if (b.accion === "probar") {
       const modelo = PRECIO[b.modelo] ? b.modelo : "claude-haiku-5-5", n = Math.min(Number(b.n) || 30, 80), salto = Number(b.salto) || 0, p = PRECIO[modelo];
@@ -193,7 +315,7 @@ Deno.serve(async (req) => {
       if (error) throw error;
       const xs = (data ?? []).filter((x) => x.texto.length >= 800 && x.datos?.numero).slice(0, n), claude = new Anthropic({ timeout: 90_000, maxRetries: 1 });
       const sal: any[] = []; let i = 0;
-      await Promise.all(Array.from({ length: 6 }, async () => { while (i < xs.length) { const x = xs[i++]; try { sal.push({ x, ...(await leer(claude, modelo, x.nombre ?? "", x.texto)) }); } catch (e) { sal.push({ x, d: null, entra: 0, sale: 0, fin: String((e as Error).message ?? e).slice(0, 80) }); } } }));
+      await Promise.all(Array.from({ length: 6 }, async () => { while (i < xs.length) { const x = xs[i++]; try { sal.push({ x, ...(await leer(claude, modelo, mensaje(x.nombre ?? "", x.texto))) }); } catch (e) { sal.push({ x, d: null, entra: 0, sale: 0, fin: String((e as Error).message ?? e).slice(0, 80) }); } } }));
       const CAMPOS: Record<string, (v: any, d: any) => [unknown, unknown, boolean] | null> = {
         aseguradora: (v, d) => v.aseguradora ? [v.aseguradora, d.aseguradora, llano(v.aseguradora) === llano(d.aseguradora) || llano(d.aseguradora).includes(llano(v.aseguradora)) || llano(v.aseguradora).includes(llano(d.aseguradora) || "~")] : null,
         ramo: (v, d) => v.ramo ? [v.ramo, d.ramo, v.ramo === d.ramo] : null,
