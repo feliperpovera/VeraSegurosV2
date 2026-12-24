@@ -306,11 +306,13 @@ Deno.serve(async (req) => {
         if (b.ensayo) return res({ ensayo: true, vistos, en_clientes: nuevos, hasta: desde }); // quedó en documento_indice (vuelta ensayo-nuevo) para compararlo
         // 2. Texto de las pólizas que falten: una llamada por archivo, tres a la vez, hasta donde alcance el tiempo. Lo que no alcance sale en la siguiente vuelta.
         const { data: ps, error } = await db.rpc(dificiles ? "lectura_nube_dificiles" : "lectura_nube_pendientes", { p_n: Math.min(Number(b.n) || 40, 100) }); if (error) throw error;
-        const yo = `${Deno.env.get("SUPABASE_URL")}/functions/v1/lectura`, cuenta: Record<string, number> = {}; let i = 0;
+        const yo = `${Deno.env.get("SUPABASE_URL")}/functions/v1/lectura`, cuenta: Record<string, number> = {}, fallas: string[] = []; let i = 0;
         await Promise.all(Array.from({ length: 3 }, async () => { while (i < (ps ?? []).length && Date.now() - t0 < 80_000) { const p = ps![i++];
-          const x: any = await fetch(yo, { method: "POST", headers: { "content-type": "application/json", "x-tarea": token }, body: JSON.stringify({ accion: "nube_doc", ...p }), signal: AbortSignal.timeout(55_000) }).then((r) => r.json()).catch(() => ({ estado: "sigue" }));
-          const k = String(x.estado ?? "falló"); cuenta[k] = (cuenta[k] ?? 0) + 1; } }));
-        const sal = { vistos, nuevos, pendientes: (ps ?? []).length, ...cuenta }; if (!dificiles) await visto(sal); return res(sal);
+          const x: any = await fetch(yo, { method: "POST", headers: { "content-type": "application/json", "x-tarea": token }, body: JSON.stringify({ accion: "nube_doc", ...p }), signal: AbortSignal.timeout(55_000) })
+            .then(async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return { estado: "falló", motivo: `${r.status}: ${t.slice(0, 100)}` }; } })
+            .catch((e) => (e?.name === "TimeoutError" ? { estado: "sigue" } : { estado: "falló", motivo: String(e?.message ?? e).slice(0, 140) })); // sigue: la llamada tardó más de la espera y termina por su cuenta
+          const k = String(x.estado ?? "falló"); cuenta[k] = (cuenta[k] ?? 0) + 1; if (k === "falló" && fallas.length < 3) fallas.push(String(x.motivo ?? x.error ?? "sin motivo")); } }));
+        const sal = { vistos, nuevos, pendientes: (ps ?? []).length, ...cuenta, ...(fallas.length ? { fallas } : {}) }; if (!dificiles) await visto(sal); return res(sal);
       } catch (e) { await visto({ error: String((e as any)?.message ?? e).slice(0, 200) }); throw e; }
     }
     if (b.accion === "nube_doc") {
