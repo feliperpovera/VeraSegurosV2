@@ -7,4 +7,8 @@
 -- 5. ramo_de_texto() y grupo_seguro() conocen los mismos ramos. reparto tiene fila para cada ramo nuevo (el responsable de "Otro"; Transporte confirmado por Felipe, los demás por confirmar).
 -- 6. lectura_hallazgo suma la regla ramo_otro: toda póliza que quede en "Otro" aparece en Por revisar.
 -- Resultado del 23-dic: 103 pólizas reclasificadas (29 de Cumplimiento a Arrendamiento, 22 de Otro a Mascotas, 13 a Transporte...). Quedan 2 en "Otro", no vigentes y sin evidencia: HDI 93049777 y AXA Colpatria 3074373.
+-- 7. Portal de clientes al día con el CRM (migraciones portal_asegurados_y_ramos y asegurados_por_poliza_rapido):
+--    asegurados_por_poliza(p_persona) es la única regla de quién está asegurado en cada póliza; la usan poliza_asegurados() (CRM, solo empleados) y portal_datos().
+--    portal_datos() entrega por póliza la placa y los asegurados (nombre y parentesco, sin cédulas) solo cuando quien entra es el tomador;
+--    quien entra como asegurado de la póliza de otra persona o empresa no ve a los demás. Una póliza sin ramo se muestra como "Seguro".
 select 1;

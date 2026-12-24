@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Portal de clientes · Vera Seguros</title>
   <link rel="icon" href="favicon.png">
-  <link rel="stylesheet" href="estilos.css?v=2">
+  <link rel="stylesheet" href="estilos.css?v=3">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://cwfvqusyvfdohjmgefli.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
 </head>
@@ -49,27 +49,28 @@
   <!-- Portal -->
   <div id="vista-portal" hidden>
     <header class="barra">
-      <div class="contenedor barra-interna">
-        <img src="logo.png" alt="Vera Seguros" class="barra-logo">
-        <span class="barra-titulo">Portal de clientes</span>
-        <button type="button" id="boton-salir" class="boton secundario chico">Salir</button>
+      <div class="barra-interna">
+        <img src="logo-blanco.png" alt="Vera Seguros" class="barra-logo">
+        <nav class="pestanas" aria-label="Secciones del portal">
+          <a href="#/" id="tab-seguros">Mis seguros</a>
+          <a href="#/emergencias" id="tab-emergencias">Líneas y reclamos</a>
+          <a href="#/datos" id="tab-datos">Actualiza tus datos</a>
+        </nav>
+        <button type="button" id="boton-salir" class="boton fantasma chico">Salir</button>
       </div>
-      <nav class="contenedor pestanas" aria-label="Secciones del portal">
-        <a href="#/" id="tab-seguros">Mis seguros</a>
-        <a href="#/emergencias" id="tab-emergencias">Líneas y reclamos</a>
-        <a href="#/datos" id="tab-datos">Actualiza tus datos</a>
-      </nav>
     </header>
 
-    <main class="contenedor" id="contenido"></main>
+    <div class="pagina">
+      <main class="contenedor" id="contenido"></main>
 
-    <footer class="contenedor pie">
-      <p id="pie-actualizado"></p>
-      <p id="pie-contacto"></p>
-    </footer>
+      <footer class="contenedor pie">
+        <p id="pie-actualizado"></p>
+        <p id="pie-contacto"></p>
+      </footer>
+    </div>
   </div>
 
   <script src="ayuda.js?v=1"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

@@ -2630,8 +2630,9 @@ async function verFichaClausulado(x) {
 const llanoSeg = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const parentescoTxt = (t) => { const v = String(t ?? '').trim(); return !v || /^asegurad/i.test(v) ? '' : v.charAt(0).toUpperCase() + v.slice(1).toLowerCase(); };
 function aseguradosDe(x, aseg, p) {
-  const xs = aseg?.[x.id] ?? [], ced = String(p?.cedula ?? '').replace(/\D/g, ''), yoN = llanoSeg(p?.nombre);
-  return xs.length === 1 && ((xs[0].cedula && xs[0].cedula === ced) || llanoSeg(xs[0].nombre) === yoN) ? [] : xs;
+  const xs = aseg?.[x.id] ?? [], ced = String(p?.cedula ?? '').replace(/\D/g, ''), letras = (t) => llanoSeg(t).replace(/[^a-z0-9]/g, ''), yoN = letras(p?.nombre);
+  const soyYo = (a) => (a.cedula && ced.length >= 6 && (a.cedula.startsWith(ced) || ced.startsWith(a.cedula))) || (yoN.length >= 8 && (letras(a.nombre).includes(yoN) || yoN.includes(letras(a.nombre))));
+  return xs.length && xs.every(soyYo) ? [] : xs;
 }
 function tarjetaSeguro(x, acciones = false, quien = []) {
   const ini = x.vigencia_desde, fin = x.vigencia_hasta, dias = fin ? diasHasta(fin) : null;
@@ -2640,7 +2641,7 @@ function tarjetaSeguro(x, acciones = false, quien = []) {
   const clase = x.estado !== 'vigente' ? 'fin' : dias == null ? '' : dias < 0 ? 'fin' : dias <= 30 ? 'vence' : dias <= 90 ? 'pronto' : '';
   const estado = x.estado === 'cancelada' ? 'Cancelada' : x.estado === 'no_vigente' ? 'No vigente' : dias == null ? 'Sin fecha de fin' : dias < 0 ? `Terminó hace ${-dias} días` : dias === 0 ? 'Vence hoy' : `Vence en ${dias} días`;
   const busca = llanoSeg([x.ramo, x.aseguradora, x.numero, x.placa, ...quien.flatMap((a) => [a.nombre, a.cedula, a.parentesco])].filter(Boolean).join(' ')), digitos = [x.numero, ...quien.map((a) => a.cedula)].map((v) => String(v ?? '').replace(/\D/g, '')).filter(Boolean).join(' ');
-  const verQuien = quien.slice(0, 6).map((a) => `<b>${esc(a.nombre)}</b>${a.cedula ? ` · ${esc(a.cedula)}` : ''}${parentescoTxt(a.parentesco) ? ` <span class="muted">(${esc(parentescoTxt(a.parentesco))})</span>` : ''}`);
+  const verQuien = quien.slice(0, 6).map((a) => `<b>${esc(a.nombre)}</b>${a.cedula ? ` · ${esc(a.cedula)}` : ''}${parentescoTxt(a.parentesco) ? ` · ${esc(parentescoTxt(a.parentesco))}` : ''}`);
   return `<div class="seguro ${clase}" data-b="${esc(busca)}" data-d="${esc(digitos)}"><div class="fila" style="justify-content:space-between"><span class="ramo"><img src="/assets/icons/${RAMO_ICONO[x.ramo] ?? 'claridad'}.svg" alt="" loading="lazy">${esc(ramoTxt(x.ramo))}</span><span class="muted">${esc(x.aseguradora)}</span></div>
     <div class="fila" style="justify-content:space-between"><span class="muted">Póliza N.º ${esc(x.numero)}${x.placa ? ` · Placa <b>${esc(x.placa)}</b>` : ''}</span>${x.pdf_path ? `<a href="#" data-pdf="${esc(x.pdf_path)}">${I.archivo} Ver póliza</a>` : x.ruta_onedrive ? enlaceDoc(x.ruta_onedrive, `${I.carpeta} Abrir en OneDrive`) : '<span class="muted">Sin PDF</span>'}</div>
     ${quien.length ? `<p class="quien muted">${quien.length === 1 ? 'Asegurado' : `Asegurados (${quien.length})`}: ${verQuien.join(', ')}${quien.length > 6 ? ` y ${quien.length - 6} más` : ''}</p>` : ''}

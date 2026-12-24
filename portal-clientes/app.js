@@ -192,18 +192,31 @@ function filaCaratula(doc, conRamo) {
 }
 
 /* ---------- vista principal ---------- */
+/* ---------- seguros por ramo: el mismo patrón de la ficha del CRM ---------- */
+const RAMO_ICONO = { Autos: "auto", SOAT: "soat", Salud: "salud", Vida: "vida", Hogar: "hogar", Empresarial: "empresa", Cumplimiento: "cumplimiento", Arrendamiento: "arrendamiento", Viajes: "viaje", Transporte: "transporte", "Responsabilidad civil": "rc", Ciber: "cyber", Bicicletas: "moto", Maquinaria: "pyme", Manejo: "empresa" };
+const iconoRamo = (ramo) => h("img", { src: `/assets/icons/${RAMO_ICONO[ramo] || "claridad"}.svg`, alt: "", loading: "lazy", class: "ramo-icono" });
+const llano = (t) => String(t == null ? "" : t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const listaCorta = (titulo, vs, max) => `${titulo}: ${vs.slice(0, max).join(", ")}${vs.length > max ? ` y ${vs.length - max} más` : ""}`;
+// Asegurados de una póliza, sin repetir al mismo cliente cuando es el único.
+function aseguradosDe(p) {
+  const xs = p.asegurados || [], yo = llano(datos && datos.cliente && datos.cliente.nombre);
+  return xs.length === 1 && llano(xs[0].nombre) === yo ? [] : xs;
+}
+
 function tarjetaSeguro(p) {
+  const quien = aseguradosDe(p);
   const filas = [
     ["Póliza", p.poliza],
     p.rol !== "Tomador" && ["Tu vínculo", p.rol],
     p.fin && [p.fin_estimado ? "Próxima renovación" : "Vigente hasta", fechaCorta(p.fin)],
     p.periodicidad && ["Forma de pago", p.periodicidad],
   ].filter(Boolean);
-  return h("button", { type: "button", class: "seguro", onclick: () => { location.hash = `#/seguro/${p.id}`; } },
-    h("div", { class: "seguro-cabeza" }, logoAseg(p.aseguradora), chipEstado(p)),
-    h("div", {}, h("h3", {}, p.ramo), p.producto && p.producto !== p.ramo ? h("p", { class: "producto" }, p.producto) : null),
+  return h("button", { type: "button", class: "seguro", "data-b": llano([p.ramo, p.compania, p.poliza, p.placa, p.producto, ...quien.map((a) => a.nombre)].filter(Boolean).join(" ")), onclick: () => { location.hash = `#/seguro/${p.id}`; } },
+    h("div", { class: "seguro-cabeza" }, h("h3", { class: "ramo" }, iconoRamo(p.ramo), p.ramo), chipEstado(p)),
+    h("div", { class: "seguro-cia" }, logoAseg(p.aseguradora, "chica"), p.producto && p.producto !== p.ramo ? h("p", { class: "producto" }, p.producto) : null),
+    quien.length ? h("p", { class: "quien" }, listaCorta(quien.length === 1 ? "Asegurado" : `Asegurados (${quien.length})`, quien.map((a) => (a.parentesco ? `${a.nombre} · ${a.parentesco}` : a.nombre)), 4)) : null,
     h("dl", { class: "datos" }, filas.map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
-    h("span", { class: "enlace" }, "Ver detalle, línea de la compañía y cómo reclamar"));
+    h("span", { class: "enlace" }, "Ver detalle y cómo reclamar"));
 }
 
 function filaPago(p, hoy) {
@@ -337,13 +350,49 @@ function vistaPrincipal(c) {
     h("h1", {}, nombre ? `Hola, ${nombre}` : "Tus seguros"),
     h("p", {}, `${d.cliente.tipo} ${d.cliente.documento}${d.cliente.pila && d.cliente.nombre ? ` · ${d.cliente.nombre}` : ""}`)));
 
+  // Resumen: las tres cifras que más se consultan, como en el CRM.
+  const porRamo = {}; for (const p of vigentes) (porRamo[p.ramo] = porRamo[p.ramo] || []).push(p);
+  const grupos = Object.entries(porRamo).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "es"));
+  const proxRen = vigentes.filter((p) => p.fin).sort((a, b) => a.fin.localeCompare(b.fin))[0], pago = proximos[0];
+  c.append(h("section", { class: "kpis" },
+    h("div", { class: "kpi hl" }, h("small", {}, "Seguros vigentes"), h("strong", {}, vigentes.length), h("small", {}, grupos.length ? `en ${plural(grupos.length, "ramo", "ramos")}` : "Aún no tienes seguros activos")),
+    h("div", { class: "kpi" }, h("small", {}, "Próximo pago"), h("strong", {}, pago ? fechaCorta(pago.proximo_pago.fecha) : "—"),
+      h("small", {}, pago ? `${pago.ramo}${pago.proximo_pago.valor ? ` · ${pesos(pago.proximo_pago.valor)}` : ""}` : "Sin pagos programados")),
+    h("div", { class: "kpi" }, h("small", {}, "Próxima renovación"), h("strong", {}, proxRen ? fechaCorta(proxRen.fin) : "—"),
+      h("small", {}, proxRen ? `${proxRen.ramo} · en ${plural(Math.max(0, dias(proxRen.fin, d.hoy)), "día", "días")}` : ""))));
+
   c.append(tarjetaVinculaciones(vigentes));
 
-  // 1. Seguros vigentes
-  c.append(h("section", { class: "seccion" }, h("h2", {}, "Tus seguros vigentes"),
-    h("p", { class: "bajada" }, vigentes.length ? `${plural(vigentes.length, "seguro activo", "seguros activos")}. Entra a cada uno para ver coberturas, carátula y clausulado.` : ""),
-    vigentes.length ? h("div", { class: "rejilla" }, vigentes.map(tarjetaSeguro))
-      : h("div", { class: "panel" }, h("p", { class: "vacio" }, "No encontramos seguros vigentes a tu nombre. Si crees que es un error, comunícate con tu asesor."))));
+  // 1. Seguros vigentes, agrupados por ramo. Con pocos seguros los grupos van abiertos; con muchos, cerrados y con buscador.
+  const seguros = h("section", { class: "seccion" }, h("h2", {}, "Tus seguros vigentes"),
+    h("p", { class: "bajada" }, vigentes.length ? `${plural(vigentes.length, "seguro activo", "seguros activos")}. Abre un ramo y entra a cada seguro para ver su detalle.` : ""));
+  if (!vigentes.length) seguros.append(h("div", { class: "panel" }, h("p", { class: "vacio" }, "No encontramos seguros vigentes a tu nombre. Si crees que es un error, comunícate con tu asesor.")));
+  else {
+    const abiertos = vigentes.length <= 6 || grupos.length === 1;
+    const cajas = grupos.map(([ramo, ps]) => {
+      const gente = [...new Map(ps.flatMap(aseguradosDe).map((a) => [llano(a.nombre), a.nombre])).values()], placas = [...new Set(ps.map((p) => p.placa).filter(Boolean))];
+      const afuera = [gente.length ? listaCorta(gente.length === 1 ? "Asegurado" : "Asegurados", gente, 4) : "", placas.length ? listaCorta(placas.length === 1 ? "Placa" : "Placas", placas, 4) : ""].filter(Boolean).join(" · ");
+      return h("details", { class: "seg-grupo", open: abiertos, "data-abierto": abiertos ? "1" : "0" },
+        h("summary", {}, h("span", { class: "ramo" }, iconoRamo(ramo), ramo), h("span", { class: "chip gris" }, plural(ps.length, "seguro", "seguros")), h("span", { class: "flecha", "aria-hidden": "true" }, "▾"),
+          afuera ? h("span", { class: "quien" }, afuera) : null),
+        h("div", { class: "rejilla" }, ps.map(tarjetaSeguro)));
+    });
+    if (vigentes.length >= 5) {
+      const cuenta = h("span", { class: "seg-cuenta", role: "status" });
+      const buscar = (e) => {
+        const q = llano(e.target.value).trim(); let n = 0;
+        for (const g of cajas) {
+          let en = 0;
+          for (const t of g.querySelectorAll(".seguro")) { const ok = !q || t.dataset.b.includes(q); t.hidden = !ok; en += ok; }
+          g.hidden = !en; g.open = q ? en > 0 : g.dataset.abierto === "1"; n += en;
+        }
+        cuenta.textContent = !q ? "" : n ? `${n} de ${vigentes.length}` : "Ningún seguro coincide. Prueba con otro nombre, número de póliza o placa.";
+      };
+      seguros.append(h("div", { class: "seg-busca" }, h("input", { type: "search", id: "seg-busca", placeholder: "Buscar por asegurado, póliza o placa", "aria-label": "Buscar en tus seguros", autocomplete: "off", oninput: buscar }), cuenta));
+    }
+    seguros.append(h("div", { class: "panel seg-lista" }, cajas));
+  }
+  c.append(seguros);
 
   // 2. Pagos
   const pagos = h("section", { class: "seccion" }, h("h2", {}, "Fechas y valores de pago"),

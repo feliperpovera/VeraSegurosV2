@@ -103,7 +103,7 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
   const g = G.gruposSeguros(vig, aseg, yoCli);
   assert(g.indexOf('>Salud</span>') > 0 && g.indexOf('>Salud</span>') < g.indexOf('>Autos</span>') && g.includes('Ramo por definir') && !g.includes('>Otro<'), 'grupos por ramo en orden');
   assert(g.includes('4 seguros') && g.includes('$400 en prima') && g.includes('Asegurado: Ana Pérez') && g.includes('Placa: ABC123') && g.includes('Asegurados: Luis Gómez, Cliente Uno'), 'lo que dice afuera cada grupo');
-  assert(g.includes('id="segBusca"') && !g.includes('<details class="seg-grupo" data-abierto="1"') && g.includes('data-b="salud sura n1 ana perez 123 afiliado(a)"') && g.includes('data-d="1 123"') && g.includes('<b>Ana Pérez</b> · 123 <span class="muted">(Afiliado(a))</span>'), 'buscador, grupos cerrados y asegurado en la tarjeta');
+  assert(g.includes('id="segBusca"') && !g.includes('<details class="seg-grupo" data-abierto="1"') && g.includes('data-b="salud sura n1 ana perez 123 afiliado(a)"') && g.includes('data-d="1 123"') && g.includes('<b>Ana Pérez</b> · 123 · Afiliado(a)'), 'buscador, grupos cerrados y asegurado en la tarjeta');
   assert(G.aseguradosDe(vig[1], aseg, yoCli).length === 0 && G.aseguradosDe(vig[5], aseg, yoCli).length === 2 && !/undefined|NaN/.test(g), 'el cliente solo no se repite');
   const pocos = G.gruposSeguros(vig.slice(0, 3), aseg, yoCli); assert(!pocos.includes('segBusca') && pocos.includes('data-abierto="1" open'), 'con pocos seguros: abiertos y sin buscador'); }
 console.log('HUMO_OK');
