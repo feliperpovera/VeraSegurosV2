@@ -23,4 +23,13 @@ assert.equal(f("X/.DS_Store"), null); assert.equal(f("X/~$borrador.docx"), null)
 assert.equal(f("X/Carpeta", { FSObjType: 1 }), null);                           // carpetas fuera
 assert.equal(fila({ FileRef: "/sites/VeraSeguros/Documentos compartidos/Finanzas/202612-Poliza.pdf", FSObjType: 0 }), null);   // fuera de Clientes
 assert.equal(f("X/202612-Poliza.pdf", { File: null }).tamano, null);
+// La tarjeta del CRM (Gerencia › Agente diario) dice en qué va la búsqueda automática.
+const crm = readFileSync(new URL("../crm/index.html", import.meta.url), "utf8"), i = crm.indexOf("function nubeLectura("), nube = new Function("esc", "cuandoFue", crm.slice(i, crm.indexOf("\n}\n", i) + 3) + "return nubeLectura;")((t) => String(t).replace(/</g, "&lt;"), () => "hoy");
+assert.match(nube({ nube_conectada: false }), /Sin conectar/);
+assert.match(nube({ nube_conectada: true }), /Todavía no ha corrido/);
+assert.match(nube({ nube_conectada: true, nube: { cuando: "x", error: "OneDrive 401: Access token not found" } }), /Falta autorizar la conexión a SharePoint/);
+assert.match(nube({ nube_conectada: true, nube: { cuando: "x", error: "OneDrive 500: <b>" } }), /Con fallas.*&lt;b>/);
+const bien = nube({ nube_conectada: true, nube: { cuando: "x", vistos: 12, nuevos: 1, pendientes: 3, texto: 2, leido: 1, clave: 1 } });
+assert.match(bien, /Bien.*1 archivo nuevo · 3 pólizas al lector · 1 sin leer/); assert.doesNotMatch(bien, /undefined|NaN/);
+assert.doesNotMatch(nube({ nube_conectada: true, nube: { cuando: "x", vistos: 0, nuevos: 0, pendientes: 0 } }), /undefined|NaN|al lector/);
 console.log("NUBE_OK");

@@ -3308,6 +3308,15 @@ async function automatizaciones(m) {
 
 // ───────── Ajustes (gerente) ─────────
 // Correos: qué le llega a cada cliente, cuándo y desde dónde, por solución. Los pasos con interruptor los respeta el servidor.
+// Estado de la búsqueda automática de pólizas en OneDrive (función lectura, acción nube): cuándo corrió por última vez y qué encontró.
+function nubeLectura(L) {
+  const n = L.nube;
+  if (!L.nube_conectada) return '<span class="chip mal">Sin conectar</span>';
+  if (!n) return '<span class="chip alerta">Todavía no ha corrido</span>';
+  if (n.error) return /401|token|autoriz|Unauthor/i.test(n.error) ? `<span class="chip alerta">Falta autorizar la conexión a SharePoint</span> <span class="muted">Último intento ${cuandoFue(n.cuando)}</span>` : `<span class="chip mal">Con fallas</span> <span class="muted">${esc(String(n.error).slice(0, 120))} · ${cuandoFue(n.cuando)}</span>`;
+  const leidas = (n.texto ?? 0) + (n.leido ?? 0), sin = (n.imagen ?? 0) + (n.clave ?? 0) + (n['pdf dañado'] ?? 0);
+  return `<span class="chip ok">Bien</span> <span class="muted">Última búsqueda ${cuandoFue(n.cuando)} · ${n.nuevos ?? 0} archivo${n.nuevos === 1 ? '' : 's'} nuevo${n.nuevos === 1 ? '' : 's'}${leidas ? ` · ${leidas} póliza${leidas === 1 ? '' : 's'} al lector` : ''}${sin ? ` · ${sin} sin leer` : ''}</span>`;
+}
 // Agente diario: lo que encontró en el correo y la cartera, y el correo de las 6:30 de cada persona tal como saldría.
 async function agente(m, f = {}) {
   if (yo.rol !== 'gerente') { m.innerHTML = ''; return; }
@@ -3321,8 +3330,9 @@ async function agente(m, f = {}) {
       <div class="card scroll"><h2>Buzones</h2>${lect.length ? `<table><tr><th>Buzón</th><th>Última lectura</th><th>Estado</th></tr>${lect.map((b) => `<tr><td>${esc(b.buzon.split('@')[0])}</td><td>${cuandoFue(b.cuando)}</td><td>${b.ok ? '<span class="chip ok">Bien</span>' : `<span class="chip mal">${esc(b.error)}</span>`}</td></tr>`).join('')}</table>` : '<p class="vacio">Todavía no ha leído ningún buzón.</p>'}</div></div>
     ${L && !L.error ? `<div class="card"><h2>Lectura de pólizas</h2><div class="kpis" style="margin-bottom:10px"><div class="kpi"><small>Pólizas leídas</small><strong>${num(L.leidos)}</strong><small>${num(L.precisos)} con el modelo preciso</small></div><div class="kpi"><small>En cola</small><strong>${num(L.cola)}</strong></div>
         <div class="kpi"><small>Sin leer</small><strong>${num(L.sin_leer)}</strong><small>Escaneadas, con clave o que no bajaron de OneDrive</small></div><div class="kpi"><small>Clausulados con ficha</small><strong>${num(L.clausulados)} de ${num(L.clausulados_total)}</strong></div>
-        <div class="kpi"><small>Gasto de la lectura</small><strong>${usd(L.gasto)}</strong>${L.tope ? `<small>Tope ${usd(L.tope)}</small>` : ''}</div></div>
-      <p class="muted" style="margin:0">El lector saca los datos de las carátulas, renovaciones, certificados y endosos${desdeLectura ? ` desde ${desdeLectura}` : ''} y corrige el CRM cuando dos fuentes coinciden; lo dudoso queda en Por revisar. Los años anteriores no se leen. Tiene un tope de gasto que solo se sube a mano.</p></div>` : ''}
+        <div class="kpi"><small>${L.regla === 'mes' ? 'Gasto de la lectura este mes' : 'Gasto de la lectura'}</small><strong>${usd(L.gasto)}</strong>${L.tope ? `<small>Tope ${usd(L.tope)}${L.regla === 'mes' ? ' al mes' : ''}</small>` : ''}</div></div>
+      <p style="margin:0 0 8px"><b>Búsqueda automática en OneDrive</b> ${nubeLectura(L)}</p>
+      <p class="muted" style="margin:0">Cada media hora el servidor busca en OneDrive las pólizas nuevas y las lee con la API de Anthropic, sin depender de ningún computador. Saca los datos de las carátulas, renovaciones, certificados y endosos${desdeLectura ? ` desde ${desdeLectura}` : ''} y corrige el CRM cuando dos fuentes coinciden; lo dudoso queda en Por revisar. Los años anteriores no se leen. Tiene un tope de gasto que solo se sube a mano.</p></div>` : ''}
     ${d.siniestros?.length ? `<div class="card scroll"><h2>Siniestros del correo que no están en el CRM <span class="cuenta">${d.siniestros.length}</span></h2><table><tr><th>N.º</th><th>Asunto</th><th>Estado</th><th>Llegó</th></tr>${d.siniestros.map((s) => `<tr><td>${esc(s.numero)}</td><td>${esc(s.descripcion)}</td><td>${esc(ESTADO_SIN[s.estado] ?? s.estado)}</td><td>${fecha(s.recibido)}</td></tr>`).join('')}</table></div>` : ''}
     <div class="card"><h2>El correo de cada persona</h2>${p ? `<div class="segmento" role="group" aria-label="Persona" style="margin-bottom:12px">${d.personas.map((x) => `<button aria-pressed="${x === p}" data-quien="${esc(x.email)}">${esc(x.nombre)} <span class="muted">${x.pendientes}</span></button>`).join('')}</div>
       <p style="margin:0 0 8px"><b>Asunto:</b> <span id="agAsunto"></span></p><iframe class="vista" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Vista previa del correo de la mañana" style="height:900px"></iframe>` : '<p class="vacio">No hay pendientes para nadie.</p>'}</div>`;

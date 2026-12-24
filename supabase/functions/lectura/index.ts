@@ -266,11 +266,14 @@ Deno.serve(async (req) => {
       try {
         if (b.barrido) return res(await barrer(!!b.ensayo));
         // 1. Lo nuevo de la biblioteca. La primera vez arranca 5.000 elementos atrás: lo que ya estaba en el índice no se repite.
-        let desde = Number(await conf("lectura_nube_id")) || 0, nuevos = 0, vistos = 0;
-        if (!desde) desde = Math.max(0, (Number((await listar(0, 1, "desc"))[0]?.Id) || 0) - 5000);
+        let desde = Number(await conf("lectura_nube_id")) || 0, nuevos = 0, vistos = 0; const primera = !desde;
+        if (primera) desde = Math.max(0, (Number((await listar(0, 1, "desc"))[0]?.Id) || 0) - 5000);
         for (let i = 0; i < 6; i++) {
           const xs = await listar(desde, 1000); if (!xs.length) break;
-          const filas = xs.map(fila).filter(Boolean); vistos += xs.length;
+          const filas = xs.map(fila).filter(Boolean) as { ruta: string }[]; vistos += xs.length;
+          // La primera vez se compara con el índice que ya había: si las rutas llegan escritas distinto, no se agrega nada (saldrían repetidos).
+          if (primera && filas.length >= 50) { const { data: c, error } = await db.rpc("documento_conocidos", { rutas: filas.map((f) => f.ruta) }); if (error) throw error;
+            if ((c ?? 0) < 0.8 * filas.length) throw new Error(`Las rutas de OneDrive no coinciden con el índice (${c} de ${filas.length}): no se agregó nada`); }
           if (b.ensayo) { const { error } = await db.rpc("documento_indexar", { filas, p_vuelta: "ensayo-nuevo", p_fin: false }); if (error) throw error; nuevos += filas.length; }
           else if (filas.length) { const { data, error } = await db.rpc("documento_nuevos", { filas }); if (error) throw error; nuevos += data ?? 0; }
           desde = Math.max(...xs.map((x: any) => Number(x.Id ?? x.ID) || 0)); if (!b.ensayo) await guardarConf("lectura_nube_id", String(desde));
