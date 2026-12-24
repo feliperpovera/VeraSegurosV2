@@ -9,8 +9,8 @@
 // Secreto: ANTHROPIC_API_KEY.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
-import { getDocumentProxy } from "npm:unpdf@0.12.1";
-import { encodeBase64 } from "jsr:@std/encoding@1/base64";
+import { getResolvedPDFJS } from "npm:unpdf@0.12.1";
+import { decodeBase64, encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { ESQUEMA, ESQUEMA_CLAUSULADO, ESQUEMA_CORREO, ESQUEMA_SABER, INSTRUCCION, INSTRUCCION_CLAUSULADO, INSTRUCCION_CORREO, INSTRUCCION_SABER, mensaje, TEMAS } from "./esquema.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 export const PRECIO: Record<string, { entra: number; sale: number }> = { "claude-haiku-5-5": { entra: 0.1, sale: 0.5 }, "claude-sonnet-5-6": { entra: 2, sale: 10 } }; // USD por millón de tokens; en lote (Batch API) es la mitad
@@ -59,20 +59,19 @@ async function bajar(ruta: string): Promise<{ estado: number; bytes?: Uint8Array
   if (!x.r) return { estado: x.estado, motivo: x.motivo };
   if ((x.r.headers.get("content-type") ?? "").includes("json")) { // el flujo puede entregar el archivo envuelto en base64
     const j = await x.r.json(); if (!j?.$content) return { estado: 502, motivo: "respuesta sin contenido" };
-    return { estado: 200, bytes: Uint8Array.from(atob(j.$content), (c) => c.charCodeAt(0)) };
+    return { estado: 200, bytes: decodeBase64(j.$content) };
   }
   return { estado: 200, bytes: new Uint8Array(await x.r.arrayBuffer()) };
 }
-// Texto de las primeras 8 páginas (igual que el lector del Mac). Con clave prueba las de siempre y las cédulas del cliente.
+// Texto de las primeras 8 páginas (igual que el lector del Mac y que la función caratulas). Con clave prueba las de siempre y las cédulas del cliente
+// en una sola apertura del PDF: abrirlo una vez por clave agotaba el procesador de la función con archivos grandes.
 async function sacarTexto(bytes: Uint8Array, claves: string[]): Promise<{ texto?: string; paginas?: number; cifrado?: boolean; error?: string }> {
-  let doc: any = null, cifrado = false;
-  for (const c of [undefined, ...claves]) {
-    try { doc = await getDocumentProxy(bytes.slice(), c ? { password: c } : {}); break; }
-    catch (e) { if ((e as any)?.name !== "PasswordException" && !/password/i.test(String((e as any)?.message))) return { error: "pdf dañado" }; cifrado = true; }
-  }
-  if (!doc) return { error: "clave" };
+  const { getDocument } = await getResolvedPDFJS(); let i = 0, cifrado = false, doc: any;
+  const tarea: any = getDocument({ data: bytes.slice(), isEvalSupported: false, useSystemFonts: true }); // pdf.js se queda con la copia que recibe
+  tarea.onPassword = (dar: (c: string) => void) => { cifrado = true; if (i >= claves.length) throw new Error("clave"); dar(claves[i++]); };
+  try { doc = await tarea.promise; } catch { return { error: cifrado ? "clave" : "pdf dañado" }; }
   const partes: string[] = [];
-  for (let i = 1; i <= Math.min(doc.numPages, 8); i++) { const c = await (await doc.getPage(i)).getTextContent(); partes.push(c.items.map((x: any) => (x.str ?? "") + (x.hasEOL ? "\n" : " ")).join("")); }
+  for (let n = 1; n <= Math.min(doc.numPages, 8); n++) { const c = await (await doc.getPage(n)).getTextContent(); partes.push(c.items.map((x: any) => (x.str ?? "") + (x.hasEOL ? "\n" : "")).join("")); }
   return { texto: partes.join("\n\n").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 60000), paginas: doc.numPages, cifrado };
 }
 // Barrido completo de la biblioteca, por partes: documento_indexar agrega lo nuevo, marca lo que ya no está y no toca nada si el listado llega corto.
@@ -100,6 +99,7 @@ const cupoIA = async () => { const { data, error } = await db.rpc("lectura_cupo"
 async function leerPdf(base: { ruta: string; tipo: unknown; periodo: unknown }, bytes: Uint8Array, modificado: unknown, cedulas: string[], ensayo = false) {
   const ruta = base.ruta, cargar = async (f: Record<string, unknown>) => { if (ensayo) return; const { error } = await db.rpc("lectura_cargar", { filas: [{ ...base, ...f }] }); if (error) throw error; };
   await cargar({ error: "no se pudo leer en el servidor" }); // si la función se cae con este PDF, queda a la vista como no leído en vez de reintentarse sin fin
+  if (bytes.length > 30e6) { await cargar({ tamano: bytes.length, modificado, error: "pesa más de 30 MB" }); return { ruta, estado: "muy grande" }; }
   const meta = { hash: Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (x) => x.toString(16).padStart(2, "0")).join(""), tamano: bytes.length, modificado };
   const t = await sacarTexto(bytes, [...CLAVES, ...cedulas].slice(0, 28)), ver = ensayo ? { paginas: t.paginas, cifrado: t.cifrado, letras: t.texto?.length, inicio: t.texto?.slice(0, 240) } : {};
   if (t.error) { await cargar({ ...meta, error: t.error }); return { ruta, estado: t.error }; }
@@ -127,7 +127,7 @@ async function leer(claude: Anthropic, modelo: string, contenido: unknown) {
 
 Deno.serve(async (req) => {
   const res = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
-  const b = await req.json().catch(() => ({})), local = req.headers.get("x-t");
+  const local = req.headers.get("x-t"), pdf = local && req.headers.get("content-type") === "application/pdf" ? new Uint8Array(await req.arrayBuffer()) : null, b = pdf ? {} : await req.json().catch(() => ({}));
   if (local) { // el Mac sube textos
     const t = await conf("lectura_token"); if (!t || local !== t) return res({ error: "Sin acceso" }, 403);
     if (b.clausulados) { // catálogo de clausulados: lo arma una investigación y lo sube el Mac
@@ -148,8 +148,8 @@ Deno.serve(async (req) => {
       const u = String(b.nube_url); if (!/^https:\/\/[a-z0-9.-]+\.logic\.azure\.com(:443)?\/workflows\//.test(u)) return res({ error: "Dirección no válida" }, 400);
       const { error } = await guardarConf("lectura_nube", u); return error ? res({ error: error.message }, 500) : res({ ok: true });
     }
-    if (b.ensayo_pdf) { // prueba con un PDF que manda el Mac: mismo camino de un archivo de OneDrive, sin escribir en lectura_doc
-      return res(await leerPdf({ ruta: String(b.ruta ?? "ensayo.pdf"), tipo: null, periodo: b.periodo ?? null }, Uint8Array.from(atob(String(b.ensayo_pdf)), (c) => c.charCodeAt(0)), null, (b.cedulas as string[]) ?? [], true));
+    if (pdf) { // ensayo con un PDF que manda el Mac: mismo camino de un archivo de OneDrive, sin escribir en lectura_doc
+      return res(await leerPdf({ ruta: decodeURIComponent(req.headers.get("x-ruta") ?? "ensayo.pdf"), tipo: null, periodo: req.headers.get("x-periodo") }, pdf, null, (req.headers.get("x-claves") ?? "").split(",").filter(Boolean), true));
     }
     if (b.indice) { // listado completo de las carpetas de clientes (solo nombres, tamaños y fechas): la base agrega lo nuevo y marca lo que ya no está en esa ruta
       if (!b.vuelta) return res({ error: "Falta la vuelta" }, 400);
