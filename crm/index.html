@@ -359,8 +359,8 @@ async function inicio() {
   equipo = (await sb.from('empleado').select('*').order('nombre')).data ?? [];
   // Acceso total (gerente) ve todo; limitado (asesor) solo su trabajo diario.
   document.body.classList.toggle('solo-lectura', yo.rol === 'junta');
-  const tabs = yo.rol === 'junta' ? [['produccion', 'Producción'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['financiero', 'Financiero']] // Hoy y Estrategia digital salieron del menú (Felipe, 2026-12-18); el código sigue
-    : [['embudo', 'Panel comercial'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], yo.rol === 'gerente' ? ['produccion', 'Producción'] : ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['biblioteca', 'Biblioteca'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
+  const tabs = yo.rol === 'junta' ? [['financiero', 'Financiero'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera']] // Hoy y Estrategia digital salieron del menú (Felipe, 2026-12-18); el código sigue
+    : [['embudo', 'Panel comercial'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['biblioteca', 'Biblioteca'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
       ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero'], ['conciliacion', 'Conciliación']] : []), ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['agente', 'Agente diario'], ['equipo', 'Equipo y tiempos'], ['correos', 'Correos'], ['automatizaciones', 'Automatizaciones'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
   misTabs = tabs;
   const junta = yo.rol === 'junta', inicialesYo = yo.nombre.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -416,8 +416,8 @@ function menu(tabs) {
     + grupo('Gerencia', [['financiero'], ['ventas'], ['cruzada'], ['conciliacion'], ['estrategia'], ['agente'], ['equipo'], ['correos'], ['automatizaciones']]);
 }
 // Cada pilar tiene dos vistas del mismo dato: la lista de siempre y su tablero.
-const PILARES = { renovaciones: 'renovaciones', cartera: 'cartera', siniestros: 'siniestros', produccion: 'ventas', endosos: 'endosos' };
-const pilarDe = (v) => v === 'cancelaciones' ? 'produccion' : v === 'tareas' ? Object.keys(PILARES).find((k) => PILARES[k] === tableroVisto && misTabs.some(([x]) => x === k)) ?? (tableroVisto === 'ventas' && misTabs.some(([x]) => x === 'ventas') ? 'ventas' : null) : v;
+const PILARES = { renovaciones: 'renovaciones', cartera: 'cartera', siniestros: 'siniestros', endosos: 'endosos' };
+const pilarDe = (v) => v === 'cancelaciones' ? 'financiero' : v === 'tareas' ? Object.keys(PILARES).find((k) => PILARES[k] === tableroVisto && misTabs.some(([x]) => x === k)) ?? (tableroVisto === 'ventas' && misTabs.some(([x]) => x === 'ventas') ? 'ventas' : null) : v;
 function pintarPilar(v) {
   const caja = document.getElementById('pilar'), k = pilarDe(v);
   if (!caja) return;
@@ -428,9 +428,9 @@ function pintarPilar(v) {
     return;
   }
   const lista = PILARES[k] && misTabs.some(([x]) => x === k);
-  caja.hidden = !lista || !permitida('tareas') || (v !== 'tareas' && (v === 'produccion' || !PILARES[v]));
+  caja.hidden = !lista || !permitida('tareas') || (v !== 'tareas' && !PILARES[v]);
   if (caja.hidden) return;
-  const enTablero = v === 'tareas', [l1, l2] = k === 'produccion' ? ['← Producción', 'Tablero de ventas'] : ['Lista', 'Tablero'];
+  const enTablero = v === 'tareas', [l1, l2] = ['Lista', 'Tablero'];
   caja.innerHTML = `<div class="segmento"><button data-pl="lista" aria-pressed="${!enTablero}">${l1}</button><button data-pl="tablero" aria-pressed="${enTablero}">${l2}</button></div>`;
   caja.querySelector('[data-pl=lista]').onclick = () => ir(k);
   caja.querySelector('[data-pl=tablero]').onclick = () => { tableroVisto = PILARES[k]; ir('tareas'); };
@@ -516,14 +516,14 @@ function pantallaClave(desdeCrm = false) {
 async function salir() { saliendo = true; await sb.auth.signOut(); saliendo = false; }
 
 function marcarMenu(v) {
-  const activo = { cliente: 'clientes', siniestro: 'siniestros' }[v] ?? (v === 'cotizar' ? vista : null) ?? (pilarDe(v) === 'produccion' ? 'financiero' : pilarDe(v)) ?? v;
+  const activo = { cliente: 'clientes', siniestro: 'siniestros' }[v] ?? (v === 'cotizar' ? vista : null) ?? pilarDe(v) ?? v;
   app.querySelectorAll('nav [data-v]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.v === (/^cotiza/.test(activo ?? '') ? 'cotizar' : activo)));
   app.querySelector('nav [data-v][aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   document.title = `${app.querySelector('nav [data-v][aria-current]')?.textContent ?? 'CRM'} · Vera`;
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
 }
-const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'produccion')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
-const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), produccion: (m) => financiero(m, { ...prefFin(), tab: 'produccion' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, agente, correos, automatizaciones, revisar, ajustes, biblioteca, equipo: equipoTiempos, cliente: ficha, siniestro: fichaSiniestro });
+const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'financiero')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
+const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, agente, correos, automatizaciones, revisar, ajustes, biblioteca, equipo: equipoTiempos, cliente: ficha, siniestro: fichaSiniestro });
 // Conversación de un cliente, leída de Woztell (cliente, bot y asesor).
 async function chatWa(caja, tels) {
   if (!tels.length) return;
@@ -929,8 +929,8 @@ const METRICAS = {
 function prefFin() {
   let p = {};
   try { p = JSON.parse(localStorage.getItem('vera-fin') || '{}'); } catch { /* sin almacenamiento */ }
-  if (!p.v2) { p = { ...p, tab: 'esencial', v2: true }; guardarFin(p); } // la primera vez Financiero abre en Lo esencial; Producción y Cancelaciones piden su pestaña aparte
-  const r = { metrica: 'neto', vista: 'mes', anios: null, ...p, fuente: 'ingresos' }; // la fuente Producción se quitó: la producción está en su tablero
+  const r = { metrica: 'neto', vista: 'mes', anios: null, ...p, fuente: 'ingresos' };
+  if (r.tab !== 'cancelaciones') r.tab = 'resumen'; // Financiero quedó solo con Resumen y Cancelaciones (Felipe, 2026-12-23)
   if (!METRICAS[r.fuente]?.some(([k]) => k === r.metrica)) r.metrica = METRICAS[r.fuente]?.[0][0] ?? 'neto'; // guardado viejo con 'polizas'
   return r;
 }
@@ -992,8 +992,8 @@ async function finAnios(m, pref = prefFin()) {
     finD = null; finAnios(m, pref);
   });
 }
+// Financiero quedó solo con Resumen y Cancelaciones (Felipe, 2026-12-23). Las demás pestañas y Producción salieron de la pantalla; su código sigue abajo sin acceso.
 // ───────── Financiero: tablero gerencial (gerencia y junta). Todo sale de financiero_tablero() y se calcula aquí. Regla del dueño: lo que no tiene dato real no se monta (ni tarjeta, ni fila, ni pestaña) ─────────
-const FIN_TABS = [['resumen', 'Resumen'], ['pyg', 'Resultados'], ['ingresos', 'Ingresos y comisiones'], ['flujo', 'Flujo de caja'], ['rentabilidad', 'Rentabilidad'], ['renovaciones', 'Renovaciones futuras'], ['personas', 'Personas'], ['valoracion', 'Valoración'], ['alertas', 'Alertas']];
 const NOM_CONC = { Revisar: 'Por reclamar', Confirmar: 'Por confirmar', 'En proceso': 'En plazo', 'Sin informe': 'Falta el informe', Cartera: 'El cliente debe', 'Al día': 'Al día (por cuotas)', Pagado: 'Pagada', Cerrada: 'No se cobra', 'Pendiente futuro': 'Aún no inicia' };
 const ESTADOS_PEND = ['Revisar']; // lo que ya debió pagar la aseguradora; lo que está en plazo o en cartera va aparte
 let finD = null, finHora = 0;
@@ -1093,7 +1093,7 @@ const FIN_VISTAS = {
     const r20 = I.regla20, meta20 = P.fin_regla20_meta;
     return { html: `<div class="kpis">${tarjetas.filter((x) => x.v !== '—').map((x) => `<div class="kpi"><small>${x.t}</small><strong>${x.v}</strong><small>${x.var ?? ''} ${chipSem(x.sem)}</small>${x.serie ? chispa(x.serie) : ''}${x.pie ? `<small class="pie">${x.pie}</small>` : ''}</div>`).join('')}</div>
       ${I.pri && I.tasa != null ? `<div class="card"><h2>De la prima a la utilidad</h2><div class="flujo">${[['Prima', I.pri, 'Lo que pagan los clientes a la aseguradora'], ['Comisión', I.pri * I.tasa, `${pctTxt(I.tasa)} de la prima, según informes`], ...(f.cia ? [] : [['Facturado', M.suma('ingresos', A, M.hastaInf), 'Lo que Vera cobró a las aseguradoras'], ['EBITDA', M.suma('ebitda', A, M.hastaInf), 'Después de los gastos de operación'], ['Utilidad', M.suma('neta', A, M.hastaInf), 'Después de financieros e impuestos']])].filter((x) => x[1] != null).map(([t, v, d], i) => `${i ? '<span class="flecha">→</span>' : ''}<div class="paso"><small>${t}</small><strong>${millones(v)}</strong><small>${d}</small></div>`).join('')}</div>
-        <small class="muted">Producción mide la primera casilla (prima) y Resumen las demás: por eso no dan igual.${M.hastaInf < hasta ? ` Todo va de enero a ${MESES[M.hastaInf - 1].toLowerCase()}, último mes cerrado de los informes; las tarjetas de arriba van a ${MESES[hasta - 1].toLowerCase()}.` : ''}</small></div>` : ''}
+        <small class="muted">${M.hastaInf < hasta ? ` Todo va de enero a ${MESES[M.hastaInf - 1].toLowerCase()}, último mes cerrado de los informes; las tarjetas de arriba van a ${MESES[hasta - 1].toLowerCase()}.` : ''}</small></div>` : ''}
       <div class="cols"><div class="card scroll"><h2>Metas</h2><table><tr><th>Indicador</th><th class="n">Resultado</th><th class="n">Alerta</th><th class="n">Objetivo</th><th></th></tr>
         ${metas.filter((x) => x[1] != null).map(([t, v, c, menor]) => `<tr><td>${esc(t)}</td><td class="n">${pctTxt(v)}</td><td class="n">${menor ? '>' : '<'} ${P[c + '_alerta']}%</td><td class="n">${menor ? '<' : '≥'} ${P[c + '_objetivo']}%</td><td>${chipSem(semaforo(v == null ? null : v * 100, P[c + '_alerta'], P[c + '_objetivo'], menor))}</td></tr>`).join('')}</table>
         <small class="muted">Las metas son valores iniciales sugeridos y se cambian en Gerencia → Automatizaciones (área Financiero). Tendencias: últimos 12 meses cerrados.</small></div>
@@ -1250,84 +1250,37 @@ async function finClasificar(caja, D, f, cambiar) {
   });
 }
 // Lo esencial: las cifras que Felipe pidió ver primero (2026-12-23). Primas y comisiones salen de los informes de comisiones; producción nueva y cartera, de las pólizas del CRM.
-async function finEsencial(c) {
-  const { data: D, error } = await sb.rpc('financiero_esencial');
-  if (error || !D || D.error || !D.meses || !D.nuevo || !D.cartera) { c.innerHTML = '<div class="card"><p class="vacio">No se pudo cargar. Intenta de nuevo.</p></div>'; return; }
-  const mes = (a, m) => D.meses.find((x) => x[0] === a && x[1] === m), A = D.anio, pct = (x, y) => y > 0 ? (x - y) / y * 100 : null;
-  // Se compara hasta el último mes con informes completos; los meses que van parciales se muestran aparte.
-  let hasta = 0; for (let i = 1; i <= 12; i++) { const x = mes(A, i); if (x && !x[4] && i < D.mes) hasta = i; else if (i < D.mes && (!x || x[4])) break; }
-  const suma = (a, k, desde, fin) => D.meses.filter((x) => x[0] === a && x[1] >= desde && x[1] <= fin).reduce((t, x) => t + (+x[k] || 0), 0);
-  const parciales = D.meses.filter((x) => x[0] === A && x[1] > hasta).map((x) => x[1]);
-  const cambio = (x, y) => { const p = pct(x, y); return p == null ? '' : `<span class="${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '+' : ''}${p.toFixed(1).replace('.', ',')} %</span>`; };
-  const tarjeta = (titulo, k) => { const a = suma(A, k, 1, hasta), b = suma(A - 1, k, 1, hasta), enCurso = suma(A, k, hasta + 1, 12), anioPasado = suma(A - 1, k, 1, 12);
-    return `<div class="kpi"><small>${titulo} · enero a ${MESES[hasta - 1]?.toLowerCase() ?? ''} de ${A}</small><strong>${cop(a)}</strong><small>${cop(b)} en ${A - 1} · ${cambio(a, b)}</small>
-      ${parciales.length ? `<small class="pie">Van parciales ${unir(parciales.map((i) => MESES[i - 1].toLowerCase()))}: ${cop(enCurso)} más. Todo ${A - 1} cerró en ${cop(anioPasado)}.</small>` : ''}</div>`; };
-  const meta = +D.meta_polizas || 0, ritmo = D.dia ? Math.round(D.nuevo.polizas / D.dia * D.dias_mes) : 0, avance = meta ? Math.min(100, Math.round(D.nuevo.polizas / meta * 100)) : 0;
-  const cart = D.cartera.filter((x) => (+x[1] || 0) + (+x[2] || 0) > 0), tHoy = cart.reduce((t, x) => t + (+x[1] || 0), 0), tAnt = cart.reduce((t, x) => t + (+x[2] || 0), 0);
-  c.innerHTML = `<div class="kpis"><div class="kpi hl"><small>Producción nueva de ${MESES[D.mes - 1].toLowerCase()}</small><strong>${cop(D.nuevo.prima)}</strong><small>${plural(D.nuevo.polizas, 'póliza nueva', 'pólizas nuevas')} · ${D.nuevo_anterior.polizas} en ${MESES[D.mes - 1].toLowerCase()} de ${A - 1}</small></div>
-      ${tarjeta('Primas', 2)}${tarjeta('Comisiones', 3)}</div>
-    <div class="grid2"><div class="card"><h2>Ventas del mes frente a la meta</h2>
-        ${meta ? `<p style="margin:0"><b style="font:600 26px var(--font-display)">${D.nuevo.polizas}</b> de ${meta} pólizas nuevas</p><div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${avance}"><i style="width:${avance}%"></i></div>
-          <p class="muted" style="margin:0">Van ${D.dia} de ${D.dias_mes} días. Al ritmo actual el mes cierra en ${ritmo} ${ritmo >= meta ? '<span class="up">· alcanza la meta</span>' : `<span class="down">· faltarían ${meta - ritmo}</span>`}.</p>` : '<p class="vacio">No hay meta de pólizas definida.</p>'}
-        <p class="muted" style="margin:10px 0 0">${+D.meta_prima > 0 ? `Meta de prima del mes: ${cop(D.meta_prima)}. Van ${cop(D.nuevo.prima)}.` : 'La meta de prima del mes está en cero: se define en Ajustes.'}</p></div>
-      <div class="card scroll"><h2>Cartera vigente por ramo</h2><table><tr><th>Ramo</th><th class="n">Hoy</th><th class="n">Hace un año</th><th class="n">Cambio</th><th class="n">Parte</th></tr>
-        ${cart.map((x) => `<tr><td><b>${esc(x[0])}</b><br><span class="muted">${plural(x[3], 'póliza', 'pólizas')}</span></td><td class="n">${cop(x[1] ?? 0)}</td><td class="n">${x[2] ? cop(x[2]) : '—'}</td><td class="n">${cambio(+x[1] || 0, +x[2] || 0)}</td><td class="n">${tHoy ? Math.round((+x[1] || 0) / tHoy * 100) : 0} %</td></tr>`).join('')}
-        <tr><td><b>Total</b></td><td class="n"><b>${cop(tHoy)}</b></td><td class="n">${cop(tAnt)}</td><td class="n">${cambio(tHoy, tAnt)}</td><td class="n">100 %</td></tr></table></div></div>
-    <p class="muted">Primas y comisiones: informes de comisiones de las aseguradoras (las primas no incluyen ARL ni financiación). Producción nueva y cartera: pólizas del CRM. El resto del detalle sigue en las demás pestañas.</p>`;
-}
-const FIN_DENTRO = { esencial: (c) => finEsencial(c), produccion: (c) => produccion(c), cancelaciones: (c) => cancelaciones(c) };
-const finSegmento = (tabs, tab, nAlertas) => {
-  const [a, ...resto] = tabs, todas = [['esencial', 'Lo esencial'], a, ['produccion', 'Producción'], ['cancelaciones', 'Cancelaciones'], ...resto, ...(permitida('tareas') ? [['ventas', 'Tablero de ventas']] : [])].filter(Boolean);
-  return `<div class="cab"><h1>Financiero</h1><div class="segmento">${todas.map(([c, t]) => `<button data-ftab="${c}" aria-pressed="${c === tab}">${t}${c === 'alertas' && nAlertas ? ` · ${nAlertas}` : ''}</button>`).join('')}</div></div>`;
-};
-// Cada pestaña abre su ruta: Producción y Cancelaciones tienen dirección propia; las demás viven en #financiero y se recuerdan.
-const finAbrir = (c, f, cambiar) => {
-  if (c === 'ventas') { tableroVisto = 'ventas'; return ir('tareas'); }
-  if (c !== 'esencial' && FIN_DENTRO[c]) return ir(c); // Lo esencial vive dentro de #financiero
-  if (vista === 'financiero' && cambiar) return cambiar({ tab: c });
-  guardarFin({ ...f, tab: c }); ir('financiero');
-};
+// Financiero quedó con dos pestañas: Resumen y Cancelaciones (Felipe, 2026-12-23). Cancelaciones tiene dirección propia; Resumen vive en #financiero.
+const finSegmento = (tab) => `<div class="cab"><h1>Financiero</h1><div class="segmento">${[['resumen', 'Resumen'], ['cancelaciones', 'Cancelaciones']].map(([c, t]) => `<button data-ftab="${c}" aria-pressed="${c === tab}">${t}</button>`).join('')}</div></div>`;
+const finAbrir = (c) => ir(c === 'cancelaciones' ? 'cancelaciones' : 'financiero');
 async function financiero(m, pref = prefFin()) {
+  if (pref.tab === 'cancelaciones') { // no depende del cálculo financiero
+    m.innerHTML = finSegmento('cancelaciones') + '<div id="finDentro"></div>';
+    m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => finAbrir(b.dataset.ftab));
+    return cancelaciones(m.querySelector('#finDentro'));
+  }
   if (!finD || Date.now() - finHora > 3e5) {
     const { data, error } = await sb.rpc('financiero_tablero');
-    if ((error || !data?.cxa) && FIN_DENTRO[pref.tab]) { // sin el cálculo financiero, Producción y Cancelaciones siguen funcionando
-      m.innerHTML = finSegmento([['resumen', 'Resumen']], pref.tab) + '<div id="finDentro"></div>';
-      m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => finAbrir(b.dataset.ftab, pref));
-      return FIN_DENTRO[pref.tab](m.querySelector('#finDentro'));
-    }
-    if (error || !data?.cxa) { m.innerHTML = '<h1>Financiero</h1><div class="card"><p class="vacio">No se pudo cargar el tablero financiero. Intenta de nuevo.</p></div>'; return; }
+    if (error || !data?.cxa) { m.innerHTML = finSegmento('resumen') + '<div class="card"><p class="vacio">No se pudo cargar el resumen financiero. Intenta de nuevo.</p></div>'; m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => finAbrir(b.dataset.ftab)); return; }
     finD = data; finHora = Date.now();
   }
-  if (cancViejo() && pref.tab !== 'cancelaciones') pedirCanc().catch(() => {});
-  const D = finD, hoyA = +D.hoy.slice(0, 4), f = { tab: 'resumen', anio: hoyA, hasta: 12, cia: '', ramo: '', asesor: '', tipo: '', dim: 'ramo', ...pref };
+  if (cancViejo()) pedirCanc().catch(() => {});
+  const D = finD, hoyA = +D.hoy.slice(0, 4), f = { anio: hoyA, hasta: 12, cia: '', ...pref, tab: 'resumen', ramo: '', asesor: '', tipo: '', dim: 'ramo' };
   const anios = [...new Set(D.fin.map((x) => x[0]))].sort((a, b) => b - a);
   if (!anios.includes(f.anio)) f.anio = anios[0] ?? hoyA;
-  const M = finModelo(D, f), I = finIndicadores(D, f, M), nAlertas = finAlertas(D, f, M, I).length;
-  // Una pestaña solo existe si tiene cifras reales para el año elegido.
-  const hay = { resumen: true, pyg: I.ing != null, ingresos: true, flujo: MESES.some((_, i) => M.flu[M.k(f.anio, i + 1)]?.fuente === 'banco'), rentabilidad: I.actual && D.cxa.length > 0, renovaciones: I.actual && D.ren.length > 0, personas: I.emp != null, valoracion: I.eb12 != null, alertas: nAlertas > 0 };
-  const tabs = FIN_TABS.filter(([c]) => hay[c]);
-  if (FIN_DENTRO[f.tab]) {
-    m.innerHTML = finSegmento(tabs, f.tab, nAlertas) + '<div id="finDentro"></div>';
-    m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => finAbrir(b.dataset.ftab, f));
-    return FIN_DENTRO[f.tab](m.querySelector('#finDentro'));
-  }
-  if (!hay[f.tab]) f.tab = 'resumen';
-  const v = FIN_VISTAS[f.tab](D, f, M, I);
-  const cias = [...new Set(D.com.map((x) => x[2]).concat(f.cia || []))].sort(), ramos = [...new Set(D.cxa.map((x) => x[2]).concat(D.ren.map((x) => x[2]), f.ramo).filter(Boolean))].sort(), detalle = ['rentabilidad', 'renovaciones'].includes(f.tab);
-  const sel = (id, actual, opciones, todos) => `<select id="${id}"><option value="">${todos}</option>${opciones.map(([c, t]) => `<option value="${esc(c)}"${String(c) === String(actual) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  m.innerHTML = `${finSegmento(tabs, f.tab, nAlertas)}
+  const M = finModelo(D, f), I = finIndicadores(D, f, M), v = FIN_VISTAS.resumen(D, f, M, I);
+  const cias = [...new Set(D.com.map((x) => x[2]).concat(f.cia || []))].sort();
+  m.innerHTML = `${finSegmento('resumen')}
     <div class="card filtros"><div class="fila"><label class="muted">Año <select id="fAnio">${anios.map((a) => `<option${a === f.anio ? ' selected' : ''}>${a}</option>`).join('')}</select></label>
       <label class="muted">Hasta <select id="fHasta">${MESES.map((t, i) => `<option value="${i + 1}"${i + 1 === f.hasta ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-      ${sel('fCia', f.cia, cias.map((c) => [c, c]), 'Aseguradora: todas')}${detalle ? sel('fRamo', f.ramo, ramos.map((c) => [c, c]), 'Ramo: todos') + `<select id="fAsesor"><option value="">Asesor: todos</option>${opcionesAsesor(f.asesor)}</select>` : ''}
-      ${f.tab === 'rentabilidad' ? sel('fTipo', f.tipo, [['nueva', 'Negocio nuevo'], ['renovacion', 'Renovación']], 'Nuevo y renovación') : ''}</div>
-      ${chipsFiltro(f) ? `<div class="fila" style="margin-top:10px">${chipsFiltro(f)}${!detalle && (f.ramo || f.asesor) ? '<span class="muted">Ramo y asesor no cambian esta pestaña: las facturas y los gastos no vienen separados así.</span>' : ''}</div>` : ''}</div>
-    <p class="cierre">${M.hasta ? `Cifras de enero a ${MESES[M.hasta - 1].toLowerCase()} de ${f.anio}, comparadas con el mismo periodo de ${f.anio - 1}.` : `Aún no hay meses cerrados en ${f.anio}.`}${f.anio === hoyA ? ` ${MESES[M.hoyM - 1]} va en curso${f.tab === 'ingresos' ? ': aquí se ve lo que ya pagaron, sin compararlo' : ' y no entra en los indicadores'}.` : ''}${f.cia ? ' La aseguradora elegida filtra primas, comisiones, rentabilidad y renovaciones; los ingresos facturados y los gastos son de toda la agencia.' : ''}</p>
+      <select id="fCia"><option value="">Aseguradora: todas</option>${cias.map((c) => `<option value="${esc(c)}"${c === f.cia ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+      ${f.cia ? `<div class="fila" style="margin-top:10px"><button class="chip curso" data-qf="cia">Aseguradora: ${esc(f.cia)} ×</button></div>` : ''}</div>
+    <p class="cierre">${M.hasta ? `Cifras de enero a ${MESES[M.hasta - 1].toLowerCase()} de ${f.anio}, comparadas con el mismo periodo de ${f.anio - 1}.` : `Aún no hay meses cerrados en ${f.anio}.`}${f.anio === hoyA ? ` ${MESES[M.hoyM - 1]} va en curso y no entra en los indicadores.` : ''}${f.cia ? ' La aseguradora elegida filtra primas y comisiones; los ingresos facturados y los gastos son de toda la agencia.' : ''}</p>
     ${v.html}`;
-  const cambiar = (c) => { const n = { ...f, ...c }; guardarFin(n); financiero(m, n); };
-  m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => finAbrir(b.dataset.ftab, f, cambiar));
-  for (const [id, campo, num] of [['#fAnio', 'anio', 1], ['#fHasta', 'hasta', 1], ['#fCia', 'cia'], ['#fRamo', 'ramo'], ['#fAsesor', 'asesor'], ['#fTipo', 'tipo']]) { const s = m.querySelector(id); if (s) s.onchange = () => cambiar({ [campo]: num ? Number(s.value) : s.value }); }
+  const cambiar = (c) => { const n = { ...prefFin(), anio: f.anio, hasta: f.hasta, cia: f.cia, ...c, tab: 'resumen' }; guardarFin(n); financiero(m, n); };
+  m.querySelectorAll('[data-ftab]').forEach((b) => b.onclick = () => finAbrir(b.dataset.ftab));
+  for (const [id, campo, num] of [['#fAnio', 'anio', 1], ['#fHasta', 'hasta', 1], ['#fCia', 'cia']]) { const x = m.querySelector(id); if (x) x.onchange = () => cambiar({ [campo]: num ? Number(x.value) : x.value }); }
   m.querySelectorAll('[data-qf]').forEach((b) => b.onclick = () => cambiar({ [b.dataset.qf]: '' }));
-  await v.despues?.(m, cambiar);
   enlazar(m);
 }
 function formMes() {
@@ -1572,7 +1525,7 @@ async function panelHoy(m) {
       <div class="kpis" id="hoyKpis"><div class="kpi hl"><small>Para hoy</small><strong>${acc.length}</strong><small>${tarde ? `<span class="down">${plural(tarde, 'atrasada', 'atrasadas')}</span>` : 'Nada atrasado'}</small></div>
         <button class="kpi" data-ir="renovaciones"><small>Por renovar en 30 días</small><strong>${porRenovar.length}</strong><small>${cop(suma(porRenovar))} de prima</small></button>
         <button class="kpi" data-ir="cartera"><small>Cartera vencida</small><strong class="${sumaCar ? 'down' : ''}">${cop(sumaCar)}</strong><small>${plural(vencida.length, 'póliza', 'pólizas')}</small></button>
-        <button class="kpi" data-ir="${permitida('produccion') ? 'produccion' : 'ventas'}"><small>Prima de ${MESES[(infMes.length ? mesN : mesAnt) - 1].toLowerCase()} según informes</small><strong>${cop(kProd)}</strong><small>${infMes.length ? (parcial ? 'Parcial: primera quincena' : `${nuevas} pólizas nuevas este mes`) : `${MESES[mesN - 1].toLowerCase()} aún sin informes · ${nuevas} pólizas nuevas`}</small></button></div>
+        <button class="kpi" data-ir="${permitida('financiero') ? 'financiero' : 'ventas'}"><small>Prima de ${MESES[(infMes.length ? mesN : mesAnt) - 1].toLowerCase()} según informes</small><strong>${cop(kProd)}</strong><small>${infMes.length ? (parcial ? 'Parcial: primera quincena' : `${nuevas} pólizas nuevas este mes`) : `${MESES[mesN - 1].toLowerCase()} aún sin informes · ${nuevas} pólizas nuevas`}</small></button></div>
       <div class="cols"><div><section class="lista" aria-label="Para hoy"><header>Para hoy<span class="cuenta">${acc.length}</span></header>
           ${acc.length ? `<ul class="lt" style="margin:0">${acc.slice(0, corte).map(fila).join('')}</ul>` : `<p class="vacio" style="padding:8px 20px 20px">Nada urgente${id ? ' aquí' : ''}. Buen momento para adelantar renovaciones o llamar clientes por recuperar.</p>`}
           ${acc.length > 12 ? `<button class="mas" id="verTodas">${todasVer ? 'Ver menos' : `Ver las ${acc.length}`}</button>` : ''}</section></div>
