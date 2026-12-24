@@ -199,8 +199,10 @@ const llano = (t) => String(t == null ? "" : t).toLowerCase().normalize("NFD").r
 const listaCorta = (titulo, vs, max) => `${titulo}: ${vs.slice(0, max).join(", ")}${vs.length > max ? ` y ${vs.length - max} más` : ""}`;
 // Asegurados de una póliza, sin repetir al mismo cliente cuando es el único.
 function aseguradosDe(p) {
-  const xs = p.asegurados || [], yo = llano(datos && datos.cliente && datos.cliente.nombre);
-  return xs.length === 1 && llano(xs[0].nombre) === yo ? [] : xs;
+  // El nombre puede venir escrito distinto (guiones, S.A.S.): se compara solo por letras.
+  const xs = p.asegurados || [], letras = (t) => llano(t).replace(/[^a-z0-9]/g, ""), yo = letras(datos && datos.cliente && datos.cliente.nombre);
+  const soyYo = (a) => yo.length >= 8 && (letras(a.nombre).includes(yo) || yo.includes(letras(a.nombre)));
+  return xs.length && xs.every(soyYo) ? [] : xs;
 }
 
 function tarjetaSeguro(p) {
