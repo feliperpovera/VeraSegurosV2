@@ -2,7 +2,10 @@
    Mismo lenguaje del CRM (crm/index.html) y de veraseguros.com: tipografía del sistema, tinta #1d2433, lienzo #eceef2,
    azul #203152 / #2d4777, acento #218166, barra flotante, botones tipo píldora, tarjetas blancas de 18px con sombra suave,
    etiquetas de color por estado y seguros agrupados por ramo. Los valores son los del tema «medio» del CRM, que es con el que trabaja el equipo:
-   lienzo azul gris, panel claro que contiene la página y tarjetas casi blancas. Si cambia una variable allá, cambia aquí. */
+   lienzo azul gris, panel claro que contiene la página y tarjetas casi blancas. Si cambia una variable allá, cambia aquí.
+   Estructura tomada de dos referencias de awesome-design-md (sin sus colores ni tipografías): linear.app para las filas agrupadas con filete,
+   ícono a la izquierda y flecha a la derecha, y mercury para la barra oscura que enmarca la página, una sola acción sólida por grupo
+   (las demás van en píldora suave), profundidad por tonos y controles de al menos 40 px de alto. */
 :root {
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -69,7 +72,10 @@ a { color: var(--link); }
 .boton.fantasma:hover { background: rgba(255, 255, 255, .12); border-color: #fff; }
 .boton.pagar { background: var(--navy); color: #fff; box-shadow: 0 10px 20px -12px rgba(32, 49, 82, .7); }
 .boton.pagar:hover { background: var(--navy-hover); }
-.boton.chico { min-height: 38px; padding: 8px 16px; font-size: 14px; }
+.boton.chico { min-height: 40px; padding: 8px 16px; font-size: 14px; }
+/* En una lista de filas la acción va en píldora suave: el botón sólido queda para la acción principal de la pantalla. */
+.boton.pagar.chico { background: var(--sel); color: var(--sel-ink); box-shadow: none; }
+.boton.pagar.chico:hover { background: #c3d1f0; }
 .enlace { display: inline-flex; align-items: center; gap: 6px; color: var(--link); text-decoration: none; font-weight: 500; background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
 .enlace::after { content: ""; width: 7px; height: 7px; border-top: 1.6px solid currentColor; border-right: 1.6px solid currentColor; transform: rotate(45deg); }
 .enlace:hover { text-decoration: underline; text-underline-offset: 3px; }
