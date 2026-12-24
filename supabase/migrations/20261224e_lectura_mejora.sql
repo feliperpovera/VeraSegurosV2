@@ -18,10 +18,12 @@ begin
       (select count(*) from public.clausulado where estado = 'texto') * 0.075
     + (select count(*) from public.correo_ejemplo where estado = 'texto') * 0.000575
     + greatest(32 - (select count(distinct tema || '|' || destinatario) from public.agente_saber), 0) * 0.25
-    + (select coalesce(sum(case when relectura or (periodo >= '202511' and coalesce(tipo, 'Otro') in ('Carátula', 'Renovación', 'Póliza', 'Certificado', 'Endoso')) then 0.014145 else 0.000575 end), 0)
+    + (select coalesce(sum(case when relectura or (periodo >= '202511' and coalesce(tipo, 'Otro') in ('Carátula', 'Renovación', 'Póliza', 'Certificado', 'Endoso')) then 0.014145 else 0.00069 end), 0)
          from public.lectura_doc where estado in ('texto', 'imagen', 'error'))
     -- Lo que el Mac aún no ha extraído: todo, hasta que falten pocas horas; desde ahí solo lo que alcanza a salir (5.000 documentos por hora).
-    + least((select count(*) from public.documento_cliente d where d.ruta ilike '%.pdf' and not exists (select 1 from public.lectura_doc l where l.ruta = d.ruta)) * 0.000575, horas * 2.9);
+    -- Solo cuenta lo que sigue en OneDrive y tiene fecha en el nombre, que es lo que el Mac extrae. La historia vieja cuesta US$ 0,00063 por documento: se aparta a 0,00069.
+    + least((select count(*) from public.documento_cliente d where not d.falta and d.ruta ilike '%.pdf' and d.nombre ~ '^20\d\d[-_ ]?(0[1-9]|1[0-2])'
+               and not exists (select 1 from public.lectura_doc l where l.ruta = d.ruta)) * 0.00069, horas * 3.45);
   libre := tope - gastado - apartado;
   n := least(floor(libre / 0.014145)::int, 800);
   if n >= 20 then
