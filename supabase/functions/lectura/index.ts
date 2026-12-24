@@ -81,7 +81,7 @@ async function barrer(ensayo: boolean) {
   let e: any = {}; try { e = JSON.parse((await conf(K)) || "{}"); } catch { /* estado dañado: empieza de nuevo */ }
   if (e.hecho === hoy) return { barrido: "ya se hizo hoy", resultado: e.resultado };
   if (!e.vuelta || e.dia !== hoy) e = { vuelta: `${ensayo ? "ensayo" : "nube"}-${hoy}`, dia: hoy, id: 0, n: 0 };
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) { // cada página de 5.000 tarda unos 45 s en SharePoint: dos por llamada caben holgadas en el tiempo de la función
     const xs = await listar(e.id, 5000), filas = xs.map(fila).filter(Boolean);
     for (let j = 0; j < filas.length; j += 2500) { const { data, error } = await db.rpc("documento_indexar", { filas: filas.slice(j, j + 2500), p_vuelta: e.vuelta, p_fin: false }); if (error) throw error; if (data?.error) throw new Error(data.error); }
     if (xs.length) e.id = Math.max(...xs.map((x: any) => Number(x.Id ?? x.ID) || 0)); e.n += filas.length;
@@ -305,7 +305,7 @@ Deno.serve(async (req) => {
         }
         if (b.ensayo) return res({ ensayo: true, vistos, en_clientes: nuevos, hasta: desde }); // quedó en documento_indice (vuelta ensayo-nuevo) para compararlo
         // 2. Texto de las pólizas que falten: una llamada por archivo, tres a la vez, hasta donde alcance el tiempo. Lo que no alcance sale en la siguiente vuelta.
-        const { data: ps, error } = await db.rpc(dificiles ? "lectura_nube_dificiles" : "lectura_nube_pendientes", { p_n: Math.min(Number(b.n) || 40, 100) }); if (error) throw error;
+        const { data: ps, error } = await db.rpc(dificiles ? "lectura_nube_dificiles" : "lectura_nube_pendientes", { p_n: Math.min(Number(b.n) || 25, 28) }); if (error) throw error; // máximo 28 por vuelta: en la primera corrida, de 40 llamadas internas solo pasaron 30
         const yo = `${Deno.env.get("SUPABASE_URL")}/functions/v1/lectura`, cuenta: Record<string, number> = {}, fallas: string[] = []; let i = 0;
         await Promise.all(Array.from({ length: 3 }, async () => { while (i < (ps ?? []).length && Date.now() - t0 < 80_000) { const p = ps![i++];
           const x: any = await fetch(yo, { method: "POST", headers: { "content-type": "application/json", "x-tarea": token }, body: JSON.stringify({ accion: "nube_doc", ...p }), signal: AbortSignal.timeout(55_000) })
