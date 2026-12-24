@@ -15,6 +15,13 @@ const dig = (v: unknown) => String(v ?? "").replace(/\D/g, "").replace(/^0+/, ""
 const llano = (v: unknown) => String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/seguros|generales|de vida|del|de|s\.?a\.?/g, "").replace(/[^a-z0-9]/g, "");
 const cerca = (a: unknown, b: unknown) => { const x = Number(a) || 0, y = Number(b) || 0; return Math.abs(x - y) <= Math.max(5, 0.01 * Math.max(x, y)); };
 
+// OneDrive desde el servidor: el flujo de Azure GRAPH_URL (el mismo puente del agente) llama a Microsoft Graph como Felipe. Solo lectura (GET).
+const GRAPH = "https://graph.microsoft.com/v1.0", SITIO = `${GRAPH}/sites/veraseguroscom.sharepoint.com:/sites/VeraSeguros:`;
+async function nube(url: string) {
+  const r = await fetch(Deno.env.get("GRAPH_URL")!, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ metodo: "GET", url, cuerpo: "" }), signal: AbortSignal.timeout(100_000) });
+  return { estado: r.status, texto: await r.text() };
+}
+
 async function leer(claude: Anthropic, modelo: string, nombre: string, texto: string) {
   const r = await claude.messages.create({ model: modelo, max_tokens: 8000, system: INSTRUCCION, output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } }, messages: [{ role: "user", content: mensaje(nombre, texto) }] } as any);
   const t = r.content.find((b: any) => b.type === "text") as any;
@@ -174,6 +181,11 @@ Deno.serve(async (req) => {
         sal.push({ id: l.id, estado: "terminado", docs: n, usd, cuenta: lote.request_counts });
       }
       return res({ lotes: sal });
+    }
+    if (b.accion === "nube_probar") { // diagnóstico: ¿el puente llega a los archivos?
+      const url = String(b.url ?? `${SITIO}/drive?$select=id,name,webUrl`);
+      if (![`${GRAPH}/sites/veraseguroscom.sharepoint.com`, `${GRAPH}/drives/`, `${GRAPH}/me/drive`].some((x) => url.startsWith(x))) return res({ error: "Solo archivos de Vera" }, 400);
+      const r = await nube(url); return res({ estado: r.estado, largo: r.texto.length, inicio: r.texto.slice(0, Number(b.ver) || 400) });
     }
     if (b.accion === "probar") {
       const modelo = PRECIO[b.modelo] ? b.modelo : "claude-haiku-5-5", n = Math.min(Number(b.n) || 30, 80), salto = Number(b.salto) || 0, p = PRECIO[modelo];
