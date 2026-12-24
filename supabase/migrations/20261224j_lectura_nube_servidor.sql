@@ -15,3 +15,6 @@
 -- Protecciones (migración lectura_nube_protecciones): documento_conocidos(rutas) para comparar la primera búsqueda con el índice; documento_indexar no acepta un listado
 -- que dejaría como faltante más del 10 % de lo que había (rutas escritas distinto) y no borra un tamaño conocido con uno vacío.
 -- Difíciles (migración lectura_nube_dificiles): lectura_nube_dificiles(n) y tarea lectura-dificiles (domingos 3:30 a. m.) {accion:"nube",dificiles:true}: reintenta escaneados y con clave.
+-- Tildes unificadas (migración documento_cliente_tildes_unificadas, 2026-12-24): disparador documento_cliente_nfc (antes de insertar) pasa ruta, carpeta, nombre y producto a NFC.
+-- La subida por lector-local (tarea local de la mañana) metía repetidos con tildes descompuestas; ahora caen en el conflicto de ruta.
+-- Puesta en marcha el 2026-12-24 10:04: conexión sharepoint-verabot autorizada por Felipe; lectura-barrido encendida después de comparar el listado completo (57.605 archivos, 0 diferencias reales).
