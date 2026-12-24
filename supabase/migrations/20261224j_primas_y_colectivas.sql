@@ -1,5 +1,5 @@
 -- Resumen de lo aplicado en vivo el 2026-12-23 (el SQL completo está en las migraciones de Supabase:
--- primas_al_anio_y_colectivas, primas_afinar_estricta, primas_afinar_desempate, colectivas_portal_y_tarea).
+-- primas_al_anio_y_colectivas, primas_afinar_estricta, primas_afinar_desempate, colectivas_portal_y_tarea, cliente_resumen_cuenta_colectivas).
 --
 -- Pedido de Felipe: (1) las primas de un mes estaban quedando como prima neta del año; (2) cada colectiva debe verse como un solo seguro.
 -- Todo con reglas sobre lo ya leído y los informes de comisiones, sin IA. Corre solo en el cron lectura-cruce (cada 30 min).
@@ -26,3 +26,4 @@
 --
 -- Vista produccion: columnas nuevas al final (forma_pago, cuota, colectiva, colectiva_rol, colectiva_nombre, prima_anualizada).
 -- portal_datos: periodicidad sale de cuota_periodicidad y cada póliza trae su colectiva.
+-- cliente_resumen (migración cliente_resumen_cuenta_colectivas): polizas_vigentes cuenta cada colectiva como un solo seguro, igual que la ficha y el portal.
