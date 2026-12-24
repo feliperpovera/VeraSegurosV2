@@ -2552,7 +2552,8 @@ async function aseguradoEn(p) {
 }
 // Biblioteca: lo que ya no está vigente y todos los documentos. Los archivos se quedan en OneDrive (SharePoint); aquí solo va el enlace.
 const SP = 'https://veraseguroscom.sharepoint.com/sites/VeraSeguros/Documentos%20compartidos/_Comercial/Clientes/';
-const enlaceDoc = (ruta, html) => `<a href="${SP}${String(ruta).split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener">${html}</a>`;
+// SharePoint guarda los nombres con las tildes compuestas (NFC); una ruta que venga del Mac puede traerlas descompuestas.
+const enlaceDoc = (ruta, html) => `<a href="${SP}${String(ruta).normalize('NFC').split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener">${html}</a>`;
 const TIPOS_DOC = ['Carátula', 'Renovación', 'Póliza', 'Certificado', 'Endoso', 'Recibo', 'Cotización', 'Reclamación', 'Identificación', 'Contrato', 'Formato', 'Factura', 'Sarlaft', 'RUT', 'Carta', 'Otro'];
 function tarjetaBiblioteca(docs, ant, lecturas) {
   const H = hoy(), pasadas = lecturas.filter((x) => ['poliza', 'renovacion'].includes(x.clase) && x.hasta && x.hasta < H);
@@ -2613,7 +2614,7 @@ async function biblioteca(m, f) {
   const limpio = f.q.replace(/[,()%*]/g, ' ').trim(), desde = f.pagina * POR_PAGINA;
   let filas = [], total = 0, gente = {}, cias = [];
   if (f.ver === 'docs') {
-    let c = sb.from('documento_cliente').select('ruta,nombre,carpeta,producto,tipo,anio,mes,persona_id', { count: 'exact' });
+    let c = sb.from('documento_cliente').select('ruta,nombre,carpeta,producto,tipo,anio,mes,persona_id', { count: 'exact' }).eq('falta', false);
     if (limpio) c = c.ilike('ruta', `%${limpio.split(/\s+/).join('%')}%`);
     if (f.anio) c = c.eq('anio', +f.anio); else c = c.or(`anio.is.null,anio.lte.${+hoy().slice(0, 4) + 1}`); // un nombre de archivo mal escrito da años como 2061: no van primero
     if (f.tipo) c = c.eq('tipo', f.tipo);
@@ -2682,7 +2683,7 @@ async function ficha(m, id) {
     sb.from('produccion').select('*').eq('persona_id', id).neq('tipo', 'modificacion').order('vigencia_hasta'),
     sb.from('oportunidad').select('*').eq('persona_id', id).order('creado', { ascending: false }),
     sb.from('evento').select('*').eq('persona_id', id).order('creado', { ascending: false }).limit(100),
-    sb.from('documento_cliente').select('ruta,nombre,producto,asegurado,tipo,anio,mes').eq('persona_id', id).order('anio', { ascending: false, nullsFirst: false }).limit(1000),
+    sb.from('documento_cliente').select('ruta,nombre,producto,asegurado,tipo,anio,mes').eq('persona_id', id).eq('falta', false).order('anio', { ascending: false, nullsFirst: false }).limit(1000),
     sb.from('cliente_resumen').select('segmento,estado_cliente,estado_motivo,polizas_vigentes').eq('id', id).maybeSingle(),
     sb.from('biblioteca_vigencia').select('*').eq('persona_id', id).order('desde', { ascending: false, nullsFirst: false }).limit(300),
   ]);

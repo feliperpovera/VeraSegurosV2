@@ -1,5 +1,6 @@
 // Gran lectura: Claude lee el texto de los documentos de póliza (el PDF se queda en OneDrive o en el correo; aquí solo llega el texto).
-// El Mac (cabecera x-t = config_interna.lectura_token): {textos:[{ruta,hash,tipo,periodo,tamano,modificado,texto,error}]} guarda el texto que sacó de cada PDF (tools: datos/lectura-cola/gran_lectura.py).
+// El Mac (cabecera x-t = config_interna.lectura_token): {textos:[{ruta,hash,tipo,periodo,tamano,modificado,texto,error}]} guarda el texto que sacó de cada PDF (tools: datos/lectura-cola/gran_lectura.py);
+// {indice:[{carpeta,ruta,nombre,producto,tipo,anio,mes,ext,tamano,modificado}], vuelta, fin} manda por tandas el listado completo de archivos (indexar_onedrive.py) y con fin:true la base lo compara con documento_cliente.
 // Tareas (cabecera x-tarea = config_interna.tareas_token, JSON): {accion:"enviar", modelo, desde, hasta, n, relectura, clave} arma un lote (clave: true solo documentos de póliza, false solo los demás) (Batch API, mitad de precio) sin pasar de config_interna.lectura_tope;
 // {accion:"recoger"} guarda lo leído de los lotes que ya terminaron; {accion:"clausulados", n} arma el lote de fichas de clausulados; {accion:"correos"} el de fichas de correos enviados y {accion:"saber"} saca de ellas las respuestas tipo; {accion:"estado"} cuenta cómo va; {accion:"probar", modelo, n, salto} mide costo y acierto contra carátulas ya leídas, sin guardar nada.
 // Secreto: ANTHROPIC_API_KEY.
@@ -39,6 +40,11 @@ Deno.serve(async (req) => {
           .eq("aseguradora", x.aseguradora).eq("titulo", x.titulo).in("estado", ["catalogo", "error", "texto"]);
         if (!error) n += count ?? 0; }
       return res({ cargados: n });
+    }
+    if (b.indice) { // listado completo de las carpetas de clientes (solo nombres, tamaños y fechas): la base agrega lo nuevo y marca lo que ya no está en esa ruta
+      if (!b.vuelta) return res({ error: "Falta la vuelta" }, 400);
+      const { data, error } = await db.rpc("documento_indexar", { filas: (b.indice as unknown[]).slice(0, 3000), p_vuelta: String(b.vuelta).slice(0, 40), p_fin: !!b.fin });
+      return error ? res({ error: error.message }, 500) : res(data);
     }
     if (b.dificiles) { const { data, error } = await db.rpc("lectura_dificiles"); return error ? res({ error: error.message }, 500) : res(data); } // escaneados y con clave, para el OCR local
     const { data, error } = await db.rpc("lectura_cargar", { filas: (b.textos ?? []).slice(0, 200) });
