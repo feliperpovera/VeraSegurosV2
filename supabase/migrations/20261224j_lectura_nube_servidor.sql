@@ -12,3 +12,6 @@
 -- Otras llaves de config_interna que escribe la función: lectura_nube (dirección del flujo verabot-archivos, secreta), lectura_nube_id (último elemento visto),
 -- lectura_nube_visto (resultado de la última búsqueda), lectura_barrido (estado del repaso nocturno).
 -- En Azure (rg-vera-bot): flujo verabot-archivos + conexión sharepoint-verabot (solo GET a la biblioteca del sitio VeraSeguros).
+-- Protecciones (migración lectura_nube_protecciones): documento_conocidos(rutas) para comparar la primera búsqueda con el índice; documento_indexar no acepta un listado
+-- que dejaría como faltante más del 10 % de lo que había (rutas escritas distinto) y no borra un tamaño conocido con uno vacío.
+-- Difíciles (migración lectura_nube_dificiles): lectura_nube_dificiles(n) y tarea lectura-dificiles (domingos 3:30 a. m.) {accion:"nube",dificiles:true}: reintenta escaneados y con clave.

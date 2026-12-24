@@ -5,7 +5,7 @@
 // {accion:"recoger"} guarda lo leído de los lotes que ya terminaron; {accion:"clausulados", n} arma el lote de fichas de clausulados; {accion:"correos"} el de fichas de correos enviados y {accion:"saber"} saca de ellas las respuestas tipo; {accion:"estado"} cuenta cómo va; {accion:"probar", modelo, n, salto} mide costo y acierto contra carátulas ya leídas, sin guardar nada.
 // {accion:"nube"} busca en OneDrive (SharePoint) los archivos nuevos y saca el texto de las pólizas que falten, sin el Mac: usa el flujo de Azure verabot-archivos (config_interna.lectura_nube, solo lectura).
 // Cada PDF se procesa en una llamada aparte ({accion:"nube_doc"}) porque sacar el texto gasta procesador; los escaneados los lee Claude directamente del PDF. {accion:"nube", barrido:true} repasa de noche la biblioteca completa
-// para ver qué se movió o se borró. Después del cierre del crédito inicial el gasto se limita por mes (función lectura_cupo, config_interna.lectura_tope_mes).
+// para ver qué se movió o se borró, y {accion:"nube", dificiles:true} reintenta los escaneados y con clave. Después del cierre del crédito inicial el gasto se limita por mes (función lectura_cupo, config_interna.lectura_tope_mes).
 // Secreto: ANTHROPIC_API_KEY.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
@@ -290,9 +290,9 @@ Deno.serve(async (req) => {
       try {
         if (b.barrido) return res(await barrer(!!b.ensayo));
         // 1. Lo nuevo de la biblioteca. La primera vez arranca 5.000 elementos atrás: lo que ya estaba en el índice no se repite.
-        let desde = Number(await conf("lectura_nube_id")) || 0, nuevos = 0, vistos = 0; const primera = !desde;
-        if (primera) desde = Math.max(0, (Number((await listar(0, 1, "desc"))[0]?.Id) || 0) - 5000);
-        for (let i = 0; i < 6; i++) {
+        let desde = Number(await conf("lectura_nube_id")) || 0, nuevos = 0, vistos = 0; const primera = !desde, dificiles = !!b.dificiles; // dificiles: reintenta escaneados y con clave (una vez por semana)
+        if (primera && !dificiles) desde = Math.max(0, (Number((await listar(0, 1, "desc"))[0]?.Id) || 0) - 5000);
+        for (let i = 0; i < 6 && !dificiles; i++) {
           const xs = await listar(desde, 1000); if (!xs.length) break;
           const filas = xs.map(fila).filter(Boolean) as { ruta: string }[]; vistos += xs.length;
           // La primera vez se compara con el índice que ya había: si las rutas llegan escritas distinto, no se agrega nada (saldrían repetidos).
@@ -305,12 +305,12 @@ Deno.serve(async (req) => {
         }
         if (b.ensayo) return res({ ensayo: true, vistos, en_clientes: nuevos, hasta: desde }); // quedó en documento_indice (vuelta ensayo-nuevo) para compararlo
         // 2. Texto de las pólizas que falten: una llamada por archivo, tres a la vez, hasta donde alcance el tiempo. Lo que no alcance sale en la siguiente vuelta.
-        const { data: ps, error } = await db.rpc("lectura_nube_pendientes", { p_n: Math.min(Number(b.n) || 40, 100) }); if (error) throw error;
+        const { data: ps, error } = await db.rpc(dificiles ? "lectura_nube_dificiles" : "lectura_nube_pendientes", { p_n: Math.min(Number(b.n) || 40, 100) }); if (error) throw error;
         const yo = `${Deno.env.get("SUPABASE_URL")}/functions/v1/lectura`, cuenta: Record<string, number> = {}; let i = 0;
         await Promise.all(Array.from({ length: 3 }, async () => { while (i < (ps ?? []).length && Date.now() - t0 < 80_000) { const p = ps![i++];
           const x: any = await fetch(yo, { method: "POST", headers: { "content-type": "application/json", "x-tarea": token }, body: JSON.stringify({ accion: "nube_doc", ...p }), signal: AbortSignal.timeout(55_000) }).then((r) => r.json()).catch(() => ({ estado: "sigue" }));
           const k = String(x.estado ?? "falló"); cuenta[k] = (cuenta[k] ?? 0) + 1; } }));
-        const sal = { vistos, nuevos, pendientes: (ps ?? []).length, ...cuenta }; await visto(sal); return res(sal);
+        const sal = { vistos, nuevos, pendientes: (ps ?? []).length, ...cuenta }; if (!dificiles) await visto(sal); return res(sal);
       } catch (e) { await visto({ error: String((e as any)?.message ?? e).slice(0, 200) }); throw e; }
     }
     if (b.accion === "nube_doc") {
