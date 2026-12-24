@@ -178,6 +178,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .seguros{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .seguro{border:1px solid var(--hairline);border-radius:18px;padding:16px;background:var(--canvas)}.seguro.fin{opacity:.62}
 .seguro .ramo{display:inline-flex;align-items:center;gap:8px;font-weight:600}.seguro .ramo img{width:26px;height:26px}
+.seg-busca{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:14px 0 2px}.seg-busca input{flex:1 1 280px;min-height:44px}
+.seg-grupo{border-top:1px solid var(--hairline)}.seg-grupo:first-of-type{margin-top:14px}.seg-grupo:last-of-type{border-bottom:1px solid var(--hairline)}
+.seg-grupo>summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0;padding:12px 4px;min-height:48px;color:var(--ink);border-radius:12px}
+.seg-grupo>summary::-webkit-details-marker{display:none}.seg-grupo>summary:hover{background:var(--hover)}
+.seg-grupo>summary .ramo{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:16px}.seg-grupo>summary .ramo img{width:26px;height:26px}
+.seg-grupo>summary .chip{margin:0}.seg-grupo>summary .flecha{margin-left:auto;color:var(--ink-3);transition:transform .15s ease}.seg-grupo[open]>summary .flecha{transform:rotate(180deg)}
+.seg-grupo>summary .quien{flex-basis:100%;padding-left:34px;overflow-wrap:anywhere}.seg-grupo[open]>summary{margin-bottom:0}.seg-grupo>.seguros{padding:4px 0 16px}
+.seguro .quien{margin:6px 0 0;overflow-wrap:anywhere}.seguro .quien b{color:var(--ink);font-weight:600}
+@media (prefers-reduced-motion:reduce){.seg-grupo>summary .flecha{transition:none}}
 .barra{height:6px;border-radius:6px;background:var(--hundido);margin:12px 0 8px;overflow:hidden}.barra i{display:block;height:100%;background:var(--marca-viva);border-radius:6px}
 .seguro.pronto .barra i{background:var(--ambar)}.seguro.vence .barra i{background:var(--bad-s)}
 /* ── buscadores ── */
@@ -2492,7 +2501,8 @@ function formCliente(m, p = null) {
   };
 }
 // Perfil del cliente: datos de contacto, sus seguros con Vera (vigencia de cada póliza), oportunidades e historial.
-const RAMO_ICONO = { Autos: 'auto', SOAT: 'soat', Salud: 'salud', Vida: 'vida', Hogar: 'hogar', Empresarial: 'empresa', Cumplimiento: 'cumplimiento', Arrendamiento: 'arrendamiento', Viajes: 'viaje', Transporte: 'transporte', 'Responsabilidad civil': 'rc' };
+const RAMO_ICONO = { Autos: 'auto', SOAT: 'soat', Salud: 'salud', Vida: 'vida', Hogar: 'hogar', Empresarial: 'empresa', Cumplimiento: 'cumplimiento', Arrendamiento: 'arrendamiento', Viajes: 'viaje', Transporte: 'transporte', 'Responsabilidad civil': 'rc', Ciber: 'cyber', Bicicletas: 'moto', Maquinaria: 'pyme', Manejo: 'empresa' };
+const ramoTxt = (r) => (!r || r === 'Otro' ? 'Ramo por definir' : r); // "Otro" no es un ramo: es una póliza a la que le falta
 // Archivos del cliente en OneDrive, por producto, tal como están en su carpeta.
 // Seguros donde esta persona es asegurada y el tomador es otro (colectivos, pólizas familiares).
 async function aseguradoEn(p) {
@@ -2616,22 +2626,56 @@ async function verFichaClausulado(x) {
     <p class="muted" style="margin:12px 0 0">Ficha hecha por el agente con el texto del clausulado. Ante una duda manda el clausulado oficial.</p>
     <div class="fila der">${x.pdf && /^https:\/\//i.test(x.pdf) ? `<a class="s" href="${esc(x.pdf)}" target="_blank" rel="noopener">Abrir el clausulado</a>` : ''}<button class="b" data-no autofocus>Cerrar</button></div>`);
 }
-function tarjetaSeguro(x, acciones = false) {
+// Quiénes están asegurados en una póliza, sin repetir al mismo cliente cuando es el único.
+const llanoSeg = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const parentescoTxt = (t) => { const v = String(t ?? '').trim(); return !v || /^asegurad/i.test(v) ? '' : v.charAt(0).toUpperCase() + v.slice(1).toLowerCase(); };
+function aseguradosDe(x, aseg, p) {
+  const xs = aseg?.[x.id] ?? [], ced = String(p?.cedula ?? '').replace(/\D/g, ''), yoN = llanoSeg(p?.nombre);
+  return xs.length === 1 && ((xs[0].cedula && xs[0].cedula === ced) || llanoSeg(xs[0].nombre) === yoN) ? [] : xs;
+}
+function tarjetaSeguro(x, acciones = false, quien = []) {
   const ini = x.vigencia_desde, fin = x.vigencia_hasta, dias = fin ? diasHasta(fin) : null;
   const total = ini && fin ? diasHasta(fin) - diasHasta(ini) : 0;
   const pct = total > 0 ? Math.min(100, Math.max(0, Math.round(-diasHasta(ini) / total * 100))) : 0;
   const clase = x.estado !== 'vigente' ? 'fin' : dias == null ? '' : dias < 0 ? 'fin' : dias <= 30 ? 'vence' : dias <= 90 ? 'pronto' : '';
   const estado = x.estado === 'cancelada' ? 'Cancelada' : x.estado === 'no_vigente' ? 'No vigente' : dias == null ? 'Sin fecha de fin' : dias < 0 ? `Terminó hace ${-dias} días` : dias === 0 ? 'Vence hoy' : `Vence en ${dias} días`;
-  return `<div class="seguro ${clase}"><div class="fila" style="justify-content:space-between"><span class="ramo"><img src="/assets/icons/${RAMO_ICONO[x.ramo] ?? 'claridad'}.svg" alt="" loading="lazy">${esc(x.ramo)}</span><span class="muted">${esc(x.aseguradora)}</span></div>
-    <div class="fila" style="justify-content:space-between"><span class="muted">Póliza N.º ${esc(x.numero)}</span>${x.pdf_path ? `<a href="#" data-pdf="${esc(x.pdf_path)}">${I.archivo} Ver póliza</a>` : x.ruta_onedrive ? enlaceDoc(x.ruta_onedrive, `${I.carpeta} Abrir en OneDrive`) : '<span class="muted">Sin PDF</span>'}</div>
+  const busca = llanoSeg([x.ramo, x.aseguradora, x.numero, x.placa, ...quien.flatMap((a) => [a.nombre, a.cedula, a.parentesco])].filter(Boolean).join(' ')), digitos = [x.numero, ...quien.map((a) => a.cedula)].map((v) => String(v ?? '').replace(/\D/g, '')).filter(Boolean).join(' ');
+  const verQuien = quien.slice(0, 6).map((a) => `<b>${esc(a.nombre)}</b>${a.cedula ? ` · ${esc(a.cedula)}` : ''}${parentescoTxt(a.parentesco) ? ` <span class="muted">(${esc(parentescoTxt(a.parentesco))})</span>` : ''}`);
+  return `<div class="seguro ${clase}" data-b="${esc(busca)}" data-d="${esc(digitos)}"><div class="fila" style="justify-content:space-between"><span class="ramo"><img src="/assets/icons/${RAMO_ICONO[x.ramo] ?? 'claridad'}.svg" alt="" loading="lazy">${esc(ramoTxt(x.ramo))}</span><span class="muted">${esc(x.aseguradora)}</span></div>
+    <div class="fila" style="justify-content:space-between"><span class="muted">Póliza N.º ${esc(x.numero)}${x.placa ? ` · Placa <b>${esc(x.placa)}</b>` : ''}</span>${x.pdf_path ? `<a href="#" data-pdf="${esc(x.pdf_path)}">${I.archivo} Ver póliza</a>` : x.ruta_onedrive ? enlaceDoc(x.ruta_onedrive, `${I.carpeta} Abrir en OneDrive`) : '<span class="muted">Sin PDF</span>'}</div>
+    ${quien.length ? `<p class="quien muted">${quien.length === 1 ? 'Asegurado' : `Asegurados (${quien.length})`}: ${verQuien.join(', ')}${quien.length > 6 ? ` y ${quien.length - 6} más` : ''}</p>` : ''}
     <div class="barra"><i style="width:${pct}%"></i></div>
     <div class="fila" style="justify-content:space-between"><span class="muted">${fechaLarga(ini)} → ${fechaLarga(fin)}</span><span class="${clase === 'vence' ? 'vencida' : 'muted'}">${estado}</span></div>
     <div class="fila" style="justify-content:space-between;margin-top:6px"><span>${x.prima_neta ? cop(x.prima_neta) + ' <span class="muted">prima neta</span>' : ''}</span><span class="muted">${dias != null && dias >= 0 ? ESTADO_REN[x.renovacion] ?? '' : ''}</span></div>
     ${x.faltante ? '<p class="muted" style="margin:4px 0 0">Agregada después: faltaba en el CRM</p>' : ''}${x.nota_crm ? `<p class="muted" style="margin:4px 0 0">${esc(x.nota_crm)}</p>` : ''}
     ${acciones && yo.rol !== 'junta' ? `<div class="fila" style="margin-top:8px;gap:6px"><button class="s" data-pol-editar="${x.id}">Editar</button><button class="s" data-pol-mod="${x.id}">Modificación</button><button class="s" data-pol-quitar="${x.id}">Quitar</button><button class="enlace" data-pol-hist="${x.id}">Cambios</button></div>` : ''}</div>`;
 }
+// Seguros con Vera agrupados por ramo (Felipe, 2026-12-23): cada grupo se despliega y afuera dice quiénes son los asegurados o las placas, para no abrir uno por uno.
+// Con pocos seguros los grupos van abiertos; con muchos, cerrados y con buscador por asegurado, cédula, número de póliza o placa.
+function gruposSeguros(vig, aseg, p) {
+  const g = {}; for (const x of vig) (g[x.ramo || 'Otro'] ??= []).push(x);
+  const grupos = Object.entries(g).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'es')), abiertos = vig.length <= 6 || grupos.length === 1;
+  const html = grupos.map(([ramo, xs]) => {
+    const gente = [...new Map(xs.flatMap((x) => aseguradosDe(x, aseg, p)).map((a) => [llanoSeg(a.nombre), a.nombre])).values()], placas = [...new Set(xs.map((x) => x.placa).filter(Boolean))];
+    const lista = (t, vs) => `${t}: ${vs.slice(0, 4).map(esc).join(', ')}${vs.length > 4 ? ` y ${vs.length - 4} más` : ''}`;
+    const afuera = [gente.length ? lista(gente.length === 1 ? 'Asegurado' : 'Asegurados', gente) : '', placas.length ? lista(placas.length === 1 ? 'Placa' : 'Placas', placas) : ''].filter(Boolean).join(' · ');
+    return `<details class="seg-grupo" data-abierto="${abiertos ? 1 : 0}"${abiertos ? ' open' : ''}><summary><span class="ramo"><img src="/assets/icons/${RAMO_ICONO[ramo] ?? 'claridad'}.svg" alt="" loading="lazy">${esc(ramoTxt(ramo))}</span><span class="chip">${plural(xs.length, 'seguro', 'seguros')}</span>
+      <span class="muted">${cop(xs.reduce((t, x) => t + (+x.prima_neta || 0), 0))} en prima</span><span class="flecha" aria-hidden="true">▾</span>${afuera ? `<span class="quien muted">${afuera}</span>` : ''}</summary>
+      <div class="seguros">${xs.map((x) => tarjetaSeguro(x, true, aseguradosDe(x, aseg, p))).join('')}</div></details>`; }).join('');
+  return `${vig.length >= 5 ? `<div class="seg-busca"><input type="search" id="segBusca" placeholder="Buscar por asegurado, cédula, póliza o placa" aria-label="Buscar en los seguros de este cliente" autocomplete="off"><span class="muted" id="segCuenta" role="status"></span></div>` : ''}${html}`;
+}
+function enlazarGrupos(m, total) {
+  const bus = m.querySelector('#segBusca'); if (!bus) return;
+  bus.oninput = () => {
+    const q = llanoSeg(bus.value).trim(), qd = q.replace(/\D/g, ''), numero = qd.length >= 3 && /^[\d.\s-]+$/.test(q); let n = 0;
+    m.querySelectorAll('.seg-grupo').forEach((g) => { let en = 0;
+      g.querySelectorAll('.seguro').forEach((c) => { const ok = !q || c.dataset.b.includes(q) || (numero && c.dataset.d.includes(qd)); c.hidden = !ok; en += ok; });
+      g.hidden = !en; g.open = q ? en > 0 : g.dataset.abierto === '1'; n += en; });
+    m.querySelector('#segCuenta').textContent = !q ? '' : n ? `${n} de ${total}` : 'Ningún seguro coincide. Prueba con otro nombre, cédula o número.';
+  };
+}
 async function ficha(m, id) {
-  const [{ data: p }, { data: pol }, { data: ops }, { data: ev }, { data: docs }, { data: resumen }, { data: lecturas }] = await Promise.all([
+  const [{ data: p }, { data: pol }, { data: ops }, { data: ev }, { data: docs }, { data: resumen }, { data: lecturas }, { data: aseg }] = await Promise.all([
     sb.from('persona').select('*').eq('id', id).single(),
     sb.from('produccion').select('*').eq('persona_id', id).neq('tipo', 'modificacion').order('vigencia_hasta'),
     sb.from('oportunidad').select('*').eq('persona_id', id).order('creado', { ascending: false }),
@@ -2639,6 +2683,7 @@ async function ficha(m, id) {
     sb.from('documento_cliente').select('ruta,nombre,producto,asegurado,tipo,anio,mes').eq('persona_id', id).eq('falta', false).order('anio', { ascending: false, nullsFirst: false }).limit(1000),
     sb.from('cliente_resumen').select('segmento,estado_cliente,estado_motivo,polizas_vigentes').eq('id', id).maybeSingle(),
     sb.from('biblioteca_vigencia').select('*').eq('persona_id', id).order('desde', { ascending: false, nullsFirst: false }).limit(300),
+    sb.rpc('poliza_asegurados', { p_persona: id }),
   ]);
   if (!p) { m.innerHTML = '<div class="card"><p class="vacio">Ese cliente no existe o no tienes acceso.</p><button class="b">Ir a clientes</button></div>'; m.querySelector('button').onclick = () => ir('clientes'); return; }
   const enOtras = await aseguradoEn(p), casos = await tarjetaCasos(pol ?? [], id);
@@ -2668,7 +2713,7 @@ async function ficha(m, id) {
       <div class="kpi"><small>Prima vigente</small><strong>${cop(vig.reduce((a, x) => a + (+x.prima_neta || 0), 0))}</strong></div>
       <div class="kpi"><small>Próximo vencimiento</small><strong>${vig[0]?.vigencia_hasta ? fechaLarga(vig[0].vigencia_hasta) : '—'}</strong>${vig[0]?.vigencia_hasta ? `<small>${esc(vig[0].ramo)} · en ${diasHasta(vig[0].vigencia_hasta)} días</small>` : ''}</div></div>
     ${enOtras}${casos.html}
-    <div class="card"><div class="cab" style="margin:0"><h2>Seguros con Vera</h2>${yo.rol !== 'junta' ? `<button class="b" id="polNueva">${I.mas} Agregar seguro</button>` : ''}</div>${vig.length ? `<div class="seguros">${vig.map((x) => tarjetaSeguro(x, true)).join('')}</div>` : '<p class="vacio">No tiene seguros vigentes.</p>'}
+    <div class="card"><div class="cab" style="margin:0"><h2>Seguros con Vera</h2>${yo.rol !== 'junta' ? `<button class="b" id="polNueva">${I.mas} Agregar seguro</button>` : ''}</div>${vig.length ? gruposSeguros(vig, aseg ?? {}, p) : '<p class="vacio">No tiene seguros vigentes.</p>'}
       ${quitadas.length && yo.rol === 'gerente' ? `<details><summary>Quitadas del CRM: repetidas o anuladas (${quitadas.length})</summary><div class="seguros" style="margin-top:12px">${quitadas.map((x) => tarjetaSeguro(x, true)).join('')}</div></details>` : ''}</div>
     ${tarjetaBiblioteca(docs ?? [], ant, lecturas ?? [])}
     <div id="chatWa"></div>
@@ -2678,7 +2723,7 @@ async function ficha(m, id) {
       <div class="card"><h2>Historial</h2><form class="fila" id="nota"><input name="t" required placeholder="Nota o resultado de llamada" style="flex:1"><button class="b">Guardar</button></form>
         <ul class="lt">${(ev ?? []).map((e) => `<li><span class="muted">${fecha(e.creado)} · ${esc(e.canal)}${e.empleado_id ? ' · ' + esc(nombreDe(e.empleado_id)) : ''}</span><br>${esc(e.texto)}${e.enlace ? (/^https:\/\//i.test(e.enlace) ? ` · <a href="${esc(e.enlace)}" target="_blank" rel="noopener">abrir</a>` : ` · ${esc(e.enlace)}`) : ''}</li>`).join('') || '<li class="vacio">Sin historial.</li>'}</ul></div></div>`;
   m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ir('clientes'); };
-  enlazarPdf(m); enlazar(m); chatWa(m.querySelector('#chatWa'), [p.telefono, p.telefono2].filter(Boolean));
+  enlazarPdf(m); enlazar(m); enlazarGrupos(m, vig.length); chatWa(m.querySelector('#chatWa'), [p.telefono, p.telefono2].filter(Boolean));
   m.querySelector('#editar').onclick = () => formCliente(m, p);
   m.querySelector('#portal')?.addEventListener('click', () => verPortal(p.cedula));
   m.querySelector('#archivar')?.addEventListener('click', () => archivarCliente(m, p, vig));
@@ -2767,7 +2812,8 @@ function archivarCliente(m, p, vig) {
 // Todo queda en poliza (Producción, Renovaciones, Cartera y Cancelaciones leen de ahí) y cada cambio en poliza_cambio.
 // Producción cuenta cada póliza en el mes de su vigencia_desde, así una que "faltaba" entra en su mes real, no en el de hoy.
 const ASEGURADORAS = ['SURA', 'HDI', 'Mundial', 'AXA Colpatria', 'Zurich', 'SBS', 'Allianz', 'Bolívar', 'Qualitas', 'Mapfre', 'Seguros del Estado', 'Solidaria', 'Colmena', 'AssistCard', 'Previsora'];
-const RAMOS_POL = ['Autos', 'Salud', 'Vida', 'Hogar', 'SOAT', 'Empresarial', 'Responsabilidad civil', 'Cumplimiento', 'Arrendamiento', 'Accidentes personales', 'Transporte', 'Viajes', 'ARL', 'Otro'];
+// Todos los ramos que vende Vera (Felipe, 2026-12-23: nada debe quedar en "Otro"). La base afina el ramo con ramo_fino(); "Otro" solo queda mientras una persona lo define.
+const RAMOS_POL = ['Autos', 'Salud', 'Vida', 'Hogar', 'SOAT', 'Empresarial', 'Responsabilidad civil', 'Cumplimiento', 'Arrendamiento', 'Transporte', 'Maquinaria', 'Mascotas', 'Viajes', 'Bicicletas', 'Embarcaciones', 'Manejo', 'Ciber', 'Accidentes personales', 'Renta', 'ARL', 'Otro'];
 const QUE_ES = { nueva: 'Producción nueva (venta nueva)', renovacion: 'Renovación de una póliza que ya teníamos', faltante: 'Ya existía y faltaba en el CRM' };
 const masUnAnio = (f) => { if (!f) return ''; const d = new Date(f + 'T00:00:00Z'); d.setUTCFullYear(d.getUTCFullYear() + 1); return d.toISOString().slice(0, 10); };
 function formPoliza(m, p, pols, x = null, base = null) {
@@ -3010,13 +3056,14 @@ async function revisar(m) {
 const VIGIA = { vence_sin_renovar: 'Vencen en 3 días sin renovar', renovada_sin_periodo: 'Renovadas sin periodo nuevo', renovada_sin_pago: 'Renovadas sin pago de la aseguradora', prima_caratula: 'Prima distinta a la carátula',
   prima_maestro: 'Prima menor a lo que reporta la aseguradora', comision_pct: 'Comisiones que no cuadran con el %', pagada_sin_poliza: 'Pagadas por la aseguradora y no están en el CRM',
   sin_cliente: 'Pólizas sin cliente', sin_vigencia: 'Sin fecha de fin', prima_cero: 'Sin prima en el CRM', sin_contacto: 'Clientes sin celular ni correo',
-  doc_no_vigente: 'Vigentes en OneDrive, no en el CRM', doc_cancelacion: 'Canceladas en OneDrive, vigentes en el CRM', doc_intermediario: 'Con otro intermediario en la carátula', doc_sin_poliza: 'Carátulas vigentes sin póliza en el CRM' };
+  doc_no_vigente: 'Vigentes en OneDrive, no en el CRM', doc_cancelacion: 'Canceladas en OneDrive, vigentes en el CRM', doc_intermediario: 'Con otro intermediario en la carátula', doc_sin_poliza: 'Carátulas vigentes sin póliza en el CRM', ramo_otro: 'Pólizas sin ramo' };
 // Cada alerta explica por qué pasa y qué hacer, en palabras del equipo.
 const VIGIA_AYUDA = {
   doc_no_vigente: 'El lector encontró en OneDrive una carátula que sigue vigente, pero en el CRM la póliza figura cancelada o sin renovar. Confirma el estado real con la aseguradora y corrige el que esté mal.',
   doc_cancelacion: 'En OneDrive hay un documento de cancelación, o la carpeta está marcada como cancelada, y el CRM la muestra vigente. Si se canceló, quítala desde la ficha del cliente con su motivo.',
   doc_intermediario: 'La carátula más reciente nombra a otro intermediario. Si el cliente cambió de asesor, quítala desde la ficha con el motivo "Cambio de asesor".',
   doc_sin_poliza: 'El lector encontró una carátula vigente que no pudo unir a ninguna póliza: tiene otro número, no se lee la prima o hay dos periodos que se pisan. Ábrela en OneDrive y cárgala con "Agregar seguro".',
+  ramo_otro: 'No hay documento ni carpeta que diga de qué es el seguro. Abre la ficha del cliente, toca Editar en la póliza y elige el ramo.',
   vence_sin_renovar: 'Si nadie la gestiona, el cliente queda sin cobertura. Llámalo hoy y marca el resultado en Renovaciones.',
   renovada_sin_periodo: 'Alguien la marcó como renovada, pero no está la carátula del año nuevo. Cárgala, o cambia el estado si no renovó.',
   renovada_sin_pago: 'Dice renovada y la aseguradora no ha pagado comisión después del vencimiento. Puede que el cliente no pagara o que renovara con otro número. Confírmalo con la aseguradora.',
