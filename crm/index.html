@@ -2621,7 +2621,7 @@ async function biblioteca(m, f) {
     if (error) throw error;
     filas = data ?? []; total = count ?? 0; gente = await personas(filas, 'id,nombre');
   } else {
-    const { data, error } = await sb.from('clausulado').select('id,aseguradora,ramo,producto,titulo,pagina,pdf,codigo,fecha,verificado,nota,ficha').order('aseguradora').order('ramo').order('titulo').limit(1000);
+    const { data, error } = await sb.from('clausulado').select('id,aseguradora,ramo,producto,titulo,pagina,pdf,codigo,fecha,verificado,nota,resumen:ficha->>resumen').order('aseguradora').order('ramo').order('titulo').limit(1000);
     if (error) throw error;
     cias = [...new Set((data ?? []).map((x) => x.aseguradora))];
     const q = limpio.toLowerCase();
@@ -2633,12 +2633,12 @@ async function biblioteca(m, f) {
       ${f.ver === 'docs' ? `<select id="bAnio" aria-label="Año"><option value="">Año: todos</option>${anios.map((a) => `<option${+f.anio === a ? ' selected' : ''}>${a}</option>`).join('')}</select>
       <select id="bTipo" aria-label="Tipo de documento"><option value="">Tipo: todos</option>${TIPOS_DOC.map((t) => `<option${f.tipo === t ? ' selected' : ''}>${t}</option>`).join('')}</select>`
       : `<select id="bCia" aria-label="Compañía"><option value="">Compañía: todas</option>${cias.map((c) => `<option${f.cia === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`}<button class="b">Buscar</button></form>
-      <p class="muted" style="margin:10px 0 0">${total.toLocaleString('es-CO')} ${f.ver === 'docs' ? 'documentos. Cada uno abre en OneDrive.' : 'clausulados, con enlace a la página oficial de la compañía.'}</p></div>
+      <p class="muted" style="margin:10px 0 0">${total.toLocaleString('es-CO')} ${f.ver === 'docs' ? 'documentos. Cada uno abre en OneDrive.' : `clausulados, con enlace a la página oficial de la compañía. ${filas.filter((x) => x.resumen).length} ya tienen ficha: coberturas, exclusiones, edades y periodos de espera, tal como los escribe la aseguradora.`}</p></div>
     <div class="card scroll">${!filas.length ? '<p class="vacio">Sin resultados.</p>' : f.ver === 'docs' ? `<table><tr><th>Fecha</th><th>Cliente</th><th>Producto</th><th>Tipo</th><th>Archivo</th></tr>${filas.map((d) => `<tr><td class="f">${d.anio ?? ''}${d.mes ? `-${String(d.mes).padStart(2, '0')}` : ''}</td>
         <td>${d.persona_id ? `<a href="#" data-p="${d.persona_id}"><b>${esc(gente[d.persona_id]?.nombre ?? d.carpeta ?? 'Ver cliente')}</b></a>` : esc(d.carpeta ?? '')}</td><td>${esc(d.producto ?? '')}</td><td>${esc(d.tipo ?? '')}</td><td>${enlaceDoc(d.ruta, esc(d.nombre))}</td></tr>`).join('')}</table>
         <div class="fila" style="justify-content:space-between;margin-top:12px"><button class="s" id="bAnt"${f.pagina ? '' : ' disabled'}>← Anterior</button><span class="muted">Página ${f.pagina + 1} de ${paginas}</span><button class="s" id="bSig"${f.pagina + 1 < paginas ? '' : ' disabled'}>Siguiente →</button></div>`
       : `<table><tr><th>Compañía</th><th>Ramo</th><th>Producto</th><th>Clausulado</th><th>Código y fecha</th></tr>${filas.map((x) => `<tr><td><b>${esc(x.aseguradora)}</b></td><td>${esc(x.ramo ?? '')}</td><td>${esc(x.producto ?? '')}</td>
-        <td>${x.pdf && /^https:\/\//i.test(x.pdf) ? `<a href="${esc(x.pdf)}" target="_blank" rel="noopener">${esc(x.titulo)}</a>` : esc(x.titulo)}${x.verificado ? '' : '<br><span class="chip alerta">Enlace sin verificar</span>'}${x.pagina && /^https:\/\//i.test(x.pagina) ? `<br><a class="muted" href="${esc(x.pagina)}" target="_blank" rel="noopener">Página de la compañía</a>` : ''}</td>
+        <td>${x.pdf && /^https:\/\//i.test(x.pdf) ? `<a href="${esc(x.pdf)}" target="_blank" rel="noopener">${esc(x.titulo)}</a>` : esc(x.titulo)}${x.verificado ? '' : '<br><span class="chip alerta">Enlace sin verificar</span>'}${x.pagina && /^https:\/\//i.test(x.pagina) ? `<br><a class="muted" href="${esc(x.pagina)}" target="_blank" rel="noopener">Página de la compañía</a>` : ''}${x.resumen ? `<br><span class="muted">${esc(x.resumen)}</span><br><button class="s" data-ficha="${x.id}" style="margin-top:6px">Ver ficha</button>` : ''}</td>
         <td class="f">${esc(x.codigo ?? '')}${x.fecha ? `<br><span class="muted">${esc(x.fecha)}</span>` : ''}</td></tr>`).join('')}</table>`}</div>`;
   const leer = (pagina = 0) => ({ ver: f.ver, q: m.querySelector('#bQ').value, anio: m.querySelector('#bAnio')?.value ?? f.anio, tipo: m.querySelector('#bTipo')?.value ?? f.tipo, cia: m.querySelector('#bCia')?.value ?? f.cia, pagina });
   m.querySelector('#bBus').onsubmit = (e) => { e.preventDefault(); biblioteca(m, leer()); };
@@ -2646,7 +2646,21 @@ async function biblioteca(m, f) {
   m.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => biblioteca(m, { ...leer(), ver: b.dataset.ver, q: '' }));
   m.querySelector('#bAnt')?.addEventListener('click', () => biblioteca(m, leer(f.pagina - 1)));
   m.querySelector('#bSig')?.addEventListener('click', () => biblioteca(m, leer(f.pagina + 1)));
+  m.querySelectorAll('[data-ficha]').forEach((b) => b.onclick = () => verFichaClausulado(filas.find((x) => x.id === +b.dataset.ficha)));
   enlazar(m);
+}
+// Ficha de un clausulado: lo que el agente sacó del texto oficial. Los valores asegurados no van aquí: están en cada póliza.
+async function verFichaClausulado(x) {
+  const { data, error } = await sb.from('clausulado').select('ficha').eq('id', x.id).maybeSingle();
+  if (error || !data?.ficha) { aviso('No se pudo abrir la ficha. Intenta de nuevo.', { error: true }); return; }
+  const k = data.ficha, texto = (t, v) => v ? `<h3 style="margin:14px 0 4px">${t}</h3><p style="margin:0">${esc(v)}</p>` : '',
+    lista = (t, xs) => xs?.length ? `<h3 style="margin:14px 0 4px">${t}</h3><ul style="margin:0;padding-left:18px">${xs.map((y) => `<li style="margin:3px 0">${esc(y)}</li>`).join('')}</ul>` : '';
+  ventana(`<h2 class="ancha">${esc(k.producto || x.titulo)}</h2><p class="muted" style="margin:0 0 6px">${esc(x.aseguradora)}${k.tipo_seguro ? ` · ${esc(k.tipo_seguro)}` : ''}</p>
+    <div style="max-height:62vh;overflow:auto;padding-right:6px">${texto('Qué ampara', k.resumen)}${texto('Quién puede asegurarse', k.quien_puede_asegurarse)}${texto('Edades', k.edades)}${lista('Coberturas', k.coberturas)}${lista('Exclusiones principales', k.exclusiones)}
+      ${lista('Periodos de espera', k.carencias)}${texto('Deducibles', k.deducibles)}${lista('Asistencias', k.asistencias)}${texto('Cómo y cuándo avisar un siniestro', k.aviso_siniestro)}${lista('Obligaciones del asegurado', k.obligaciones_asegurado)}
+      ${texto('Terminación', k.terminacion)}${lista('A quién le sirve', k.para_quien_sirve)}${lista('Señales para ofrecerlo', k.senales_venta_cruzada)}${lista('Por confirmar en el clausulado', k.dudas)}</div>
+    <p class="muted" style="margin:12px 0 0">Ficha hecha por el agente con el texto del clausulado. Ante una duda manda el clausulado oficial.</p>
+    <div class="fila der">${x.pdf && /^https:\/\//i.test(x.pdf) ? `<a class="s" href="${esc(x.pdf)}" target="_blank" rel="noopener">Abrir el clausulado</a>` : ''}<button class="b" data-no>Cerrar</button></div>`);
 }
 function tarjetaSeguro(x, acciones = false) {
   const ini = x.vigencia_desde, fin = x.vigencia_hasta, dias = fin ? diasHasta(fin) : null;
