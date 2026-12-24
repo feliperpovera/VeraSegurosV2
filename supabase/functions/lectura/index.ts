@@ -54,9 +54,10 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "enviar") {
       const modelo = COSTO[b.modelo] ? String(b.modelo) : null; if (!modelo) return res({ error: "Modelo desconocido" }, 400);
-      const n = Math.min(Number(b.n) || 500, 800), tope = Number(await conf("lectura_tope")) || 0, { data: ls } = await db.from("lectura_lote").select("usd,estimado"), gastado = (ls ?? []).reduce((a, l) => a + Number(l.usd ?? l.estimado), 0);
-      // El tope se revisa antes de apartar nada: el lote completo debe caber.
-      if (gastado + n * COSTO[modelo] * 1.15 > tope) return res({ error: `Tope: van ${gastado.toFixed(2)} de ${tope} USD y un lote de ${n} puede costar ${(n * COSTO[modelo] * 1.15).toFixed(2)}` }, 409);
+      const tope = Number(await conf("lectura_tope")) || 0, { data: ls } = await db.from("lectura_lote").select("usd,estimado"), gastado = (ls ?? []).reduce((a, l) => a + Number(l.usd ?? l.estimado), 0);
+      // El tope se revisa antes de apartar nada: el lote se achica a lo que cabe, y si no cabe ni un documento no sale.
+      const n = Math.min(Number(b.n) || 500, 800, Math.floor((tope - gastado) / (COSTO[modelo] * 1.15)));
+      if (n < 1) return res({ error: `Tope: van ${gastado.toFixed(2)} de ${tope} USD` }, 409);
       const marca = `pendiente:${crypto.randomUUID()}`, { data: xs, error } = await db.rpc("lectura_tomar", { p_n: n, p_desde: String(b.desde ?? "000000"), p_hasta: String(b.hasta ?? "999999"), p_marca: marca, p_modelo: modelo, p_relectura: !!b.relectura, p_clave: typeof b.clave === "boolean" ? b.clave : null });
       if (error) throw error;
       if (!xs?.length) return res({ docs: 0 });
@@ -77,7 +78,8 @@ Deno.serve(async (req) => {
       const { data: xs, error } = await db.from("clausulado").select("id,aseguradora,ramo,titulo,texto").eq("estado", "texto").order("id").limit(n); if (error) throw error;
       if (!xs?.length) return res({ docs: 0 });
       // En lote, Sonnet cuesta US$ 1 por millón de tokens de entrada y US$ 5 de salida; un token son unos 3 caracteres.
-      const estimado = +((xs.reduce((a, x) => a + Math.min(x.texto.length, 240000) / 3, 0) + xs.length * 4000 * 5) / 1e6 * 1.2).toFixed(2);
+      // El primer lote costó 16 % más que este cálculo con margen de 1,2 (5,82 contra 5,02): el margen sube a 1,5 para que el tope no se pase.
+      const estimado = +((xs.reduce((a, x) => a + Math.min(x.texto.length, 240000) / 3, 0) + xs.length * 4000 * 5) / 1e6 * 1.5).toFixed(2);
       if (gastado + estimado > tope) return res({ error: `Tope: van ${gastado.toFixed(2)} de ${tope} USD y estos clausulados costarían ${estimado}` }, 409);
       const marca = `pendiente:${crypto.randomUUID()}`; await db.from("clausulado").update({ estado: "enviado", lote: marca }).in("id", xs.map((x) => x.id));
       try {
@@ -109,8 +111,11 @@ Deno.serve(async (req) => {
       const { data: hechos } = await db.from("agente_saber").select("tema,destinatario").eq("fuente", "correo"), ya = new Set((hechos ?? []).map((h) => `${h.tema}|${h.destinatario}`));
       const pendientes = TEMAS.flatMap((t) => ["cliente", "aseguradora"].map((d) => [t, d])).filter(([t, d]) => t !== "otro" && !ya.has(`${t}|${d}`)).slice(0, Number(b.max) || 5);
       if (!pendientes.length) return res({ listo: true });
+      // Cada tema puede costar hasta US$ 0,25 (60 fichas de entrada y hasta 12.000 tokens de salida, sin descuento de lote): también respeta el tope.
+      const tope = Number(await conf("lectura_tope")) || 0, { data: ls } = await db.from("lectura_lote").select("usd,estimado"), gastado = (ls ?? []).reduce((a, l) => a + Number(l.usd ?? l.estimado), 0);
+      if (gastado + pendientes.length * 0.25 > tope) return res({ error: `Tope: van ${gastado.toFixed(2)} de ${tope} USD` }, 409);
       const claude = new Anthropic({ timeout: 120_000, maxRetries: 1 }), p = PRECIO["claude-sonnet-5-6"]; let usd = 0;
-      const sal = await Promise.all(pendientes.map(async ([tema, destinatario]) => {
+      const sal = await Promise.all(pendientes.map(async ([tema, destinatario]) => { try {
         const { data: fs } = await db.from("correo_ejemplo").select("ficha").eq("estado", "leido").eq("ficha->>tema", tema).eq("ficha->>destinatario", destinatario).eq("ficha->>util", "true").order("enviado", { ascending: false }).limit(60);
         // Con menos de 3 ejemplos no hay nada que generalizar: queda una marca para no volver a intentarlo.
         if ((fs ?? []).length < 3) { await db.from("agente_saber").insert({ tema, destinatario, pregunta: "(sin ejemplos suficientes)", plantilla: "", estado: "descartada", ejemplos: (fs ?? []).length }); return { tema, destinatario, respuestas: 0 }; }
@@ -122,7 +127,7 @@ Deno.serve(async (req) => {
         await db.from("agente_saber").insert(xs.length ? xs.map((x) => ({ tema, destinatario, pregunta: String(x.pregunta).slice(0, 300), cuando: String(x.cuando ?? "").slice(0, 500), plantilla: String(x.plantilla).slice(0, 3000), adjuntos: (x.adjuntos ?? []).slice(0, 8), de_donde: String(x.de_donde ?? "").slice(0, 300), ejemplos: Number(x.ejemplos) || 0 }))
           : [{ tema, destinatario, pregunta: "(sin respuestas repetidas)", plantilla: "", estado: "descartada", ejemplos: fs!.length }]);
         return { tema, destinatario, respuestas: xs.length };
-      }));
+      } catch (e) { return { tema, destinatario, error: String((e as Error)?.message ?? e).slice(0, 160) }; } })); // un tema que falla se reintenta en la siguiente corrida; lo ya cobrado queda en el libro
       await db.from("lectura_lote").insert({ id: `directo:saber:${crypto.randomUUID()}`, modelo: "claude-sonnet-5-6", docs: pendientes.length, estimado: +usd.toFixed(4), usd: +usd.toFixed(4), estado: "terminado", clase: "saber", terminado: new Date().toISOString() });
       return res({ hechos: sal, usd: +usd.toFixed(4) });
     }
