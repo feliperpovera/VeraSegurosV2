@@ -157,44 +157,148 @@
   }
  ],
  "monedas": {
-  "fecha": "2026-12-25",
+  "fecha": "2026-12-26",
   "cop": {
-   "usd": 3398.82604906,
-   "eur": 3637.746704679266,
-   "gbp": 4345.810820408072,
-   "cny": 508.46917437857826,
-   "jpy": 20.988080025978658,
-   "mxn": 171.26726267781657,
-   "brl": 601.5740448078112,
-   "ars": 2.0849851460719817,
-   "clp": 3.3532124935935856,
-   "pen": 973.5493244649784,
-   "ves": 3.5941810801614302,
-   "cad": 2369.25705571445,
-   "aud": 2214.9573927067527,
-   "chf": 3938.430717331777,
-   "uyu": 81.96518140088381,
-   "bob": 291.3835906717899,
-   "dop": 55.95766101595468,
-   "crc": 7.666647729303173,
-   "gtq": 443.94263053606016,
-   "pab": 3398.82604906,
-   "krw": 2.5477126585471925,
-   "inr": 36.58477491742746,
-   "rub": 41.42270621241775,
-   "try": 65.84383949406295,
-   "aed": 925.4802039646019,
-   "sek": 323.95309859035626,
-   "nok": 342.09055690864045,
-   "dkk": 486.651658681076,
-   "hkd": 433.67424724112954,
-   "sgd": 2616.233748440831,
-   "nzd": 1832.7219673538252,
-   "zar": 191.61677395918232,
-   "ils": 1028.0210627222095
+   "usd": 3402.77145666,
+   "eur": 3644.2355135121966,
+   "gbp": 4356.746552708817,
+   "cny": 507.4254945644652,
+   "jpy": 21.022656136109607,
+   "mxn": 171.45622428976844,
+   "brl": 602.4090379215226,
+   "ars": 2.0875949714412405,
+   "clp": 3.356482773599874,
+   "pen": 974.3674292511123,
+   "ves": 3.624807009534282,
+   "cad": 2372.765439730196,
+   "aud": 2218.4357643921917,
+   "chf": 3948.1481972157176,
+   "uyu": 82.05326331449501,
+   "bob": 291.46951875620675,
+   "dop": 55.98077645238717,
+   "crc": 7.675364104901097,
+   "gtq": 444.55542295745477,
+   "pab": 3402.977983393812,
+   "krw": 2.5510882197026508,
+   "inr": 36.644423195239064,
+   "rub": 41.496614196226524,
+   "try": 65.9211328886508,
+   "aed": 926.5531653098885,
+   "sek": 324.69983877078806,
+   "nok": 342.56325490759275,
+   "dkk": 487.53182093575106,
+   "hkd": 434.1062429671867,
+   "sgd": 2621.0130171344886,
+   "nzd": 1835.6335290695329,
+   "zar": 192.03824847178217,
+   "ils": 1031.3440183668306
   }
  },
  "noticias": [
+  {
+   "titulo": "Ley de Rescate tendría efecto en la inflación de 2027: estos son los cálculos",
+   "enlace": "https://www.valoraanalitik.com/ley-rescate-reforma-inflacion-efectos/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Inflacion-en-Colombia-llego-al-662-anual-en-noviembre-y-supero-la-proyeccion-del-mercado.jpg",
+   "fecha": "2026-12-26T16:15:00.000Z"
+  },
+  {
+   "titulo": "Entrevista | Perfumes, maquillaje y venta digital: la estrategia de Avon para crecer en Colombia en 2027",
+   "enlace": "https://www.valoraanalitik.com/perfumes-maquillaje-entrevista-avon-2027/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/avonrelanzamiento.jpg",
+   "fecha": "2026-12-26T16:00:00.000Z"
+  },
+  {
+   "titulo": "Vuelve la exención del IVA para transportadores: así podrán renovar sus vehículos y reducir costos de operación",
+   "enlace": "https://www.portafolio.co/economia/impuestos/vuelve-la-exencion-del-iva-para-transportadores-asi-podran-renovar-sus-vehiculos-y-reducir-costos-de-operacion-509032",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/10/20/6ad7916a511f0.r_d.717-514-0.jpeg",
+   "fecha": "2026-12-26T15:34:10.000Z"
+  },
+  {
+   "titulo": "Diciembre y enero, una oportunidad para cuidar los ojos: estos son los controles que no debería postergar",
+   "enlace": "https://www.portafolio.co/economia/regiones/diciembre-y-enero-una-oportunidad-para-cuidar-los-ojos-estos-son-los-controles-que-no-deberia-postergar-509030",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/26/6b2fd849bbcb8.r_d.714-505-0.jpeg",
+   "fecha": "2026-12-26T15:09:47.000Z"
+  },
+  {
+   "titulo": "Grupo Energía Bogotá se pronuncia tras perder millonario pleito contra Guatemala: 'evaluando medidas legales'",
+   "enlace": "https://www.eltiempo.com/economia/empresas/grupo-energia-bogota-se-pronuncia-tras-perder-millonario-pleito-contra-guatemala-evaluando-medidas-legales-3611981",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/11/09/6af228da08db2.r_d.1525-911-0.jpeg",
+   "fecha": "2026-12-26T15:06:23.000Z"
+  },
+  {
+   "titulo": "¿Le ofrecen un lote barato en Bogotá? Estas son las señales de alerta para evitar una estafa",
+   "enlace": "https://www.portafolio.co/economia/infraestructura/le-ofrecen-un-lote-barato-en-bogota-estas-son-las-senales-de-alerta-para-evitar-una-estafa-509029",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/26/6b2fd639e3978.jpeg",
+   "fecha": "2026-12-26T15:03:49.000Z"
+  },
+  {
+   "titulo": "Apuestas deportivas en Colombia tendrán IVA por cuenta de la reforma tributaria: Esto es lo que debe saber",
+   "enlace": "https://www.valoraanalitik.com/apuestas-deportivas-en-colombia-tendran-iva-por-cuenta-de-la-reforma-tributaria-esto-es-lo-que-debe-saber/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/apuestas-deportivas-colombia-con-iva.jpg",
+   "fecha": "2026-12-26T15:00:00.000Z"
+  },
+  {
+   "titulo": "Los destinos internacionales que disparan las búsquedas de los colombianos para viajar en 2027: ¿cuáles son?",
+   "enlace": "https://www.portafolio.co/economia/los-destinos-internacionales-que-disparan-las-busquedas-de-los-colombianos-para-viajar-en-2027-cuales-son-509028",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/04/6b12b7ded4b4a.r_d.631-335-0.png",
+   "fecha": "2026-12-26T14:57:56.000Z"
+  },
+  {
+   "titulo": "Estados Unidos restringe el tráfico aéreo hacia Miami en medio de tensión con Cuba",
+   "enlace": "https://www.valoraanalitik.com/estados-unidos-trafico-aereo-miami-cuba/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/cubamapa2026.jpg",
+   "fecha": "2026-12-26T14:49:56.000Z"
+  },
+  {
+   "titulo": "Los nuevos impuestos de la Ley de Rescate podrían elevar la inflación de 2027 entre 0,65 y 0,70 puntos porcentuales",
+   "enlace": "https://www.portafolio.co/economia/impuestos/los-nuevos-impuestos-de-la-ley-de-rescate-podrian-elevar-la-inflacion-de-2027-entre-0-65-y-0-70-puntos-porcentuales-509027",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2024/05/21/664ccb19e0a77.png",
+   "fecha": "2026-12-26T14:39:16.000Z"
+  },
+  {
+   "titulo": "Con reforma tributaria en Colombia, hogares podrían perder un 1 % de su ingreso disponible",
+   "enlace": "https://www.valoraanalitik.com/con-reforma-tributaria-en-colombia-hogares-podrian-perder-un-1-de-su-ingreso-disponible/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Poblacion-vulnerable-y-trabajadora-en-supermercado.png",
+   "fecha": "2026-12-26T14:00:00.000Z"
+  },
+  {
+   "titulo": "2026: un año que puso a prueba a la construcción y a las copropiedades",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/2026-un-ano-que-puso-a-prueba-a-la-construccion-y-a-las-copropiedades-3611967",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2019/11/13/5dcc926715463.jpeg",
+   "fecha": "2026-12-26T11:25:15.000Z"
+  },
+  {
+   "titulo": "Las claves para cuidar y proteger la pintura de su carro",
+   "enlace": "https://www.eltiempo.com/economia/sectores/las-claves-para-cuidar-y-proteger-la-pintura-de-su-carro-3611923",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/25/6b2edb404dcfa.jpeg",
+   "fecha": "2026-12-26T05:01:00.000Z"
+  },
   {
    "titulo": "XM busca con urgencia más energía para evitar un racionamiento durante la etapa crítica de El Niño",
    "enlace": "https://www.eltiempo.com/economia/sectores/xm-lanza-llamado-urgente-para-sumar-mas-energia-y-evitar-un-racionamiento-durante-etapa-critica-de-el-nino-3611932",
@@ -300,14 +404,6 @@
    "fecha": "2026-12-25T17:00:00.000Z"
   },
   {
-   "titulo": "Inflación en Colombia cerraría 2026 en 6,86 %, por encima de lo proyectado en noviembre",
-   "enlace": "https://www.valoraanalitik.com/inflacion-en-colombia-cerraria-2026-en-686-por-encima-de-lo-proyectado-en-noviembre/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Pantalla-de-mercados-financieros-Canva2.png",
-   "fecha": "2026-12-25T16:00:00.000Z"
-  },
-  {
    "titulo": "Ban100 colocó más de $56.000 millones en titularización de cartera de libranza",
    "enlace": "https://www.larepublica.co/finanzas/ban100-coloco-mas-de-56-000-millones-en-titularizacion-de-cartera-de-libranza-4554541",
    "medio": "La República",
@@ -316,36 +412,12 @@
    "fecha": "2026-12-25T15:09:09.000Z"
   },
   {
-   "titulo": "Salario mínimo 2027: cuatro efectos clave que tendría el aumento sobre la economía, según experto",
-   "enlace": "https://www.valoraanalitik.com/salario-minimo-2027-cuatro-efectos-clave-que-tendria-el-aumento-sobre-la-economia-segun-experto/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Billetes.jpg",
-   "fecha": "2026-12-25T15:00:00.000Z"
-  },
-  {
    "titulo": "Reforma tributaria sancionada por De La Espriella: estos son los cambios en impuestos, salud y gasto público",
    "enlace": "https://www.portafolio.co/economia/reforma-tributaria-sancionada-por-de-la-espriella-estos-son-los-cambios-en-impuestos-salud-y-gasto-publico-509012",
    "medio": "Portafolio",
    "tema": "finanzas",
    "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/15/6b2163ae13bc3.jpeg",
    "fecha": "2026-12-25T14:42:19.000Z"
-  },
-  {
-   "titulo": "Entrevista | Bata relanzará su marca North Star en 2027 y espera un crecimiento de doble dígito en Colombia",
-   "enlace": "https://www.valoraanalitik.com/entrevista-bata-colombia-crecimiento-2027/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/bata2026.jpg",
-   "fecha": "2026-12-25T14:00:00.000Z"
-  },
-  {
-   "titulo": "Desde esta fecha la inflación en Colombia empezaría a ceder con fuerza, salvo que aumente importante riesgo",
-   "enlace": "https://www.valoraanalitik.com/desde-esta-fecha-la-inflacion-en-colombia-empezaria-a-ceder-con-fuerza-salvo-que-aumente-importante-riesgo/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/inflacion-en-colombia-cuando-baja.jpg",
-   "fecha": "2026-12-25T13:00:00.000Z"
   },
   {
    "titulo": "Lotería de Boyacá Navidad Extramillonaria del 24 de diciembre: premio mayor de $26.000 millones y cómo jugar",
@@ -378,14 +450,6 @@
    "tema": "finanzas",
    "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/01/15/69699311e6427.png",
    "fecha": "2026-12-25T04:57:16.000Z"
-  },
-  {
-   "titulo": "Hasta el 31 de diciembre podrá personalizar una botella de whisky en estas tiendas de Colombia",
-   "enlace": "https://www.valoraanalitik.com/personalizar-whisky-botella-colombia/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/buchanans12anos2026.jpg",
-   "fecha": "2026-12-25T01:00:00.000Z"
   },
   {
    "titulo": "Lambda Bank cambia de nombre a Lambda Soluciones y amplía el derecho de retiro",
@@ -444,30 +508,6 @@
    "fecha": "2026-12-24T20:54:10.000Z"
   },
   {
-   "titulo": "Dos contratos por $163 millones: la experiencia de la cuestionada empresa asesora en demoliciones del Fondo Milagro",
-   "enlace": "https://www.portafolio.co/economia/gobierno/dos-contratos-por-163-millones-la-experiencia-de-la-cuestionada-empresa-asesora-en-demoliciones-del-fondo-milagro-509009",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/09/02/6a9865af479e6.r_d.1726-1358-0.jpeg",
-   "fecha": "2026-12-24T20:29:30.000Z"
-  },
-  {
-   "titulo": "Tasa de interés del Banco de la República pasó de 9,25 % a 12,5 % en 2026: por qué el Emisor la subió cinco veces",
-   "enlace": "https://www.portafolio.co/economia/finanzas/tasa-de-interes-del-banco-de-la-republica-paso-de-9-25-a-12-5-en-2026-por-que-el-emisor-la-subio-cinco-veces-509008",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/10/01/68dd8141ec4c8.jpeg",
-   "fecha": "2026-12-24T19:44:18.000Z"
-  },
-  {
-   "titulo": "Gobierno reglamenta medidas extraordinarias para acelerar la reconstrucción de viviendas afectadas por el terremoto",
-   "enlace": "https://www.eltiempo.com/economia/sectores/gobierno-reglamenta-medidas-extraordinarias-para-acelerar-la-reconstruccion-de-viviendas-afectadas-por-el-terremoto-3611818",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/08/19/6a85a40d4486d.r_d.593-463-0.jpeg",
-   "fecha": "2026-12-24T19:34:28.000Z"
-  },
-  {
    "titulo": "Grupo Sura lideró en Nochebuena, mientras Europa y Wall Street cerraron al alza",
    "enlace": "https://www.larepublica.co/finanzas/grupo-sura-lidero-en-nochebuena-mientras-europa-y-wall-street-cerraron-al-alza-4554234",
    "medio": "La República",
@@ -484,44 +524,12 @@
    "fecha": "2026-12-24T18:08:06.000Z"
   },
   {
-   "titulo": "Procuraduría pide al Fondo Milagro evaluar la suspensión de nuevos contratos con su firma asesora en demoliciones",
-   "enlace": "https://www.portafolio.co/economia/gobierno/procuraduria-pide-al-fondo-milagro-evaluar-la-suspension-de-nuevos-contratos-con-su-firma-asesora-en-demoliciones-509005",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/02/10/698bf2faa32ca.jpeg",
-   "fecha": "2026-12-24T17:43:48.000Z"
-  },
-  {
-   "titulo": "Procuraduría pide frenar nuevos contratos del Fondo Milagro con firma cuestionada",
-   "enlace": "https://www.portafolio.co/economia/gobierno/procuraduria-pide-frenar-nuevos-contratos-del-fondo-milagro-con-firma-cuestionada-509004",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2024/09/25/66f4819226bca.jpeg",
-   "fecha": "2026-12-24T17:34:43.000Z"
-  },
-  {
    "titulo": "Grupo Energía Bogotá recibió dividendos de Brasil por cerca de US$43,8 millones",
    "enlace": "https://www.larepublica.co/finanzas/grupo-energia-bogota-recibio-dividendos-de-brasil-por-cerca-de-us-43-8-millones-4554153",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/24121743/web_fin_GEBdividendosbrasil.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-24T17:19:32.000Z"
-  },
-  {
-   "titulo": "Estas serán las economías más grandes de 2027 en América Latina ¿En qué puesto quedó Colombia en proyecciones?",
-   "enlace": "https://www.portafolio.co/economia/gobierno/estas-seran-las-economias-mas-grandes-de-2027-en-america-latina-en-que-puesto-quedo-colombia-en-proyecciones-509002",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/08/15/689ff65472762.jpeg",
-   "fecha": "2026-12-24T17:10:45.000Z"
-  },
-  {
-   "titulo": "Importaciones de acero asiático están golpeando la siderurgia nacional: Andi pide acciones concretas al Gobierno",
-   "enlace": "https://www.eltiempo.com/economia/sectores/importaciones-de-acero-asiatico-estan-golpeando-la-siderurgia-nacional-andi-pide-acciones-concretas-al-gobierno-3611766",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2023/05/29/6475297033885.r_d.2214-1089-0.jpeg",
-   "fecha": "2026-12-24T16:39:37.000Z"
   },
   {
    "titulo": "Fiduciaria Bancolombia convocó a los inversionistas del Fondo Inmobiliario Colombia",
@@ -538,14 +546,6 @@
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/24111045/WEB_Finanzas_Fraudes_Navidad.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-24T16:10:52.000Z"
-  },
-  {
-   "titulo": "La letra menuda detrás del acuerdo con EE. UU. para eliminar arancel del 12,5 %: qué cede Colombia y las alertas que enciende",
-   "enlace": "https://www.eltiempo.com/economia/sectores/la-letra-menuda-detras-del-acuerdo-con-ee-uu-para-eliminar-arancel-del-12-5-que-cede-colombia-y-las-alertas-que-enciende-3610087",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/08/12/689b082a897c9.r_d.726-228-0.webp",
-   "fecha": "2026-12-24T15:59:16.000Z"
   },
   {
    "titulo": "A cuatro meses del terremoto, aseguradoras alcanzan los $2,5 billones en pagos",
@@ -628,5 +628,5 @@
    "fecha": "2026-11-11T12:31:07.000Z"
   }
  ],
- "actualizado": "2026-12-25T23:50:47.278Z"
+ "actualizado": "2026-12-26T16:48:37.314Z"
 }
