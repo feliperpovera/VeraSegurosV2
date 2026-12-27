@@ -157,44 +157,188 @@
   }
  ],
  "monedas": {
-  "fecha": "2026-12-26",
+  "fecha": "2026-12-27",
   "cop": {
-   "usd": 3402.77145666,
-   "eur": 3644.2355135121966,
-   "gbp": 4356.746552708817,
-   "cny": 507.4254945644652,
-   "jpy": 21.022656136109607,
-   "mxn": 171.45622428976844,
-   "brl": 602.4090379215226,
-   "ars": 2.0875949714412405,
-   "clp": 3.356482773599874,
-   "pen": 974.3674292511123,
-   "ves": 3.624807009534282,
-   "cad": 2372.765439730196,
-   "aud": 2218.4357643921917,
-   "chf": 3948.1481972157176,
-   "uyu": 82.05326331449501,
-   "bob": 291.46951875620675,
-   "dop": 55.98077645238717,
-   "crc": 7.675364104901097,
-   "gtq": 444.55542295745477,
-   "pab": 3402.977983393812,
-   "krw": 2.5510882197026508,
-   "inr": 36.644423195239064,
-   "rub": 41.496614196226524,
-   "try": 65.9211328886508,
-   "aed": 926.5531653098885,
-   "sek": 324.69983877078806,
-   "nok": 342.56325490759275,
-   "dkk": 487.53182093575106,
-   "hkd": 434.1062429671867,
-   "sgd": 2621.0130171344886,
-   "nzd": 1835.6335290695329,
-   "zar": 192.03824847178217,
-   "ils": 1031.3440183668306
+   "usd": 3388.65879103,
+   "eur": 3634.4794236754756,
+   "gbp": 4336.774769236738,
+   "cny": 507.1003974131008,
+   "jpy": 20.928409083296874,
+   "mxn": 170.72190805382866,
+   "brl": 599.7554579689133,
+   "ars": 2.079851056665758,
+   "clp": 3.344021081713747,
+   "pen": 970.4241664673265,
+   "ves": 3.5799620291560506,
+   "cad": 2362.154076379414,
+   "aud": 2209.2787452210737,
+   "chf": 3932.6875567948464,
+   "uyu": 81.93209766434963,
+   "bob": 290.17161809776195,
+   "dop": 55.897292569627396,
+   "crc": 7.558650976548191,
+   "gtq": 442.8336732067894,
+   "pab": 3388.65879103,
+   "krw": 2.5406335570080367,
+   "inr": 36.47217175348314,
+   "rub": 41.38552245452099,
+   "try": 65.63759816012548,
+   "aed": 922.711719817563,
+   "sek": 323.0306775394381,
+   "nok": 340.4326906034255,
+   "dkk": 485.23245378388907,
+   "hkd": 432.23832990022373,
+   "sgd": 2608.524017649408,
+   "nzd": 1827.5814967449405,
+   "zar": 191.25296250304592,
+   "ils": 1021.0259760368643
   }
  },
  "noticias": [
+  {
+   "titulo": "Primicia | Carolina Escobar vuelve a Fiducentral tras su paso por Hidroituango",
+   "enlace": "https://www.valoraanalitik.com/primicia-carolina-escobar-fiducentral-tras-hidroituango/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2025/04/Carolina-Escobar-presidenta-de-la-Fiduciaria-Central.jpg",
+   "fecha": "2026-12-27T17:13:00.000Z"
+  },
+  {
+   "titulo": "Impuesto de renta empresarial: los descuentos alivian la caja, pero no frenan el impacto de la sobretasa",
+   "enlace": "https://www.valoraanalitik.com/impuesto-de-renta-empresarial-los-descuentos-alivian-la-caja-pero-no-frenan-el-impacto-de-la-sobretasa/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/07/Microempresarios-en-Colombia.jpg",
+   "fecha": "2026-12-27T17:00:00.000Z"
+  },
+  {
+   "titulo": "Eliminación de contingentes de leche: Gobierno cuestiona preparación del sector ganadero ante el TLC con EE. UU.",
+   "enlace": "https://www.portafolio.co/economia/agro/eliminacion-de-contingentes-de-leche-gobierno-cuestiona-preparacion-del-sector-ganadero-ante-el-tlc-con-ee-uu-509067",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/17/6b241076ef01d.jpeg",
+   "fecha": "2026-12-27T16:25:01.000Z"
+  },
+  {
+   "titulo": "Contratación pública en Colombia: 45 % de las licitaciones tuvo un solo oferente en 2026",
+   "enlace": "https://www.valoraanalitik.com/contratacion-publica-en-colombia-45-de-las-licitaciones-tuvo-un-solo-oferente-en-2026/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Contratacion-publica-en-Colombia.jpg",
+   "fecha": "2026-12-27T16:00:00.000Z"
+  },
+  {
+   "titulo": "Exministro de Agricultura Rodolfo Zea Navarro, nuevo gerente general de la Sociedad Hidroituango",
+   "enlace": "https://www.valoraanalitik.com/exministro-agricultura-rodolfo-zea-nuevo-gerente-general-hidroituango/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2021/07/Rodolfo-Zea.jpg",
+   "fecha": "2026-12-27T15:19:00.000Z"
+  },
+  {
+   "titulo": "Importaciones de acero del sudeste asiático se multiplicaron por 20 en Colombia: ANDI alerta por la industria",
+   "enlace": "https://www.valoraanalitik.com/importaciones-acero-sudeste-asiatico-andi/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2025/11/Alacero-Summit-2025-sera-el-epicentro-del-debate-sobre-la-desindustrializacion-en-America-Latina.jpg",
+   "fecha": "2026-12-27T14:53:43.000Z"
+  },
+  {
+   "titulo": "'Si no llueve en abril, será difícil evitar un racionamiento': Andeg advierte que Colombia sigue al filo de la navaja",
+   "enlace": "https://www.eltiempo.com/economia/sectores/si-no-llueve-en-abril-sera-dificil-evitar-un-racionamiento-andeg-advierte-que-colombia-sigue-al-filo-de-la-navaja-3611553",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/06/03/6a20b65dcf864.r_d.918-812-0.jpeg",
+   "fecha": "2026-12-27T14:37:04.000Z"
+  },
+  {
+   "titulo": "¿Colombia en riesgo de racionamiento eléctrico? Aportes hídricos caen al 38 % del promedio histórico",
+   "enlace": "https://www.portafolio.co/economia/regiones/colombia-en-riesgo-de-racionamiento-electrico-aportes-hidricos-caen-al-38-del-promedio-historico-509061",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/27/6b311cad3a1ef.jpeg",
+   "fecha": "2026-12-27T14:13:33.000Z"
+  },
+  {
+   "titulo": "Ley de Rescate: José Antonio Ocampo advierte que recaudaría como máximo la mitad de lo previsto inicialmente",
+   "enlace": "https://www.portafolio.co/economia/finanzas/ley-de-rescate-jose-antonio-ocampo-advierte-que-recaudaria-como-maximo-la-mitad-de-lo-previsto-inicialmente-509060",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/03/07/69ac471a6945a.r_d.417-186-0.png",
+   "fecha": "2026-12-27T14:09:16.000Z"
+  },
+  {
+   "titulo": "Análisis: por qué el 2027 será un año lleno de retos para la economía colombiana",
+   "enlace": "https://www.portafolio.co/economia/crecimiento/analisis-por-que-el-2027-sera-un-ano-lleno-de-retos-para-la-economia-colombiana-509058",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/10/19/6ad68f38aff77.png",
+   "fecha": "2026-12-27T13:26:55.000Z"
+  },
+  {
+   "titulo": "‘Hay que equilibrar la cancha para la producción nacional de calzado’: William Parrado, presidente de Acicam",
+   "enlace": "https://www.eltiempo.com/economia/empresas/hay-que-equilibrar-la-cancha-para-la-produccion-nacional-de-calzado-william-parrado-presidente-de-acicam-3612090",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2023/09/14/65032ceb3c6e7.r_d.1647-1436-0.jpeg",
+   "fecha": "2026-12-27T11:35:36.000Z"
+  },
+  {
+   "titulo": "Estos son los alimentos en Colombia que más subirían de precio el año entrante",
+   "enlace": "https://www.valoraanalitik.com/estos-son-los-alimentos-en-colombia-que-mas-subirian-de-precio-el-ano-entrante/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/precio-de-los-alimentos-colombia-lo-que-viene-2027.jpg",
+   "fecha": "2026-12-27T11:30:00.000Z"
+  },
+  {
+   "titulo": "Después de los impuestos de la reforma tributaria, la difícil tarea de poner a dieta al Estado colombiano",
+   "enlace": "https://www.eltiempo.com/economia/sectores/despues-de-los-impuestos-de-la-reforma-tributaria-la-dificil-tarea-de-poner-a-dieta-al-estado-colombiano-3612021",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/12/03/6b1240d724049.r_d.728-234-0.webp",
+   "fecha": "2026-12-27T11:30:00.000Z"
+  },
+  {
+   "titulo": "Baloto y Baloto Revancha: conozca aquí los resultados del último sorteo del sábado 26 de diciembre",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/baloto-y-baloto-revancha-conozca-aqui-los-resultados-del-ultimo-sorteo-del-sabado-26-de-diciembre-3612080",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/04/18/69e43d1da8e74.png",
+   "fecha": "2026-12-27T10:56:58.000Z"
+  },
+  {
+   "titulo": "Lotería de Boyacá y del Cauca: conozca los números ganadores del sábado 26 de diciembre de 2026",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/loteria-de-boyaca-y-del-cauca-conozca-los-numeros-ganadores-del-sabado-26-de-diciembre-de-3612079",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/05/31/683bbe8b2117b.r_d.535-78-0.jpeg",
+   "fecha": "2026-12-27T10:51:18.000Z"
+  },
+  {
+   "titulo": "La inteligencia artificial puede sumarle 5,1 % al PIB de América Latina: el papel que puede tener en incremento de salarios y de la economía regional",
+   "enlace": "https://www.eltiempo.com/economia/la-inteligencia-artificial-puede-sumarle-5-1-al-pib-de-america-latina-el-papel-que-puede-tener-en-incremento-de-salarios-y-de-la-economia-regional-3611296",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/26/6b2fd7e24214f.png",
+   "fecha": "2026-12-27T10:01:00.000Z"
+  },
+  {
+   "titulo": "La seguridad energética es un propósito de país",
+   "enlace": "https://www.eltiempo.com/economia/sectores/la-seguridad-energetica-es-un-proposito-de-pais-3611901",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/20/6b2863e4bdd59.jpeg",
+   "fecha": "2026-12-27T05:01:00.000Z"
+  },
+  {
+   "titulo": "Retos y más retos en el ámbito económico para 2027 / Análisis de Ricardo Ávila",
+   "enlace": "https://www.eltiempo.com/economia/retos-y-mas-retos-en-el-ambito-economico-para-2027-analisis-de-ricardo-avila-3611502",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/07/21/687e54d761700.r_d.398-673-0.jpeg",
+   "fecha": "2026-12-27T04:25:00.000Z"
+  },
   {
    "titulo": "Empresa antioqueña anuncia inversión millonaria para 2027: apunta a crecer 17 % en ventas",
    "enlace": "https://www.valoraanalitik.com/empresa-antioquena-anuncia-inversion-millonaria-para-2027-apunta-a-crecer-17-en-ventas/",
@@ -284,36 +428,12 @@
    "fecha": "2026-12-26T19:00:00.000Z"
   },
   {
-   "titulo": "Feria de Cali 2026: esperan impacto económico de $450.000 millones y la llegada de 110.000 turistas",
-   "enlace": "https://www.portafolio.co/economia/regiones/feria-de-cali-2026-esperan-impacto-economico-de-450-000-millones-y-la-llegada-de-110-000-turistas-509050",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/12/27/694fe27342f9b.png",
-   "fecha": "2026-12-26T18:51:44.000Z"
-  },
-  {
-   "titulo": "Robotica e inteligencia artificial: las nuevas apuestas de la industria del bienestar",
+   "titulo": "Robótica e inteligencia artificial: las nuevas apuestas de la industria del bienestar",
    "enlace": "https://www.valoraanalitik.com/las-nuevas-apuestas-de-la-industria-del-bienestar/",
    "medio": "Valora Analitik",
    "tema": "finanzas",
    "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Tecnologia-de-bienestar.png",
    "fecha": "2026-12-26T18:30:00.000Z"
-  },
-  {
-   "titulo": "Gobierno De la Espriella presenta balance de hipopótamos de Pablo Escobar: podrían superar los 1.200 ejemplares",
-   "enlace": "https://www.portafolio.co/economia/regiones/gobierno-de-la-espriella-presenta-balance-de-hipopotamos-de-pablo-escobar-podrian-superar-los-1-200-ejemplares-509048",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/15/6b216bb65b5c3.r_d.675-424-0.jpeg",
-   "fecha": "2026-12-26T18:28:12.000Z"
-  },
-  {
-   "titulo": "De La Espriella y Trump sostuvieron una conversación telefónica sobre la agenda comercial entre Colombia y EE. UU.",
-   "enlace": "https://www.portafolio.co/economia/gobierno/de-la-espriella-y-trump-sostuvieron-una-conversacion-telefonica-sobre-la-agenda-comercial-entre-colombia-y-ee-uu-509047",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/06/10/6a29ba67528c2.r_d.240-301-0.png",
-   "fecha": "2026-12-26T18:25:41.000Z"
   },
   {
    "titulo": "De la Espriella habló con Trump en medio de la tensión entre Estados Unidos y Cuba: seguridad y comercio en la agenda",
@@ -324,108 +444,12 @@
    "fecha": "2026-12-26T17:18:37.000Z"
   },
   {
-   "titulo": "Recargo por trabajar dominicales o festivos en Colombia volverá a subir en 2027: Estas son las cuentas",
-   "enlace": "https://www.valoraanalitik.com/recargo-por-trabajar-dominicales-o-festivos-en-colombia-volvera-a-subir-en-2027-estas-son-las-cuentas/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/trabajar-dominicales-o-festivos-en-Colombia.jpg",
-   "fecha": "2026-12-26T17:00:00.000Z"
-  },
-  {
-   "titulo": "Ley de Rescate tendría efecto en la inflación de 2027: estos son los cálculos",
-   "enlace": "https://www.valoraanalitik.com/ley-rescate-reforma-inflacion-efectos/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Inflacion-en-Colombia-llego-al-662-anual-en-noviembre-y-supero-la-proyeccion-del-mercado.jpg",
-   "fecha": "2026-12-26T16:15:00.000Z"
-  },
-  {
-   "titulo": "Entrevista | Perfumes, maquillaje y venta digital: la estrategia de Avon para crecer en Colombia en 2027",
-   "enlace": "https://www.valoraanalitik.com/perfumes-maquillaje-entrevista-avon-2027/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/avonrelanzamiento.jpg",
-   "fecha": "2026-12-26T16:00:00.000Z"
-  },
-  {
-   "titulo": "Vuelve la exención del IVA para transportadores: así podrán renovar sus vehículos y reducir costos de operación",
-   "enlace": "https://www.portafolio.co/economia/impuestos/vuelve-la-exencion-del-iva-para-transportadores-asi-podran-renovar-sus-vehiculos-y-reducir-costos-de-operacion-509032",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/10/20/6ad7916a511f0.r_d.717-514-0.jpeg",
-   "fecha": "2026-12-26T15:34:10.000Z"
-  },
-  {
    "titulo": "Grupo Energía Bogotá se pronuncia tras perder millonario pleito contra Guatemala: 'evaluando medidas legales'",
    "enlace": "https://www.eltiempo.com/economia/empresas/grupo-energia-bogota-se-pronuncia-tras-perder-millonario-pleito-contra-guatemala-evaluando-medidas-legales-3611981",
    "medio": "El Tiempo",
    "tema": "finanzas",
    "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/11/09/6af228da08db2.r_d.1525-911-0.jpeg",
    "fecha": "2026-12-26T15:06:23.000Z"
-  },
-  {
-   "titulo": "Apuestas deportivas en Colombia tendrán IVA por cuenta de la reforma tributaria: Esto es lo que debe saber",
-   "enlace": "https://www.valoraanalitik.com/apuestas-deportivas-en-colombia-tendran-iva-por-cuenta-de-la-reforma-tributaria-esto-es-lo-que-debe-saber/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/apuestas-deportivas-colombia-con-iva.jpg",
-   "fecha": "2026-12-26T15:00:00.000Z"
-  },
-  {
-   "titulo": "Estados Unidos restringe el tráfico aéreo hacia Miami en medio de tensión con Cuba",
-   "enlace": "https://www.valoraanalitik.com/estados-unidos-trafico-aereo-miami-cuba/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/cubamapa2026.jpg",
-   "fecha": "2026-12-26T14:49:56.000Z"
-  },
-  {
-   "titulo": "Con reforma tributaria en Colombia, hogares podrían perder un 1 % de su ingreso disponible",
-   "enlace": "https://www.valoraanalitik.com/con-reforma-tributaria-en-colombia-hogares-podrian-perder-un-1-de-su-ingreso-disponible/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Poblacion-vulnerable-y-trabajadora-en-supermercado.png",
-   "fecha": "2026-12-26T14:00:00.000Z"
-  },
-  {
-   "titulo": "2026: un año que puso a prueba a la construcción y a las copropiedades",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/2026-un-ano-que-puso-a-prueba-a-la-construccion-y-a-las-copropiedades-3611967",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2019/11/13/5dcc926715463.jpeg",
-   "fecha": "2026-12-26T11:25:15.000Z"
-  },
-  {
-   "titulo": "Las claves para cuidar y proteger la pintura de su carro",
-   "enlace": "https://www.eltiempo.com/economia/sectores/las-claves-para-cuidar-y-proteger-la-pintura-de-su-carro-3611923",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/25/6b2edb404dcfa.jpeg",
-   "fecha": "2026-12-26T05:01:00.000Z"
-  },
-  {
-   "titulo": "XM busca con urgencia más energía para evitar un racionamiento durante la etapa crítica de El Niño",
-   "enlace": "https://www.eltiempo.com/economia/sectores/xm-lanza-llamado-urgente-para-sumar-mas-energia-y-evitar-un-racionamiento-durante-etapa-critica-de-el-nino-3611932",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/06/03/6a20b6611f317.r_d.1063-704-0.jpeg",
-   "fecha": "2026-12-25T22:13:13.000Z"
-  },
-  {
-   "titulo": "Banco Caja Social y Colmena fueron víctimas de ciberataque: 'El incidente incluyó acceso no autorizado a bases que contenían algunos datos'",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/banco-caja-social-y-colmena-fueron-victimas-de-ciberataque-el-incidente-incluyo-acceso-no-autorizado-a-bases-que-contenian-algunos-datos-3611911",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/25/6b2ebf68d6275.jpeg",
-   "fecha": "2026-12-25T21:03:15.000Z"
-  },
-  {
-   "titulo": "CAF y Findeter firman crédito por US$ 50 millones para impulsar proyectos estratégicos en las regiones de Colombia",
-   "enlace": "https://www.eltiempo.com/economia/sectores/caf-y-findeter-firman-credito-por-us-50-millones-para-impulsar-proyectos-estrategicos-en-las-regiones-de-colombia-3611917",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2022/10/10/634431b534602.r_d.446-168-0.jpeg",
-   "fecha": "2026-12-25T21:03:13.000Z"
   },
   {
    "titulo": "Banco Caja Social y Colmena Seguros reportaron un incidente de ciberseguridad",
@@ -444,36 +468,12 @@
    "fecha": "2026-12-25T15:09:09.000Z"
   },
   {
-   "titulo": "Lotería de Boyacá Navidad Extramillonaria del 24 de diciembre: premio mayor de $26.000 millones y cómo jugar",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/loteria-de-boyaca-navidad-extramillonaria-del-24-de-diciembre-premio-mayor-de-26-000-millones-y-como-jugar-3611860",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/24/6b2dde82b280e.png",
-   "fecha": "2026-12-25T05:03:17.000Z"
-  },
-  {
    "titulo": "Inversiones con beneficios tributarios para reducir el impuesto de renta",
    "enlace": "https://www.larepublica.co/finanzas/las-inversiones-que-generan-beneficios-tributarios-4554108",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/25043625/IMG_2029.jpeg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-25T05:01:55.000Z"
-  },
-  {
-   "titulo": "Lotería del Quindío del jueves 24 de diciembre de 2026: resultado, número ganador y premios del sorteo de hoy",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/loteria-del-quindio-del-jueves-24-de-diciembre-de-2026-resultado-numero-ganador-y-premios-del-sorteo-de-hoy-3611859",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/01/15/69698f54459ea.r_d.532-262-0.png",
-   "fecha": "2026-12-25T05:01:31.000Z"
-  },
-  {
-   "titulo": "Lotería de Bogotá del jueves 24 de diciembre de 2026: resultado, número ganador y premios del sorteo de hoy",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/loteria-de-bogota-del-jueves-24-de-diciembre-de-2026-resultado-numero-ganador-y-premios-del-sorteo-de-hoy-3611858",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/01/15/69699311e6427.png",
-   "fecha": "2026-12-25T04:57:16.000Z"
   },
   {
    "titulo": "Lambda Bank cambia de nombre a Lambda Soluciones y amplía el derecho de retiro",
@@ -628,5 +628,5 @@
    "fecha": "2026-11-11T12:31:07.000Z"
   }
  ],
- "actualizado": "2026-12-27T02:24:32.761Z"
+ "actualizado": "2026-12-27T17:19:38.512Z"
 }
