@@ -372,7 +372,7 @@ function vistaPrincipal(c) {
   const porRamo = {}; for (const p of vigentes) (porRamo[p.ramo] = porRamo[p.ramo] || []).push(p);
   const grupos = Object.entries(porRamo).map(([ramo, ps]) => [ramo, ps, segurosDe(ps)]).sort((a, b) => b[2].length - a[2].length || a[0].localeCompare(b[0], "es"));
   const nSeg = grupos.reduce((t, g) => t + g[2].length, 0);
-  const proxRen = vigentes.filter((p) => p.fin).sort((a, b) => a.fin.localeCompare(b.fin))[0], pago = proximos[0];
+  const proxRen = vigentes.filter((p) => p.fin && !p.una_vigencia).sort((a, b) => a.fin.localeCompare(b.fin))[0], pago = proximos[0];
   c.append(h("section", { class: "kpis" },
     h("div", { class: "kpi hl" }, h("small", {}, "Seguros vigentes"), h("strong", {}, nSeg), h("small", {}, grupos.length ? `en ${plural(grupos.length, "ramo", "ramos")}` : "Aún no tienes seguros activos")),
     h("div", { class: "kpi" }, h("small", {}, "Próximo pago"), h("strong", {}, pago ? fechaCorta(pago.proximo_pago.fecha) : "—"),

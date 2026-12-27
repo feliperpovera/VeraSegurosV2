@@ -1408,7 +1408,7 @@ async function estrategia(m, f = { periodo: '90', origen: '', asesor: '' }) {
 // Cada tarjeta es la oportunidad o la póliza real: moverla cambia el mismo estado que se ve en Renovaciones y en Cartera.
 function tableros() {
   return { ventas: { nombre: 'Ventas', campo: 'etapa', cols: ['nuevo', 'cotizado', 'expedicion', 'emitido'].map((k) => [k, ETAPA_TXT[k]]) },
-    renovaciones: { nombre: 'Renovaciones', campo: 'renovacion', cols: Object.entries(ESTADO_REN), nota: 'Pólizas que vencieron hace menos de 60 días o vencen en los próximos 90.' },
+    renovaciones: { nombre: 'Renovaciones', campo: 'renovacion', cols: Object.entries(ESTADO_REN).filter(([k]) => k !== 'una_vigencia'), nota: 'Pólizas que vencieron hace menos de 60 días o vencen en los próximos 90.' },
     endosos: { nombre: 'Endosos', campo: 'estado', cols: Object.entries(ESTADO_END), tabla: 'endoso' },
     siniestros: { nombre: 'Siniestros', campo: 'estado', cols: Object.entries(ESTADO_SIN), tabla: 'siniestro' },
     cartera: { nombre: 'Cartera', campo: 'cartera', cols: Object.entries(ESTADO_CAR), nota: 'Pólizas vigentes.' } };
@@ -1771,7 +1771,8 @@ function subirPolizas(caja, alTerminar) {
     alTerminar?.();
   };
 }
-const ESTADO_REN = { pendiente: 'Pendiente', en_gestion: 'En gestión', renovada: 'Renovada', trasladada: 'Cambió de compañía', sin_confirmar: 'Venció sin renovar', no_renueva: 'No renueva' };
+// una_vigencia (Felipe, 2026-12-27): Cumplimiento, Viajes y Complicaciones Estéticas terminan y no se renuevan solas; no cuentan como renovación ni como pérdida. Lo pone la base (es_una_vigencia).
+const ESTADO_REN = { pendiente: 'Pendiente', en_gestion: 'En gestión', renovada: 'Renovada', trasladada: 'Cambió de compañía', sin_confirmar: 'Venció sin renovar', no_renueva: 'No renueva', una_vigencia: 'Una sola vigencia' };
 const selEstado = (mapa, actual, attr) => `<select ${attr} class="est ${TONO[actual] ?? ''}">${Object.entries(mapa).map(([k, t]) => `<option value="${k}"${k === actual ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
 const gestionar = (x, cambios) => sb.rpc('gestionar_poliza', { p_id: x.id, p_renovacion: cambios.renovacion ?? null, p_cartera: cambios.cartera ?? null,
   p_pago_limite: 'pago_limite' in cambios ? cambios.pago_limite : x.pago_limite, p_saldo: 'saldo' in cambios ? cambios.saldo : x.saldo });
@@ -1784,11 +1785,11 @@ async function renovaciones(m, anio, estado = '', mes, ramo = '', cia = '') {
   const [filas, delAnio] = await Promise.all([todas(() => sb.from('produccion').select('*').gte('vigencia_hasta', `${anio}-01-01`).lte('vigencia_hasta', `${anio}-12-31`).neq('tipo', 'modificacion').neq('estado', 'no_vigente').order('vigencia_hasta')),
     todas(() => sb.from('poliza_activa').select('id,estado,renovacion,prima_neta,vigencia_hasta,cancelada_el,ramo,aseguradora').gte('vigencia_hasta', `${anio}-01-01`).lte('vigencia_hasta', `${anio}-12-31`))]);
   const esperadas = delAnio.filter((x) => (!ramo || x.ramo === ramo) && (!cia || x.aseguradora === cia)), canceladaAntes = (x) => x.estado === 'cancelada' && !!x.cancelada_el && x.cancelada_el < x.vigencia_hasta;
-  const porRenovar = esperadas.filter((x) => !canceladaAntes(x)), renovadas = porRenovar.filter((x) => x.renovacion === 'renovada'), primaDe = (xs) => xs.reduce((a, x) => a + (+x.prima_neta || 0), 0), parte = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+  const porRenovar = esperadas.filter((x) => !canceladaAntes(x) && x.renovacion !== 'una_vigencia'), renovadas = porRenovar.filter((x) => x.renovacion === 'renovada'), primaDe = (xs) => xs.reduce((a, x) => a + (+x.prima_neta || 0), 0), parte = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
   const opciones = (k) => [...new Set(filas.map((x) => x[k]).filter(Boolean))].sort();
   const elegidas = filas.filter((x) => (!ramo || x.ramo === ramo) && (!cia || x.aseguradora === cia));
   const mesDe = (x) => Number(x.vigencia_hasta.slice(5, 7)), delMes = elegidas.filter((x) => mesDe(x) === mes);
-  const lista = delMes.filter((x) => !estado || x.renovacion === estado), titulo = nombreMes(`${anio}-${String(mes).padStart(2, '0')}`);
+  const lista = delMes.filter((x) => estado ? x.renovacion === estado : x.renovacion !== 'una_vigencia'), unaVig = delMes.filter((x) => x.renovacion === 'una_vigencia').length, titulo = nombreMes(`${anio}-${String(mes).padStart(2, '0')}`);
   const cuenta = (e) => delMes.filter((x) => x.renovacion === e).length;
   const enRiesgo = delMes.filter((x) => x.renovacion === 'pendiente' || x.renovacion === 'en_gestion').reduce((a, x) => a + (+x.prima_neta || 0), 0);
   const gente = await personas(delMes, 'id,nombre'), nombres = Object.fromEntries(Object.values(gente).map((p) => [p.id, p.nombre]));
@@ -1811,6 +1812,7 @@ async function renovaciones(m, anio, estado = '', mes, ramo = '', cia = '') {
       <div class="kpi"><small>Faltan (pendiente + en gestión)</small><strong>${cuenta('pendiente') + cuenta('en_gestion')}</strong><small>Prima en juego: ${cop(enRiesgo)}</small></div>
       <div class="kpi"><small>Cambiaron de compañía</small><strong>${cuenta('trasladada')}</strong></div>
       <div class="kpi"><small>No renuevan</small><strong class="down">${cuenta('no_renueva')}</strong><small>Vencieron sin renovar: ${cuenta('sin_confirmar')}</small></div></div>
+    ${unaVig ? `<p class="muted" style="margin:8px 0 0">${plural(unaVig, 'póliza de una sola vigencia termina', 'pólizas de una sola vigencia terminan')} este mes (Cumplimiento, Viajes o Complicaciones Estéticas). No cuentan como renovación; se ven con el filtro «Una sola vigencia».</p>` : ''}
     ${lista.length ? `<div class="card scroll"><table>
       <tr><th>Vence</th><th>Cliente</th><th>Aseguradora</th><th>Ramo</th><th>N.º</th><th>Asesor</th><th class="n">Prima neta</th><th>Estado</th></tr>
       ${lista.map((x) => `<tr><td class="${x.vigencia_hasta < hoy() && x.renovacion !== 'renovada' ? 'vencida' : ''}">${fecha(x.vigencia_hasta + 'T12:00:00')}</td>
@@ -2674,8 +2676,8 @@ function tarjetaSeguro(x, acciones = false, quien = []) {
   const ini = x.vigencia_desde, fin = x.vigencia_hasta, dias = fin ? diasHasta(fin) : null;
   const total = ini && fin ? diasHasta(fin) - diasHasta(ini) : 0;
   const pct = total > 0 ? Math.min(100, Math.max(0, Math.round(-diasHasta(ini) / total * 100))) : 0;
-  const clase = x.estado !== 'vigente' ? 'fin' : dias == null ? '' : dias < 0 ? 'fin' : dias <= 30 ? 'vence' : dias <= 90 ? 'pronto' : '';
-  const estado = x.estado === 'cancelada' ? 'Cancelada' : x.estado === 'no_vigente' ? 'No vigente' : dias == null ? 'Sin fecha de fin' : dias < 0 ? `Terminó hace ${-dias} días` : dias === 0 ? 'Vence hoy' : `Vence en ${dias} días`;
+  const una = x.renovacion === 'una_vigencia', clase = x.estado !== 'vigente' ? 'fin' : dias == null ? '' : dias < 0 ? 'fin' : una ? '' : dias <= 30 ? 'vence' : dias <= 90 ? 'pronto' : '';
+  const estado = x.estado === 'cancelada' ? 'Cancelada' : x.estado === 'no_vigente' ? 'No vigente' : dias == null ? 'Sin fecha de fin' : dias < 0 ? `Terminó hace ${-dias} días` : dias === 0 ? (una ? 'Termina hoy' : 'Vence hoy') : `${una ? 'Termina' : 'Vence'} en ${dias} días`;
   const busca = llanoSeg([x.ramo, x.aseguradora, x.numero, x.placa, ...quien.flatMap((a) => [a.nombre, a.cedula, a.parentesco])].filter(Boolean).join(' ')), digitos = [x.numero, ...quien.map((a) => a.cedula)].map((v) => String(v ?? '').replace(/\D/g, '')).filter(Boolean).join(' ');
   const verQuien = quien.slice(0, 6).map((a) => `<b>${esc(a.nombre)}</b>${a.cedula ? ` · ${esc(a.cedula)}` : ''}${parentescoTxt(a.parentesco) ? ` · ${esc(parentescoTxt(a.parentesco))}` : ''}`);
   return `<div class="seguro ${clase}" data-b="${esc(busca)}" data-d="${esc(digitos)}"><div class="fila" style="justify-content:space-between"><span class="ramo"><img src="/assets/icons/${RAMO_ICONO[x.ramo] ?? 'claridad'}.svg" alt="" loading="lazy">${esc(ramoTxt(x.ramo))}</span><span class="muted">${esc(x.aseguradora)}</span></div>

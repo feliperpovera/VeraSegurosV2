@@ -111,7 +111,10 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
     pol('10', 'Autos', { colectiva: 'sura:1', colectiva_rol: 'inclusion', prima_neta: 50 }), pol('11', 'Autos', { forma_pago: 'mensual', cuota: 10, prima_neta: 120 }), pol('12', 'Vida', { colectiva: 'sola' })];
   const gc = G.gruposSeguros(col, {}, yoCli);
   assert(gc.includes('2 seguros') && gc.includes('$670 en prima') && gc.includes('Colectiva · 3 certificados') && gc.includes('Colectiva N.º 1') && gc.includes('$550 en prima') && !/undefined|NaN/.test(gc), 'colectiva como un solo seguro');
-  assert(gc.includes('pago mensual de $10') && G.segurosDe(col).length === 3 && G.segurosDe(col)[2].x.id === '12' && G.primaSeguro({ xs: [pol('a', 'Vida', { prima_neta: 10 }), pol('b', 'Vida', { prima_neta: 30 })] }) === 40, 'forma de pago, colectiva de una sola fila y suma sin principal'); }
+  assert(gc.includes('pago mensual de $10') && G.segurosDe(col).length === 3 && G.segurosDe(col)[2].x.id === '12' && G.primaSeguro({ xs: [pol('a', 'Vida', { prima_neta: 10 }), pol('b', 'Vida', { prima_neta: 30 })] }) === 40, 'forma de pago, colectiva de una sola fila y suma sin principal');
+  // Una sola vigencia (Cumplimiento): termina, no "vence", y no se pinta como alarma.
+  const uv = G.gruposSeguros([pol('13', 'Cumplimiento', { renovacion: 'una_vigencia' }), pol('14', 'Autos', { renovacion: 'pendiente' })], {}, yoCli);
+  assert(uv.includes('Termina en 100 días') && uv.includes('Vence en 100 días') && !/undefined|NaN/.test(uv), 'una sola vigencia termina, no vence'); }
 console.log('HUMO_OK');
 // Embudo de autos: 5 personas, una por paso (la 5 compró sin marcar interés y cuenta en todos los pasos).
 { const dia = (d) => new Date(Date.now() - d * 864e5).toISOString(), caso = (tel, x) => ({ tel, nombre: 'C' + tel, origen: 'Orgánico', canal: 'Cotizador web', producto: 'Autos', estado: 'cotizado', inicio: dia(5), ultima: dia(1), ...x });

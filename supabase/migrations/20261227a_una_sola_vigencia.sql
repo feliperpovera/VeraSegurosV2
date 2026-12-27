@@ -1,0 +1,14 @@
+-- Resumen de lo aplicado en vivo el 2026-12-27 (SQL completo en la migración de Supabase polizas_de_una_sola_vigencia).
+--
+-- Felipe: las Complicaciones Estéticas "son solo de 1 vigencia y nada más" y "Cumplimiento no se renueva si el contrato no se renueva".
+--
+-- · es_una_vigencia(ramo, datos): Cumplimiento, Viajes y Complicaciones Estéticas (carpeta, colectiva, producto o nota "procedimiento quirúrgico").
+--   Excepción por póliza: datos.una_vigencia = true | false. Trae sus assert.
+-- · poliza.renovacion acepta el estado nuevo 'una_vigencia' (restricción poliza_renovacion_check).
+-- · Disparador una_vigencia (antes de insertar o actualizar): pasa 'pendiente' y 'sin_confirmar' a 'una_vigencia'; lo que ponga una persona
+--   ("En gestión", "Renovada", "No renueva") se respeta. En Complicaciones Estéticas sin fecha de fin: fin = inicio + 30 días (fin_vigencia_estimado).
+-- · Carga inicial: 284 pólizas pasaron al estado nuevo (149 Cumplimiento, 125 Complicaciones Estéticas, 10 Viajes); el anterior queda en datos.renovacion_antes.
+-- · Ya no entran a: tareas "Renovar …" (tareas_renovacion las cierra), avisos al cliente (aviso_cola), control_coherencia,
+--   renovaciones esperadas (financiero_calcular) ni retención (financiero_esencial). La vista cancelacion ya excluía Cumplimiento y Viajes de "No renovó".
+-- · Si el contrato se renueva y llega la póliza nueva con el mismo número, el disparador renovada marca la anterior como renovada, igual que siempre.
+-- · portal_datos: cada póliza trae una_vigencia; el portal no la muestra como "Próxima renovación".
