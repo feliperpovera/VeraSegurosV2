@@ -246,7 +246,9 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
   const conAdjunto = adjunto ? `\n<archivo_adjunto nombre="${adjunto.nombre.replace(/["<>]/g, " ")}">\n${adjunto.texto || "(sin texto legible: guíate por el nombre y por lo que diga la persona)"}\n</archivo_adjunto>` : "";
   const mensajes: any[] = [{ role: "system", content: SISTEMA_EQUIPO(emp.nombre, emp.rol, await guiaBD(), emp.id ? `${emp.nombre} (id ${emp.id})` : "", lista) }, ...previos(historial), { role: "user", content: pregunta + conAdjunto + conPantalla }];
   const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false, avisadoDoc = false, avisadoDato = false, avisadoNada = false;
-  const fin = (respuesta: string, propuesta: unknown = null) => ({ respuesta, propuesta, consultas, entra, sale, modelo: usado, ms: Date.now() - t0 });
+  // pasos: lo mismo que consultas pero con el resultado de cada una (recortado), para poder verificar después si la respuesta coincide con los datos
+  const pasos: any[] = [], aviso = (t: string) => { consultas.push(`aviso: ${t}`); pasos.push({ h: "aviso", texto: t }); };
+  const fin = (respuesta: string, propuesta: unknown = null) => ({ respuesta, propuesta, consultas, pasos, entra, sale, modelo: usado, ms: Date.now() - t0 });
   for (let v = 0; v < 14; v++) {
     const queda = 125_000 - (Date.now() - t0); if (queda < 12_000) break;
     const r = await ia("chat", { mensajes, herramientas: v < 13 ? [...CONSULTAR, PROPONER] : undefined, max: 5000, espera: Math.min(queda, 70_000), soloNvidia: true, modelo });
@@ -254,16 +256,16 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
     const llamadas = (r.mensaje?.tool_calls ?? []) as any[];
     if (!llamadas.length) {
       const nota = (texto: string) => { mensajes.push({ role: "assistant", content: r.texto }, { role: "user", content: `(Nota del sistema) ${texto}` }); };
-      if (!avisado && v < 12 && /pulsa\s+\**Aplicar|te propongo|\[(Hice una p|P)ropuesta/i.test(r.texto)) { avisado = true; consultas.push("aviso: anunció una propuesta sin llamar la herramienta");
+      if (!avisado && v < 12 && /pulsa\s+\**Aplicar|te propongo|\[(Hice una p|P)ropuesta/i.test(r.texto)) { avisado = true; aviso("anunció una propuesta sin llamar la herramienta");
         nota("No llamaste la herramienta proponer, así que no se creó ninguna propuesta y la persona no ve nada para aplicar. Llámala ahora con los cambios."); continue; }
       const arch = await archivos(sb, await enlazarNombres(sb, r.texto)), limpio = arch.texto.replace(MARCA, "");
       const niega = !arch.malas.length && !/\[\[/.test(arch.texto) && /no (puedo|tengo forma de|es posible)[^.\n]{0,60}(archivo|pdf|documento|adjunt)/i.test(limpio), nombra = !/\[\[/.test(arch.texto) && /\.(pdf|jpe?g|png|xlsx?|docx?)\b/i.test(limpio);
-      if ((arch.malas.length || niega || nombra) && !avisadoDoc && v < 12) { avisadoDoc = true; consultas.push(arch.malas.length ? `aviso: marca que no existe (${arch.malas.length})` : niega ? "aviso: dijo que no puede mostrar archivos" : "aviso: nombró archivos sin marca");
+      if ((arch.malas.length || niega || nombra) && !avisadoDoc && v < 12) { avisadoDoc = true; aviso(arch.malas.length ? `marca que no existe (${arch.malas.length})` : niega ? "dijo que no puede mostrar archivos" : "nombró archivos sin marca");
         nota(arch.malas.length ? `Estas marcas no existen en el CRM: ${arch.malas.join(" ").slice(0, 600)}. No inventes id ni rutas: consulta produccion (id) o documento_cliente (id) en este mensaje y escribe [[poliza:ID]] o [[doc:ID]] con el id exacto.`
           : "Sí puedes mostrar archivos, y la persona solo puede abrirlos si pones la marca. Consulta en este mensaje y escribe [[poliza:ID]] (id de produccion) para el PDF de cada póliza o [[doc:ID]] (id de documento_cliente) para cada documento, en vez de nombrar el archivo."); continue; }
-      if (!consultas.length && !avisadoDato && v < 12 && /\b(no hay|no encontr|no existe|no tiene|no aparece|ningun[oa]?)\b|\d/i.test(limpio)) { avisadoDato = true; consultas.push("aviso: respondió con datos sin consultar");
+      if (!consultas.length && !avisadoDato && v < 12 && /\b(no hay|no encontr|no existe|no tiene|no aparece|ningun[oa]?)\b|\d/i.test(limpio)) { avisadoDato = true; aviso("respondió con datos sin consultar");
         nota("En este mensaje no consultaste la base. Lo que salió en mensajes anteriores no se conserva y pudo cambiar. Si tu respuesta lleva datos del CRM (aunque sea que no hay nada), consulta ahora y responde con lo que salga; si no lleva datos, repítela tal cual."); continue; }
-      if (!avisadoNada && v < 12 && /no (encontr|existe|aparece|hay ning|tengo registr)/i.test(limpio) && consultas.some((q) => /\blike\b/i.test(q) && !/sin_tildes\(/i.test(q))) { avisadoNada = true; consultas.push("aviso: dijo que no existe tras buscar con tildes");
+      if (!avisadoNada && v < 12 && /no (encontr|existe|aparece|hay ning|tengo registr)/i.test(limpio) && consultas.some((q) => /\blike\b/i.test(q) && !/sin_tildes\(/i.test(q))) { avisadoNada = true; aviso("dijo que no existe tras buscar con tildes");
         nota("Antes de decir que no existe: los nombres pueden estar sin tildes o en mayúsculas. Busca con sin_tildes(nombre) like sin_tildes('%palabra%') usando una sola palabra distintiva y, si piden documentos (reclamaciones, recibos, cotizaciones), búscalos también en archivo_crm."); continue; }
       const quita = new Set(arch.malas); // lo que siga sin existir no se muestra como enlace
       return fin((arch.texto || "No pude armar la respuesta. Intenta con una pregunta más concreta.").replace(MARCA, (m: string) => quita.has(m) ? "(no encontré ese archivo)" : m));
@@ -273,6 +275,7 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
       let arg: any = {}; try { arg = JSON.parse(c.function?.arguments ?? "{}"); } catch { /* argumentos dañados */ }
       if (c.function?.name === "proponer") {
         const p = await proponer(sb, emp, arg, adjunto, clases); consultas.push(`proponer: ${String(arg.resumen ?? "").slice(0, 80)}${p.error ? ` → ${p.error}` : ""}`);
+        pasos.push({ h: "proponer", resumen: String(arg.resumen ?? "").slice(0, 300), cambios: Array.isArray(arg.cambios) ? arg.cambios.length : 0, error: p.error, propuesta: p.propuesta ? { id: p.propuesta.id, total: p.propuesta.total, cambios: (p.propuesta.filas ?? []).map((f: any) => f.titulo).slice(0, 10) } : undefined });
         if (p.propuesta) { const n = Number(p.propuesta.total ?? 0), cuantos = n > 1 && !String(p.propuesta.resumen).includes(String(n)) ? ` Son ${n} registros.` : "";
           const esPedido = (Array.isArray(arg?.cambios) ? arg.cambios : []).some((x: any) => x?.tabla === "crm_pedido" && x?.accion === "crear");
           return fin(`Te propongo esto: ${String(p.propuesta.resumen).replace(/\.+$/, "")}.${cuantos} Revisa el detalle y pulsa **Aplicar**.${esPedido ? `\n\nEsto hay que programarlo: al aplicar queda como pedido para Claude Code, que lo programa, lo prueba y lo publica.${emp.id && !(await db.from("maestro").select("empleado_id").eq("empleado_id", emp.id).maybeSingle()).data ? " Antes lo aprueba Felipe." : ""} Suele tardar entre una y varias horas; cuando quede te llega una tarea.` : ""}`, p.propuesta); } // se corta aquí: la confirma la persona
@@ -280,7 +283,9 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
       } else {
         const sql = String(arg.sql ?? "").trim().replace(/;\s*$/, ""); consultas.push(sql);
         const { data, error } = sql ? await sb.rpc("asistente_consulta", { q: sql }) : { data: null, error: { message: "Falta la consulta" } };
-        mensajes.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify(error ? { error: error.message } : data).slice(0, 40_000) });
+        const salida = JSON.stringify(error ? { error: error.message } : data);
+        pasos.push({ h: "consultar", sql: sql.slice(0, 4000), filas: Array.isArray(data) ? data.length : null, salida: salida.slice(0, 3000), cortada: salida.length > 3000 || undefined, error: error?.message });
+        mensajes.push({ role: "tool", tool_call_id: c.id, content: salida.slice(0, 40_000) });
       }
     }
   }
@@ -345,7 +350,7 @@ async function cliente(doc: string, pregunta: string, historial: unknown, modelo
   return { respuesta: r.texto || "No pude responder en este momento. Escríbele a tu asesor por WhatsApp desde el portal.", consultas, entra: r.entra, sale: r.sale, modelo: r.modelo, ms: r.ms };
 }
 const guardar = (quien: string, ref: string, pregunta: string, r: Awaited<ReturnType<typeof equipo>>) =>
-  db.from("asistente_chat").insert({ quien, ref, pregunta, respuesta: r.respuesta, consultas: r.consultas, modelo: r.modelo, entra: r.entra, sale: r.sale, ms: r.ms });
+  db.from("asistente_chat").insert({ quien, ref, pregunta, respuesta: r.respuesta, consultas: r.consultas, pasos: (r as any).pasos?.length ? (r as any).pasos : null, modelo: r.modelo, entra: r.entra, sale: r.sale, ms: r.ms });
 const vanHoy = async (ref: string) => (await db.from("asistente_chat").select("id", { count: "exact", head: true }).eq("ref", ref).gte("creado", new Date(Date.now() - 864e5).toISOString())).count ?? 0;
 async function empleadoDe(jwt: string) {
   const email = jwt.split(".").length === 3 ? (await db.auth.getUser(jwt)).data?.user?.email?.toLowerCase() : null;
@@ -365,7 +370,7 @@ Deno.serve(async (req) => {
     if (ficha) {
       const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ficha)))].map((x) => x.toString(16).padStart(2, "0")).join(""), huella = await conf("ia_puente_hash");
       if (ficha.length < 32 || !huella || h !== huella) return res({ error: "Sin acceso" }, 403);
-      if (b.accion === "trazas") { const { data } = await db.from("asistente_chat").select("id,creado,ref,pregunta,respuesta,consultas,modelo,entra,sale,ms").eq("quien", "equipo").order("creado", { ascending: false }).limit(Math.min(Number(b.limite) || 300, 1000));
+      if (b.accion === "trazas") { const { data } = await db.from("asistente_chat").select("id,creado,ref,pregunta,respuesta,consultas,pasos,modelo,entra,sale,ms").eq("quien", "equipo").order("creado", { ascending: false }).limit(Math.min(Number(b.limite) || 300, 1000));
         return res({ trazas: (data ?? []).map((x: any) => ({ ...x, ref: undefined, persona: "p" + [...String(x.ref)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) })) }); } // sin correos: cada persona va con un número
       if (b.accion === "probar" && pregunta) return res(await equipo(db, { id: null, email: "prueba@asistente", nombre: "Prueba", rol: b.rol === "asesor" ? "asesor" : "gerente" }, pregunta, b.historial, b.adjunto ?? null, b.modelo, b.pantalla ?? null));
       return res({ error: "Acción desconocida" }, 400);

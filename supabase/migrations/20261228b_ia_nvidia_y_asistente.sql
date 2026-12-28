@@ -106,3 +106,4 @@ revoke execute on function public.carpeta_subcarpetas(text[]) from public, anon,
 -- 14. Migraciones asistente_archivos_y_nombres y archivo_crm_con_cliente: vista archivo_crm (todo lo que se puede abrir, con la marca lista), función sin_tildes y hasta 1000 cambios por propuesta.
 -- 15. Pedidos de desarrollo (migración crm_pedido_desarrollo): tabla crm_pedido con sus reglas (los de Felipe entran aprobados, los demás esperan su aprobación),
 --     es_maestro(), avisos como tareas y el asistente los registra con la misma tarjeta. Una tarea programada de Claude Code (vera-crm-pedidos) programa y publica los aprobados.
+-- 16. asistente_chat.pasos (migración asistente_chat_pasos): cada paso del asistente con su resultado recortado, para verificar las respuestas con NeMo Compass.
