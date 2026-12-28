@@ -357,6 +357,16 @@ Deno.serve(async (req) => {
   const b = await req.json().catch(() => ({})), token = await conf("tareas_token"), jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   const pregunta = String(b.pregunta ?? "").trim().slice(0, 2000), tarea = !!token && req.headers.get("x-tarea") === token;
   try {
+    // Herramientas del Mac de Vera (batería de pruebas y NeMo Compass): entran con la ficha del puente (su huella está en config_interna.ia_puente_hash) y solo pueden probar sin guardar y leer las conversaciones del equipo.
+    const ficha = req.headers.get("x-puente") ?? "";
+    if (ficha) {
+      const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ficha)))].map((x) => x.toString(16).padStart(2, "0")).join(""), huella = await conf("ia_puente_hash");
+      if (ficha.length < 32 || !huella || h !== huella) return res({ error: "Sin acceso" }, 403);
+      if (b.accion === "trazas") { const { data } = await db.from("asistente_chat").select("id,creado,ref,pregunta,respuesta,consultas,modelo,entra,sale,ms").eq("quien", "equipo").order("creado", { ascending: false }).limit(Math.min(Number(b.limite) || 300, 1000));
+        return res({ trazas: (data ?? []).map((x: any) => ({ ...x, ref: undefined, persona: "p" + [...String(x.ref)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) })) }); } // sin correos: cada persona va con un número
+      if (b.accion === "probar" && pregunta) return res(await equipo(db, { id: null, email: "prueba@asistente", nombre: "Prueba", rol: b.rol === "asesor" ? "asesor" : "gerente" }, pregunta, b.historial, b.adjunto ?? null, b.modelo, b.pantalla ?? null));
+      return res({ error: "Acción desconocida" }, 400);
+    }
     if (tarea) {
       if (b.accion === "estado") { const p = await plan(); return res({ llave_nvidia: !!Deno.env.get("NVIDIA_API_KEY"), proveedor: p.nvidia ? "nvidia" : "anthropic", modelos: p.modelos, asistente_cliente: await conf("asistente_cliente") }); }
       if (b.accion === "sonda") { // llamada cruda a un modelo para medir tiempos (con y sin razonamiento, con y sin transmisión). No guarda nada.
