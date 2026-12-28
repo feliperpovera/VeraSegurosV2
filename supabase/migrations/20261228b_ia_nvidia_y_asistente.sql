@@ -85,3 +85,12 @@ revoke execute on function public.ia_cambiar(text, text) from public, anon;
 
 -- 8. Escaneados con Claude mientras NVIDIA no sirva imágenes (decisión de Felipe, 2026-12-28): config_interna.ia_imagenes = claude | nvidia,
 --    con su interruptor en ia_estado / ia_cambiar (migración ia_imagenes_con_claude).
+
+-- 9. Guardar archivos en OneDrive desde el CRM (2026-12-28): subcarpetas que ya tiene la carpeta de un cliente, para ofrecerlas al guardar.
+--    La dirección del flujo de Azure verabot-guardar queda en config_interna.guardar_nube (la guarda tools/azure-guardar.py, sin mostrarla).
+create or replace function public.carpeta_subcarpetas(p_carpetas text[]) returns table(carpeta text, subcarpeta text, archivos bigint)
+language sql stable security definer set search_path to '' as $$
+  select d.carpeta, d.producto, count(*) from public.documento_cliente d
+  where d.carpeta = any(p_carpetas) and d.producto is not null and not coalesce(d.falta, false)
+  group by 1, 2 order by 1, 3 desc $$;
+revoke execute on function public.carpeta_subcarpetas(text[]) from public, anon, authenticated;
