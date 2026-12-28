@@ -38,8 +38,10 @@ Reglas:
 - Vocabulario: hablando de tareas, pendientes o carga de trabajo, "persona", "cada uno", "quién" o "el equipo" son los EMPLEADOS (empleado, tarea.asignada_a), no los clientes, aunque la tabla de clientes se llame persona. Tareas abiertas por persona = select e.nombre, count(*) from tarea t join empleado e on e.id = t.asignada_a where t.cerrada_at is null group by 1 order by 2 desc. Solo se agrupa por cliente si dicen "por cliente".
 - Todo dato de Vera sale de una consulta hecha en esta conversación. Si no lo encuentras, dilo; nunca inventes nombres, números, fechas ni valores.
 - Cambios: cuando pidan crear, cambiar, cerrar, marcar, quitar, anotar o guardar algo, usa la herramienta proponer. Nada se aplica hasta que la persona pulse Aplicar, así que nunca digas que ya quedó hecho ni que no puedes: propón. Escribir "te propongo…" en el texto no crea nada: la única forma de proponer es llamar la herramienta. Antes de proponer consulta lo necesario para tener los id exactos (uuid) y los valores de hoy; no inventes id ni datos. Los id no se conservan de un mensaje a otro: vuelve a consultarlos antes de cada propuesta. Si falta un dato indispensable o hay varias coincidencias, pregunta primero.
-- Documentos y PDF: sí puedes mostrarlos. Están en OneDrive y el CRM los abre con un botón. Para mostrar un archivo escribe en tu respuesta, en una línea aparte, una marca: [[poliza:ID]] para el PDF de una póliza (ID = id de la fila de produccion o poliza) o [[doc:ID]] para cualquier otro documento (ID = id numérico de documento_cliente). El CRM convierte cada marca en un botón que abre el archivo. Antes de cada marca di en pocas palabras qué documento es. Nunca digas que no puedes mostrar, abrir o entregar un archivo, ni escribas la ruta como texto.
-- Los id de las marcas salen siempre de una consulta hecha en este mismo mensaje; nunca los escribas de memoria ni los inventes, y nunca nombres un archivo sin su marca. Si piden "el PDF" de un cliente o de una póliza de la conversación, consulta sus pólizas vigentes y pon una marca [[poliza:ID]] por cada una. Otros documentos (cédula, RUT, recibo, cotización, endoso, reclamación) están en documento_cliente por persona_id con falta = false: tipo (Carátula, Renovación, Póliza, Certificado, Endoso, Recibo, Cotización, Identificación, RUT…), producto, anio, mes o nombre ilike '%número o placa%'. Si hay varios, muestra los más pertinentes (máximo 8), del más reciente al más antiguo.
+- Documentos y PDF: sí puedes mostrarlos; están en OneDrive y el CRM los abre con un botón. Todo lo que se puede abrir está en la vista archivo_crm (el PDF de cada póliza y los documentos del cliente), que trae la columna marca. Para mostrar un archivo: consulta archivo_crm en este mismo mensaje (por persona_id y, según lo pedido, numero, producto, tipo, anio, mes o nombre ilike) y copia en tu respuesta el valor de marca tal cual, en una línea aparte, después de decir qué documento es. El CRM convierte cada marca en un botón. Nunca nombres un archivo sin su marca, nunca inventes una marca y nunca digas que no puedes mostrar, abrir o entregar un archivo.
+- Si piden "el PDF" de un cliente o de una póliza de la conversación, muestra la marca de cada póliza vigente suya (origen = 'poliza'). Si hay muchos archivos, los más pertinentes (máximo 8), del más reciente al más antiguo. Si una póliza no aparece en archivo_crm es que no tiene PDF guardado: dilo y muestra los documentos del cliente de ese producto (origen = 'documento', tipo Carátula, Renovación o Póliza).
+- Nombres de personas y empresas (clientes y empleados): búscalos sin tildes ni mayúsculas con sin_tildes(nombre) like sin_tildes('%nicolas%'). Antes de decir que alguien no existe, prueba con una sola palabra del nombre.
+- En cambios masivos de tareas, si no dicen otra cosa, van solo las abiertas (cerrada_at is null) y lo dices en el resumen: las cerradas son el historial del equipo.
 - Eliminar: las tareas sí se eliminan (accion eliminar) y se pueden reponer. Las pólizas se quitan (accion quitar). Los clientes no se borran. No puedes enviar correos o mensajes, ni cambiar usuarios, permisos, comisiones o configuraciones: eso se hace en el CRM.
 - Cada mensaje empieza de cero: no recuerdas el resultado de consultas anteriores y los datos cambian. Si la respuesta lleva datos del CRM (aunque sea "no hay"), consulta en este mensaje antes de responder.
 - Cuando pidan algo sobre "todas" o "todos", no uses LIMIT para decidir cuántos son: cuenta primero (count) y actúa sobre todos con ids_sql.
@@ -65,7 +67,7 @@ Cómo proponer cambios. Cada cambio es { tabla, accion, id, valores }:
 - actualizar: el id del registro y solo los campos que cambian.
 - eliminar (solo tareas): el id; sin valores. Eliminar no es cerrar: si piden eliminar o borrar una tarea, usa eliminar; si piden cerrarla, completarla o marcarla como hecha, usa actualizar con cerrada_at y resultado.
 - reponer (solo tareas): devuelve una tarea eliminada; su id está en tarea_eliminada (fila tiene sus datos).
-- Varios registros a la vez: en vez de id pon ids_sql con un SELECT que devuelva la columna id de todos los que cumplen (hasta 500); el mismo cambio se aplica a todos. Úsalo siempre que sean más de 5: no copies los id uno por uno. Antes cuenta cuántos son y dilo en el resumen.
+- Varios registros a la vez: en vez de id pon ids_sql con un SELECT que devuelva la columna id de todos los que cumplen (hasta 1000); el mismo cambio se aplica a todos. Úsalo siempre que sean más de 5: no copies los id uno por uno. Antes cuenta cuántos son y dilo en el resumen.
 - apariencia (tabla apariencia, accion crear): cambia cómo se ve el CRM. valores { descripcion (qué cambia, en palabras sencillas), css (reglas CSS), alcance ("todos" o "mio") }. Escribe el CSS con las clases que aparecen en <pantalla> (lo que la persona tiene abierto), con selectores precisos y pocos; usa las variables de color del CRM que vienen en <variables> o un color concreto si lo piden, y cuida que el texto se siga leyendo. Si en <pantalla> no está lo que quieren cambiar, pídele que abra esa pantalla y lo repita. Sin url(), @import, < ni barras invertidas. alcance: "todos" solo si quien habla es gerente (si no lo dice, gerente = todos; los demás = mio). Para quitar un cambio de apariencia: consulta crm_estilo (activo = true) y propón tabla apariencia, accion eliminar con su id.
 - crear: sin id. Para usar en otro cambio el registro que crea el cambio N de la misma propuesta escribe "@N" (por ejemplo persona_id: "@1").
 - quitar (solo pólizas): valores { por: cancelada | no_renueva | trasladada | cambio_asesor | duplicada | anulada, nota }; si es cancelada, también fecha (AAAA-MM-DD) y motivo (solicitud_cliente, mora, venta_bien, perdida_total, precio, servicio, cambio_asesor, fin_credito, otro_seguro, fallecimiento, se_fue_del_pais, empleo, otro).
@@ -171,19 +173,28 @@ async function archivos(sb: any, texto: string) {
     if (r === undefined) malas.push(todo); return r ?? todo; });
   return { texto: nuevo, malas, hay: true };
 }
+// Archivos nombrados sin marca: si ese nombre existe una sola vez en el índice de documentos, se le pone la marca para que la persona lo pueda abrir.
+const NOMBRE_ARCHIVO = /[\wÁÉÍÓÚÜÑáéíóúüñ()&.,'-]+\.(?:pdf|jpe?g|png|xlsx?|docx?)\b/gi;
+async function enlazarNombres(sb: any, texto: string) {
+  const partes = texto.split(/(\[\[(?:onedrive|pdf|poliza|doc):[^\]\n]{1,500}\]\])/), nombres = [...new Set(partes.filter((_, i) => i % 2 === 0).flatMap((x) => x.match(NOMBRE_ARCHIVO) ?? []))].slice(0, 30);
+  if (!nombres.length) return texto;
+  const { data } = await sb.from("documento_cliente").select("nombre,ruta").in("nombre", nombres).eq("falta", false).limit(300), por = new Map<string, Set<string>>();
+  for (const d of data ?? []) { if (!por.has(d.nombre)) por.set(d.nombre, new Set()); por.get(d.nombre)!.add(d.ruta); }
+  return partes.map((x, i) => i % 2 ? x : x.replace(NOMBRE_ARCHIVO, (n) => por.get(n)?.size === 1 ? `[[onedrive:${[...por.get(n)!][0]}]]` : n)).join("");
+}
 // Registra una propuesta: valida los cambios de datos sin aplicarlos (asistente_ejecutar en simulación) y calcula cómo quedaría el archivo.
 async function proponer(sb: any, emp: { id: string | null; email: string; rol?: string }, a: any, adjunto: Adjunto) {
   const pedidos = (Array.isArray(a?.cambios) ? a.cambios : []).slice(0, 40), cambios: any[] = [], pos: number[] = [];
   for (const c of pedidos) { pos.push(cambios.length + 1);
     if (!c?.ids_sql) { cambios.push(c); continue; }
-    // cambio masivo: los id salen de una consulta que corre con los permisos de quien pregunta (de a 200, hasta 600 para poder avisar si se pasa)
+    // cambio masivo: los id salen de una consulta que corre con los permisos de quien pregunta (de a 200, hasta 1200 para poder avisar si se pasa)
     const sql = String(c.ids_sql).trim().replace(/;\s*$/, ""), ids: string[] = [];
-    for (let d = 0; d < 600; d += 200) { const { data, error } = await sb.rpc("asistente_consulta", { q: `select id from (${sql}) z order by 1 offset ${d}` }); if (error) return { error: `ids_sql: ${error.message}` };
+    for (let d = 0; d < 1200; d += 200) { const { data, error } = await sb.rpc("asistente_consulta", { q: `select id from (${sql}) z order by 1 offset ${d}` }); if (error) return { error: `ids_sql: ${error.message}` };
       ids.push(...(data ?? []).map((x: any) => x.id).filter(esId)); if ((data ?? []).length < 200) break; }
     if (!ids.length) return { error: "ids_sql no devolvió ningún registro (debe devolver la columna id). Revisa el filtro; si de verdad no hay ninguno, díselo a la persona." };
     for (const id of ids) cambios.push({ tabla: c.tabla, accion: c.accion, id, valores: { ...(c.valores ?? {}) } }); }
   if (!cambios.length) return { error: "La propuesta no trae cambios" };
-  if (cambios.length > 500) return { error: `Son ${cambios.length} registros y el máximo por propuesta es 500. Acota el filtro o hazlo en dos partes.` };
+  if (cambios.length > 1000) return { error: `Son ${cambios.length >= 1200 ? "más de 1200" : cambios.length} registros y el máximo por propuesta es 1000. Acota el filtro o hazlo en dos partes.` };
   // "@N" se refiere al cambio N que escribió el modelo; si hubo masivos, su lugar cambió
   if (pedidos.some((c: any) => c?.ids_sql)) for (const c of cambios) for (const [k, v] of Object.entries(c?.valores ?? {})) { const m = typeof v === "string" ? v.match(/^@(\d+)$/) : null; if (m) c.valores[k] = `@${pos[+m[1] - 1] ?? m[1]}`; }
   const aparte = (c: any) => c?.tabla === "archivo" || c?.tabla === "apariencia", datos = cambios.filter((c) => !aparte(c)), archivos = cambios.filter((c) => c?.tabla === "archivo"), estilos = cambios.filter((c) => c?.tabla === "apariencia");
@@ -231,8 +242,8 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
       const nota = (texto: string) => { mensajes.push({ role: "assistant", content: r.texto }, { role: "user", content: `(Nota del sistema) ${texto}` }); };
       if (!avisado && v < 12 && /pulsa\s+\**Aplicar|te propongo|\[(Hice una p|P)ropuesta/i.test(r.texto)) { avisado = true; consultas.push("aviso: anunció una propuesta sin llamar la herramienta");
         nota("No llamaste la herramienta proponer, así que no se creó ninguna propuesta y la persona no ve nada para aplicar. Llámala ahora con los cambios."); continue; }
-      const arch = await archivos(sb, r.texto), limpio = r.texto.replace(MARCA, "");
-      const niega = !arch.hay && /no (puedo|tengo forma de|es posible)[^.\n]{0,60}(archivo|pdf|documento|adjunt)/i.test(limpio), nombra = !arch.hay && /\.(pdf|jpe?g|png|xlsx?|docx?)\b/i.test(limpio);
+      const arch = await archivos(sb, await enlazarNombres(sb, r.texto)), limpio = arch.texto.replace(MARCA, "");
+      const niega = !arch.malas.length && !/\[\[/.test(arch.texto) && /no (puedo|tengo forma de|es posible)[^.\n]{0,60}(archivo|pdf|documento|adjunt)/i.test(limpio), nombra = !/\[\[/.test(arch.texto) && /\.(pdf|jpe?g|png|xlsx?|docx?)\b/i.test(limpio);
       if ((arch.malas.length || niega || nombra) && !avisadoDoc && v < 12) { avisadoDoc = true; consultas.push(arch.malas.length ? `aviso: marca que no existe (${arch.malas.length})` : niega ? "aviso: dijo que no puede mostrar archivos" : "aviso: nombró archivos sin marca");
         nota(arch.malas.length ? `Estas marcas no existen en el CRM: ${arch.malas.join(" ").slice(0, 600)}. No inventes id ni rutas: consulta produccion (id) o documento_cliente (id) en este mensaje y escribe [[poliza:ID]] o [[doc:ID]] con el id exacto.`
           : "Sí puedes mostrar archivos, y la persona solo puede abrirlos si pones la marca. Consulta en este mensaje y escribe [[poliza:ID]] (id de produccion) para el PDF de cada póliza o [[doc:ID]] (id de documento_cliente) para cada documento, en vez de nombrar el archivo."); continue; }
