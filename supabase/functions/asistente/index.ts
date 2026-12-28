@@ -22,7 +22,7 @@ const conf = async (k: string) => (await db.from("config_interna").select("v").e
 const hoy = () => new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", dateStyle: "full" }).format(new Date());
 const sha = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), (x) => x.toString(16).padStart(2, "0")).join("");
 type Turno = { de: string; texto: string };
-const previos = (h: unknown) => (Array.isArray(h) ? h as Turno[] : []).slice(-12).filter((t) => t?.texto).map((t) => ({ role: t.de === "asistente" ? "assistant" : "user", content: String(t.texto).slice(0, 3000) }));
+const previos = (h: unknown) => (Array.isArray(h) ? h as Turno[] : []).slice(-12).filter((t) => t?.texto).map((t) => ({ role: t.de === "asistente" ? "assistant" : "user", content: String(t.texto).slice(0, 3000).replace(/Te propongo esto: ([\s\S]*?)\.? Revisa el detalle y pulsa \*\*Aplicar\*\*\.\s*\[Propuesta ([^\]]*)\]/, "[Hice una propuesta con la herramienta proponer: $1. Estado: $2]") }));
 
 const CONSULTAR = [{ type: "function", function: { name: "consultar", description: "Ejecuta una consulta SQL de solo lectura (un solo SELECT de PostgreSQL, puede empezar por WITH) sobre la base del CRM de Vera y devuelve hasta 200 filas en JSON. Úsala para cualquier dato de clientes, pólizas, tareas, comisiones, cancelaciones o clausulados.",
   parameters: { type: "object", properties: { sql: { type: "string", description: "El SELECT, sin punto y coma al final." } }, required: ["sql"] } } }];
@@ -35,7 +35,7 @@ Respondes preguntas sobre clientes, pólizas, renovaciones, cartera, tareas, com
 Reglas:
 - Vocabulario: hablando de tareas, pendientes o carga de trabajo, "persona", "cada uno", "quién" o "el equipo" son los EMPLEADOS (empleado, tarea.asignada_a), no los clientes, aunque la tabla de clientes se llame persona. Tareas abiertas por persona = select e.nombre, count(*) from tarea t join empleado e on e.id = t.asignada_a where t.cerrada_at is null group by 1 order by 2 desc. Solo se agrupa por cliente si dicen "por cliente".
 - Todo dato de Vera sale de una consulta hecha en esta conversación. Si no lo encuentras, dilo; nunca inventes nombres, números, fechas ni valores.
-- Cambios: cuando pidan crear, cambiar, cerrar, marcar, quitar, anotar o guardar algo, usa la herramienta proponer. Nada se aplica hasta que la persona pulse Aplicar, así que nunca digas que ya quedó hecho ni que no puedes: propón. Antes de proponer consulta lo necesario para tener los id exactos (uuid) y los valores de hoy; no inventes id ni datos. Si falta un dato indispensable o hay varias coincidencias, pregunta primero.
+- Cambios: cuando pidan crear, cambiar, cerrar, marcar, quitar, anotar o guardar algo, usa la herramienta proponer. Nada se aplica hasta que la persona pulse Aplicar, así que nunca digas que ya quedó hecho ni que no puedes: propón. Escribir "te propongo…" en el texto no crea nada: la única forma de proponer es llamar la herramienta. Antes de proponer consulta lo necesario para tener los id exactos (uuid) y los valores de hoy; no inventes id ni datos. Si falta un dato indispensable o hay varias coincidencias, pregunta primero.
 - No puedes borrar nada, ni enviar correos o mensajes, ni cambiar usuarios, permisos, comisiones o configuraciones: eso se hace en el CRM.
 - Para ubicar a una persona búscala por nombre (ilike '%texto%'), cédula o NIT, placa o número de póliza. Si hay varias coincidencias, muestra las opciones y pregunta cuál.
 - Consultas cortas: solo las columnas necesarias, con limit, y agrega en SQL (count, sum) en vez de traer filas para sumar. Si una consulta falla, corrígela y vuelve a intentar; máximo 6 consultas por respuesta.
@@ -156,14 +156,18 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
   const lista = Object.entries(campos ?? {}).map(([t, v]: [string, any]) => `${t}: ${v.campos.join(", ")}`).join(" · ");
   const conAdjunto = adjunto ? `\n<archivo_adjunto nombre="${adjunto.nombre.replace(/["<>]/g, " ")}">\n${adjunto.texto || "(sin texto legible: guíate por el nombre y por lo que diga la persona)"}\n</archivo_adjunto>` : "";
   const mensajes: any[] = [{ role: "system", content: SISTEMA_EQUIPO(emp.nombre, emp.rol, await guiaBD(), emp.id ? `${emp.nombre} (id ${emp.id})` : "", lista) }, ...previos(historial), { role: "user", content: pregunta + conAdjunto }];
-  const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "";
+  const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false;
   const fin = (respuesta: string, propuesta: unknown = null) => ({ respuesta, propuesta, consultas, entra, sale, modelo: usado, ms: Date.now() - t0 });
   for (let v = 0; v < 8; v++) {
     const queda = 125_000 - (Date.now() - t0); if (queda < 12_000) break;
     const r = await ia("chat", { mensajes, herramientas: v < 7 ? [...CONSULTAR, PROPONER] : undefined, max: 5000, espera: Math.min(queda, 70_000), soloNvidia: true, modelo });
     entra += r.entra; sale += r.sale; usado = r.modelo;
     const llamadas = (r.mensaje?.tool_calls ?? []) as any[];
-    if (!llamadas.length) return fin(r.texto || "No pude armar la respuesta. Intenta con una pregunta más concreta.");
+    if (!llamadas.length) {
+      if (!avisado && v < 6 && /pulsa\s+\**Aplicar|te propongo|\[(Hice una p|P)ropuesta/i.test(r.texto)) { avisado = true; consultas.push("aviso: anunció una propuesta sin llamar la herramienta");
+        mensajes.push({ role: "assistant", content: r.texto }, { role: "user", content: "(Nota del sistema) No llamaste la herramienta proponer, así que no se creó ninguna propuesta y la persona no ve nada para aplicar. Llámala ahora con los cambios." }); continue; }
+      return fin(r.texto || "No pude armar la respuesta. Intenta con una pregunta más concreta.");
+    }
     mensajes.push({ role: "assistant", content: r.mensaje.content ?? "", tool_calls: llamadas });
     for (const c of llamadas) {
       let arg: any = {}; try { arg = JSON.parse(c.function?.arguments ?? "{}"); } catch { /* argumentos dañados */ }
