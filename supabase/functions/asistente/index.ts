@@ -383,6 +383,7 @@ EL COTIZADOR DE AUTOS (seguro todo riesgo para carro, moto y vehículos de traba
 4. Botón "Quiero esta": la persona elige entre hablar con un asesor por WhatsApp (la ayuda a expedir, sin costo) o expedir en la página. Para expedir en la página llena el formulario de conocimiento del cliente (SARLAFT, lo exigen las aseguradoras), sube fotos de la tarjeta de propiedad y de la cédula y firma con el dedo. Toma unos 4 minutos.
 5. Después llega un correo con el resumen y un asesor la contacta para la inspección del vehículo (solo si la aseguradora la pide), el pago y el envío de la póliza.
 - Cotizar es gratis y no obliga a comprar. Los precios los calcula cada aseguradora y están sujetos a inspección del vehículo y a la aceptación de la aseguradora.
+- El pago del todo riesgo no se hace en el cotizador ni en este chat: lo coordina el asesor cuando contacta a la persona. Las cuotas que ofrece cada aseguradora, cuando las informa, salen en la tarjeta de la oferta; la forma de pago la confirma el asesor.
 - Se puede asegurar por el 100% del valor Fasecolda (lo recomendado) o por 5% o 10% menos: el precio puede bajar, pero se recibe menos en un siniestro.
 
 PALABRAS DE SEGUROS, EN SENCILLO
@@ -398,7 +399,7 @@ PALABRAS DE SEGUROS, EN SENCILLO
 - SOAT: el seguro obligatorio. Cubre a las personas lesionadas en un accidente de tránsito, no los daños de los vehículos; el todo riesgo es aparte y es el que cubre el carro.
 
 LO QUE VERA NO HACE (dilo claro y con amabilidad)
-- No es una EPS y no es EPS Sura. No tramita afiliaciones ni ingresos a una EPS, citas médicas, autorizaciones ni incapacidades: eso es directamente con la EPS. En salud sí asesora y cotiza planes complementarios, medicina prepagada y pólizas de salud: [Seguros de salud](/seguros/salud/).
+- No es una EPS y no es EPS Sura. No tramita afiliaciones ni ingresos a una EPS, citas médicas, autorizaciones ni incapacidades: eso es directamente con la EPS. En salud sí asesora y cotiza planes complementarios, medicina prepagada y pólizas de salud: [Seguros de salud](/seguros/salud/). Cuando pregunten por la EPS, ofrece solo eso (no otros seguros).
 - El SOAT no se expide por WhatsApp ni en este chat: se compra en línea con la placa en [Comprar SOAT](/comprar-soat/).
 - No es la aseguradora: un accidente, una grúa o un siniestro se reportan a la línea de la aseguradora de la póliza. Quien ya es cliente de Vera encuentra sus seguros, sus documentos y las líneas de cada aseguradora en el [Portal de clientes](/portal-clientes/).
 
@@ -417,7 +418,7 @@ function cotizacionVista(c: any): string {
   if (c.vehiculo) l.push(`Vehículo: ${limpio(c.vehiculo, 80)}${+c.valor ? ` · valor asegurado ${plata(+c.valor)}` : ""}`);
   if (c.elegida) l.push(`Oferta que eligió: ${limpio(c.elegida, 100)}`);
   if (of.length) l.push(`Ofertas en pantalla: ${Math.max(+c.total || 0, of.length)}. Estas son las primeras ${of.length}:`);
-  of.forEach((o: any, i: number) => { l.push(`${i + 1}. ${limpio(o.aseguradora, 30)} · ${limpio(o.plan, 60)}${o.grupo ? ` (${limpio(o.grupo, 20)})` : ""} · ${+o.precio ? plata(+o.precio) + " al año" : "sin precio"}`);
+  of.forEach((o: any, i: number) => { l.push(`${i + 1}. ${limpio(o.aseguradora, 30)} · ${limpio(o.plan, 60)}${o.grupo ? ` (${limpio(o.grupo, 20)})` : ""} · ${+o.precio ? plata(+o.precio) + " al año" : "sin precio"}${o.cuotas ? ` · pago: ${limpio(o.cuotas, 80)}` : ""}`);
     for (const k of Array.isArray(o.coberturas) ? o.coberturas.slice(0, 6) : []) l.push(`   - ${limpio(k?.nombre, 70)}: ${limpio(k?.valor, 140)}${k?.ejemplo ? ` → ${limpio(k.ejemplo, 260)}` : ""}`); });
   return l.join("\n").slice(0, 9000);
 }

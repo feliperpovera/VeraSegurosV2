@@ -18,7 +18,7 @@ const URL_ASIS = "https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1/asistent
 // ---------- Sin red: lo que el bot sabe debe existir en el sitio ----------
 const fn = lee("supabase/functions/asistente/index.ts"), cot = lee("cotizador-de-autos/index.html");
 const sistema = fn.slice(fn.indexOf("const SISTEMA_PUBLICO"), fn.indexOf("const PASOS_AYUDA"));
-const rutas = [...new Set([...sistema.matchAll(/\]\((\/[^)]*)\)/g)].map((m) => m[1]))];
+const rutas = [...new Set([...sistema.matchAll(/\]\((\/[^)]*)\)/g)].map((m) => m[1]))].filter((r) => r !== "/ruta/"); // "/ruta/" es el ejemplo de formato
 assert(rutas.length >= 8, "el bot perdió su lista de enlaces");
 for (const r of rutas) assert(existsSync(join(raiz, r, "index.html")), `el bot enlaza ${r} y esa página no existe`);
 const tabla = (t) => (t.match(/SMMLV[^=]*= \{ ?(2026: 1750905[^}]*)\}/) ?? [])[1]?.replace(/\s/g, "");
