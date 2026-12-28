@@ -5,7 +5,7 @@
 // Cada llamada se suma en ia_uso (día, trabajo, modelo, tokens) para ver el consumo en el CRM.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
-import { encodeBase64 } from "jsr:@std/encoding@1/base64";
+import { decodeBase64, encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { aJson, cumple, fotos } from "./ia_texto.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -21,7 +21,7 @@ const PRECIO: Record<string, [number, number]> = { "claude-haiku-5-5": [0.1, 0.5
 const pensar = (m: string, si: boolean) => /nemotron|qwen/.test(m) ? { chat_template_kwargs: { enable_thinking: si } } : /inkling/.test(m) ? { reasoning_effort: si ? "high" : "low" } : {};
 
 export type Pedido = {
-  system?: string; user?: string; pdf?: Uint8Array; // pdf: documento escaneado; Claude lo recibe entero y NVIDIA las fotos de sus páginas
+  system?: string; user?: string; pdf?: Uint8Array; // pdf: documento escaneado; Claude lo recibe entero y con NVIDIA primero se saca el texto de sus páginas (textoDeFotos)
   mensajes?: unknown[]; herramientas?: unknown[]; // conversación con herramientas (formato OpenAI), solo NVIDIA
   esquema?: any; max?: number; espera?: number; // esquema JSON de la respuesta, tokens de salida y milisegundos en total
   modelo?: string; // obliga un modelo de NVIDIA (para medirlo)
@@ -49,7 +49,11 @@ export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
   const modelos = uno ? [uno] : p.modelos[trabajo] ?? DEFECTO.lectura, t0 = Date.now(), espera = o.espera ?? 90_000, fallas: string[] = [];
   let mensajes = o.mensajes as any[] | undefined;
   if (!mensajes) {
-    const imgs = o.pdf ? fotos(o.pdf, 4, 3e6) : []; if (o.pdf && !imgs.length) throw new Error("Escaneado sin páginas legibles"); // hasta 4 páginas y 3 MB: más pesa demasiado para una sola llamada
+    // Escaneado: primero el lector de documentos (texto y tablas de cada página); si no entrega texto, las fotos van directo al modelo que ve imágenes.
+    let imgs: string[] = [], leido = "";
+    if (o.pdf) { leido = await textoDeFotos(o.pdf, Math.min(espera * 0.6, 60_000)).catch((e) => { fallas.push(String((e as Error).message ?? e).slice(0, 140)); return ""; });
+      if (leido.length < 200) { leido = ""; imgs = fotos(o.pdf, 4, 3e6); if (!imgs.length) throw new Error("Escaneado sin páginas legibles"); } } // hasta 4 páginas y 3 MB: más pesa demasiado para una sola llamada
+    if (leido) o = { ...o, user: `${o.user ?? ""}\nEste es el texto que un lector óptico sacó de sus páginas; puede traer errores de lectura, márcalos en dudas:\n<documento>\n${leido.slice(0, 60000)}\n</documento>` };
     const sys = (o.system ?? "") + (o.esquema ? `\n\nResponde únicamente con un objeto JSON válido que cumpla este esquema, sin texto antes ni después y sin bloque de código:\n${JSON.stringify(o.esquema)}` : "");
     mensajes = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: imgs.length ? [{ type: "text", text: o.user ?? "" }, ...imgs.map((x) => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${x}` } }))] : o.user ?? "" }];
   }
@@ -80,6 +84,25 @@ export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
   throw new Error(`IA saturada: ${fallas.join(" | ").slice(0, 260)}`);
 }
 const sinFormato = new Set<string>();
+
+// Texto de un PDF escaneado con el lector de documentos de NVIDIA (nemotron-3.5-parse): recibe la foto de una página por llamada y devuelve su texto y sus tablas.
+// Va por una dirección distinta a la de los modelos de chat, así que sigue sirviendo cuando el filtro de imágenes de esos modelos está caído.
+const URL_LECTOR = "https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-parse/parse";
+export async function textoDeFotos(pdf: Uint8Array, espera = 60_000): Promise<string> {
+  const llave = Deno.env.get("NVIDIA_API_KEY"); if (!llave) throw new Error("Falta la llave de NVIDIA (secreto NVIDIA_API_KEY)");
+  const paginas = fotos(pdf, 6, 12e6), t0 = Date.now(); if (!paginas.length) throw new Error("Escaneado sin páginas legibles");
+  try {
+    const partes = await Promise.all(paginas.map(async (b64, i) => {
+      const f = new FormData(); f.append("document", new Blob([decodeBase64(b64)], { type: "image/jpeg" }), `pagina-${i + 1}.jpg`);
+      f.append("options", new Blob([JSON.stringify({ decoding: { max_output_tokens: 4096 } })], { type: "application/json" }));
+      const r = await fetch(URL_LECTOR, { method: "POST", headers: { authorization: `Bearer ${llave}`, accept: "application/json" }, body: f, signal: AbortSignal.timeout(Math.max(5000, espera - (Date.now() - t0))) });
+      if (!r.ok) throw new Error(`lector de documentos ${r.status} ${(await r.text()).slice(0, 140)}`);
+      const j = await r.json(); return String(j.content ?? j.text ?? "");
+    }));
+    anotar("vision", "nvidia/nemotron-3.5-parse", 0, 0, true);
+    return partes.join("\n\n").trim();
+  } catch (e) { anotar("vision", "nvidia/nemotron-3.5-parse", 0, 0, false); throw e; }
+}
 
 async function claude(trabajo: string, o: Pedido): Promise<Respuesta> {
   const modelo = o.claude ?? "claude-haiku-5-5", t0 = Date.now();

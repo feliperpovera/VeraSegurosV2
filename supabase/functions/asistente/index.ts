@@ -7,7 +7,8 @@
 // Tareas (cabecera x-tarea = config_interna.tareas_token): { accion: "estado" } y { accion: "probar", modelo, pregunta, quien, doc } para medir un modelo sin guardar nada.
 // Cada conversación queda en asistente_chat (la ve la gerencia). Secreto: NVIDIA_API_KEY.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { ia, plan } from "../_shared/ia.ts";
+import { ia, plan, textoDeFotos } from "../_shared/ia.ts";
+import { fotos } from "../_shared/ia_texto.ts";
 const URL_SB = Deno.env.get("SUPABASE_URL")!, db = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const TOPE_DIA = { equipo: 200, cliente: 30 }; // preguntas por persona al día
@@ -114,6 +115,12 @@ Deno.serve(async (req) => {
             try { const j = JSON.parse(l.slice(5)), d = j.choices?.[0]?.delta ?? {}; if ((d.content || d.reasoning_content) && !primer_token) primer_token = Date.now() - t0; texto += d.content ?? ""; razon += String(d.reasoning_content ?? "").length; if (j.usage) uso = j.usage; } catch { /* línea partida */ } } } }
         else { const t = await r.text(); try { const j = JSON.parse(t); texto = j.choices?.[0]?.message?.content ?? t.slice(0, 300); razon = String(j.choices?.[0]?.message?.reasoning_content ?? "").length; uso = j.usage; } catch { texto = t.slice(0, 300); } }
         return res({ modelo: b.modelo, estado: r.status, cabeceras, cabecera_ms, primer_token, total_ms: Date.now() - t0, razonamiento_letras: razon, entrada_letras: user.length, uso, texto: String(texto).slice(0, 300) });
+      }
+      if (b.accion === "sonda_lector") { // prueba del lector de documentos con un escaneado que está en la cola del correo. No guarda nada.
+        const { data: c } = await db.from("caratula").select("nombre,pdf_path").eq("id", b.caratula).maybeSingle(), blob = c?.pdf_path ? (await db.storage.from("caratulas").download(c.pdf_path)).data : null;
+        if (!blob) return res({ error: "No está el PDF" }, 404);
+        const bytes = new Uint8Array(await blob.arrayBuffer()), ps = fotos(bytes, 6, 12e6), t0 = Date.now(), texto = await textoDeFotos(bytes, 80_000);
+        return res({ archivo: c!.nombre, peso_kb: Math.round(bytes.length / 1024), paginas: ps.length, fotos_kb: ps.map((x) => Math.round(x.length * 0.75 / 1024)), seg: +((Date.now() - t0) / 1000).toFixed(1), letras: texto.length, inicio: texto.slice(0, Number(b.ver) || 400) });
       }
       if (b.accion === "probar") {
         if (!pregunta) { const r = await ia("chat", { user: "Responde solo con la palabra: listo", max: 200, espera: 60_000, soloNvidia: true, modelo: b.modelo }); return res({ modelo: r.modelo, texto: r.texto.slice(0, 200), fin: r.fin, seg: +(r.ms / 1000).toFixed(1), entra: r.entra, sale: r.sale }); }
