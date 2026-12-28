@@ -285,6 +285,13 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media print{.asis,.asis-btn{display:none!important}}
 .asis-prop{margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline);white-space:normal;display:grid;gap:8px}.asis-prop p{margin:0}.asis-prop .fila{gap:8px}.asis-prop .b,.asis-prop .s{min-height:40px}
 .asis-doc{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;margin:3px 0;border:1px solid var(--hairline);border-radius:10px;background:var(--parchment);font-weight:600;font-size:13.500px;text-decoration:none;white-space:normal;overflow-wrap:anywhere;max-width:100%}.asis-doc svg{width:16px;height:16px;flex:none}.asis-doc:hover{background:var(--hover)}
+.asis{flex-direction:row}.asis-cuerpo{flex:1;min-width:0;display:flex;flex-direction:column}.asis-lado{display:none}.asis-cambio ul{margin:4px 0 0;padding-left:18px}
+.asis.grande{right:50%;bottom:50%;transform:translate(50%,50%);width:min(1180px,calc(100vw - 32px));height:min(880px,calc(100dvh - 32px));box-shadow:var(--sombra-alta),0 0 0 100vmax rgba(8,14,28,.45)}
+.asis.grande .asis-lado{display:flex;flex-direction:column;gap:8px;width:264px;flex:none;padding:12px;border-right:1px solid var(--hairline);background:var(--parchment);overflow-y:auto}.asis-lado p{margin:8px 4px;font-size:13.500px}
+.asis-conv{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:14px/1.3 var(--font);text-align:left;cursor:pointer}
+.asis-conv span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.asis-conv small{color:var(--ink-3);font-size:12px}.asis-conv:hover,.asis-conv.act{background:var(--canvas-alto)}.asis-conv:focus-visible{outline:0;box-shadow:var(--aro)}
+.asis.grande .asis-log{padding:20px max(20px,calc((100% - 800px)/2))}.asis.grande form{padding:12px max(12px,calc((100% - 800px)/2))}.asis.grande .asis-adj{padding:6px max(12px,calc((100% - 800px)/2))}.asis.grande #asisNuevo{display:none}.asis.grande .asis-m{font-size:15px}
+@media (max-width:760px){.asis.grande{right:0;bottom:0;transform:none;width:100vw;height:100dvh;border-radius:0;border:0;box-shadow:none}.asis.grande .asis-lado,#asisTam{display:none}.asis.grande #asisNuevo{display:inline-flex}}
 .asis-cambio{font-size:13.500px;line-height:1.45;padding:8px 10px;border-radius:10px;background:var(--parchment)}.asis-cambio s{color:var(--ink-3)}
 .asis-adj{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--hairline);background:var(--parchment);font-size:13.500px}.asis-adj span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.asis-adj svg,.asis-m small svg{width:16px;height:16px;flex:none;vertical-align:-3px}
 .asis form .icono{flex:none;color:var(--ink-2)}.asis form .icono:hover{background:var(--hover)}.asis form .icono[aria-pressed=true]{background:var(--bad-s);color:#fff;animation:asisp 1.200s infinite ease-in-out}
@@ -362,12 +369,14 @@ const guardo = async (consulta, texto = 'No se pudo guardar. Intenta de nuevo.')
 const llamar = async (fn, body) => { const { data, error } = await sb.functions.invoke(fn, { body }); return data ?? (await error?.context?.json?.().catch(() => null)) ?? { error: 'error de conexión' }; };
 
 // Asistente del equipo: chat que consulta y cambia el CRM con modelos abiertos (función asistente). Lee con los permisos de quien pregunta y
-// cada cambio que propone se aplica solo cuando la persona pulsa Aplicar (queda registrado y se puede deshacer). Se le puede dictar y adjuntar un archivo.
+// cada cambio que propone se aplica solo cuando la persona pulsa Aplicar (queda registrado y se puede deshacer). Se le puede dictar, adjuntar un archivo,
+// pedirle documentos y que cambie la apariencia del CRM. Tiene una vista amplia con las conversaciones, que se guardan en este navegador.
 const trazoAsis = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONO_ASIS = trazoAsis('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h4"/>');
 const ICONO_MIC = trazoAsis('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7"/>');
 const ICONO_CLIP = trazoAsis('<path d="m20 11.500-8.300 8.300a5 5 0 0 1-7.100-7.100l8.700-8.700a3.300 3.300 0 0 1 4.700 4.700l-8.600 8.600a1.700 1.700 0 0 1-2.400-2.400l7.800-7.800"/>');
-const asis = { turnos: [], ocupado: false, archivo: null, rec: null };
+const ICONO_AMPLIAR = trazoAsis('<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>');
+const asis = { turnos: [], ocupado: false, archivo: null, rec: null, conv: null, convs: [], grande: false };
 const Voz = window.SpeechRecognition || window.webkitSpeechRecognition; // dictado del navegador (Chrome, Edge y Safari)
 const leerB64 = (archivo) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] ?? ''); fr.onerror = () => ok(''); fr.readAsDataURL(archivo); });
 // Texto del modelo → HTML seguro: se escapa todo y solo se arman negritas, cursivas, código y tablas.
@@ -385,27 +394,56 @@ function textoAsis(t) {
   cierra();
   return sal.join('\n').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=[\s).,;:]|$)/gm, '$1<i>$2</i>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>').replace(/<\/div>\n/g, '</div>').replace(/\u0001(\d+)\u0001/g, (_, i) => docs[+i] ?? '');
 }
-// Tarjeta de un cambio propuesto: qué cambia (antes → después) y los botones según en qué va.
+// Tarjeta de un cambio propuesto: qué cambia (antes → después) y los botones según en qué va. Muchos cambios iguales llegan agrupados, con algunos ejemplos.
 function tarjetaProp(p) {
   const pie = p.estado === 'aplicando' ? '<p class="muted" role="status">Aplicando…</p>'
     : p.estado === 'aplicada' ? `<p><span class="chip ok">Aplicado</span>${p.enlace ? ` <a href="${esc(p.enlace)}" target="_blank" rel="noopener">Abrir en OneDrive</a>` : ''}${p.deshacer ? ' <button type="button" class="enlace" data-deshacer>Deshacer</button>' : ''}</p>`
     : p.estado === 'deshecha' ? '<p class="muted">Se deshizo: quedó como estaba.</p>' : p.estado === 'cancelada' ? '<p class="muted">Cancelado: no se cambió nada.</p>' : p.estado === 'fallida' ? ''
     : '<div class="fila"><button type="button" class="b" data-aplicar>Aplicar</button><button type="button" class="s" data-cancelar>Cancelar</button></div>';
-  return `<div class="asis-prop" data-prop="${esc(p.id)}">${(p.filas ?? []).map((x) => `<div class="asis-cambio"><b>${esc(x.titulo)}</b>${x.campos.map((c) => `<div><span class="muted">${esc(c.campo)}:</span> ${c.antes != null && c.antes !== c.despues ? `<s>${esc(c.antes)}</s> → ` : ''}<b>${esc(c.despues)}</b></div>`).join('')}</div>`).join('')}
+  return `<div class="asis-prop" data-prop="${esc(p.id)}">${(p.filas ?? []).map((x) => `<div class="asis-cambio"><b>${esc(x.titulo)}</b>${(x.campos ?? []).map((c) => `<div><span class="muted">${esc(c.campo)}:</span> ${c.antes != null && c.antes !== c.despues ? `<s>${esc(c.antes)}</s> → ` : ''}<b>${esc(c.despues)}</b></div>`).join('')}${x.lista ? `<ul>${x.lista.map((l) => `<li>${esc(l)}</li>`).join('')}${x.mas ? `<li class="muted">y ${x.mas} más</li>` : ''}</ul>` : ''}</div>`).join('')}
+    ${(p.apariencia ?? []).map((a) => `<div class="asis-cambio"><b>${a.quitar ? 'Quitar un cambio de apariencia' : 'Cambiar la apariencia'}</b><div>${esc(a.descripcion)}</div><div class="muted">${a.alcance === 'todos' ? 'Para todo el equipo' : 'Solo para ti'}${!a.quitar && !p.estado ? `. Ya se ve de prueba en la pantalla: Aplicar lo deja fijo.${asis.grande ? ' <button type="button" class="enlace" data-ver>Ver cómo queda</button>' : ''}` : ''}</div></div>`).join('')}
     ${p.archivo ? `<div class="asis-cambio"><b>Guardar en OneDrive</b><div><span class="muted">Nombre:</span> <b>${esc(p.archivo.nombre)}</b></div><div><span class="muted">Carpeta:</span> ${esc(p.archivo.carpeta)}${p.archivo.nueva ? ' (nueva)' : ''}</div></div>` : ''}
     ${pie}${p.msg ? `<p class="vencida" role="alert">${esc(p.msg)}</p>` : ''}</div>`;
+}
+// Apariencia: reglas CSS guardadas desde el asistente (para todos o solo para quien las pidió). Con ?sinestilo en la dirección no se cargan, por si alguna estorba.
+const hojaAsis = (id) => document.getElementById(id) ?? document.head.appendChild(Object.assign(document.createElement('style'), { id }));
+async function cargarEstilos() {
+  if (new URLSearchParams(location.search).has('sinestilo')) return;
+  const { data } = await sb.from('crm_estilo').select('css').eq('activo', true).order('creado');
+  hojaAsis('estiloCrm').textContent = (data ?? []).map((x) => x.css).join('\n');
+}
+// Las conversaciones se guardan en este navegador, por persona.
+const llaveAsis = () => `vera_asis_${yo?.id ?? ''}`;
+function leerConvs() { try { const g = JSON.parse(localStorage.getItem(llaveAsis()) ?? '{}'); asis.convs = Array.isArray(g.convs) ? g.convs : []; asis.grande = !!g.grande; } catch { asis.convs = []; } }
+function guardarConvs() {
+  if (asis.turnos.length) { let c = asis.convs.find((x) => x.id === asis.conv); if (!c) { asis.conv = String(Date.now()); c = { id: asis.conv }; asis.convs.unshift(c); }
+    c.titulo = (asis.turnos.find((t) => t.de === 'yo')?.texto ?? 'Conversación').slice(0, 70); c.t = Date.now(); c.turnos = asis.turnos.slice(-60); }
+  asis.convs = asis.convs.sort((a, b) => b.t - a.t).slice(0, 25);
+  try { localStorage.setItem(llaveAsis(), JSON.stringify({ grande: asis.grande, convs: asis.convs })); } catch { /* sin espacio en el navegador: la conversación sigue en pantalla */ }
+}
+function abrirConv(id) {
+  if (asis.ocupado) return;
+  const c = asis.convs.find((x) => x.id === id); asis.conv = c?.id ?? null; asis.archivo = null;
+  asis.turnos = (c?.turnos ?? []).map((t) => t.propuesta?.estado === 'aplicando' ? { ...t, propuesta: { ...t.propuesta, estado: undefined } } : t);
+  pintarAsis(); document.getElementById('asisTxt')?.focus();
 }
 function pintarAsis() {
   const log = document.getElementById('asisLog'); if (!log) return;
   log.innerHTML = asis.turnos.length ? asis.turnos.map((t) => `<div class="asis-m ${t.de === 'yo' ? 'yo' : 'el'}${t.error ? ' mal' : ''}">${t.de === 'yo' ? esc(t.texto) + (t.adjunto ? `<br><small>${ICONO_CLIP} ${esc(t.adjunto)}</small>` : '') : textoAsis(t.texto) + (t.propuesta ? tarjetaProp(t.propuesta) : '')}</div>`).join('')
       + (asis.ocupado ? '<div class="asis-m el" role="status"><span class="asis-p" aria-hidden="true"><i></i><i></i><i></i></span> Trabajando en el CRM…</div>' : '')
-    : `<div class="asis-vacio"><b>¿Qué necesitas?</b><p class="muted">Consulto y cambio el CRM contigo: clientes, pólizas, tareas, notas y archivos a OneDrive. Cada cambio te lo muestro antes y tú lo confirmas.</p>${['¿Qué pólizas vencen esta semana?', '¿Cuáles son mis tareas más urgentes?', 'Crea una tarea para mañana: revisar las renovaciones de enero'].map((q) => `<button type="button" class="s" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
+    : `<div class="asis-vacio"><b>¿Qué necesitas?</b><p class="muted">Consulto y cambio el CRM contigo: clientes, pólizas, tareas, documentos, archivos a OneDrive y cómo se ve. Cada cambio te lo muestro antes y tú lo confirmas.</p>${['¿Qué pólizas vencen esta semana?', '¿Cuáles son mis tareas más urgentes?', 'Crea una tarea para mañana: revisar las renovaciones de enero'].map((q) => `<button type="button" class="s" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
   log.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => preguntarAsis(b.dataset.q)); enlazarPdf(log);
   log.querySelectorAll('[data-prop]').forEach((c) => { const id = c.dataset.prop;
-    c.querySelector('[data-aplicar]')?.addEventListener('click', () => resolverProp(id, 'aplicar')); c.querySelector('[data-cancelar]')?.addEventListener('click', () => resolverProp(id, 'cancelar')); c.querySelector('[data-deshacer]')?.addEventListener('click', () => resolverProp(id, 'deshacer')); });
+    c.querySelector('[data-aplicar]')?.addEventListener('click', () => resolverProp(id, 'aplicar')); c.querySelector('[data-cancelar]')?.addEventListener('click', () => resolverProp(id, 'cancelar')); c.querySelector('[data-deshacer]')?.addEventListener('click', () => resolverProp(id, 'deshacer')); c.querySelector('[data-ver]')?.addEventListener('click', () => document.getElementById('asisTam')?.click()); });
   log.scrollTop = log.scrollHeight;
   const enviar = document.querySelector('#asisForm .b'); if (enviar) enviar.disabled = asis.ocupado;
   const adj = document.getElementById('asisAdj'); if (adj) { adj.hidden = !asis.archivo; adj.querySelector('span').textContent = asis.archivo?.file.name ?? ''; }
+  // un cambio de apariencia que aún no se confirma se ve de prueba mientras su tarjeta está abierta
+  hojaAsis('estiloPrueba').textContent = asis.turnos.flatMap((t) => !t.propuesta?.estado || t.propuesta.estado === 'aplicando' ? (t.propuesta?.apariencia ?? []).map((a) => a.css ?? '') : []).join('\n');
+  guardarConvs();
+  const lado = document.getElementById('asisConvs');
+  if (lado) { lado.innerHTML = asis.convs.length ? asis.convs.map((x) => `<button type="button" class="asis-conv${x.id === asis.conv ? ' act' : ''}" data-conv="${esc(x.id)}"${x.id === asis.conv ? ' aria-current="true"' : ''}><span>${esc(x.titulo)}</span><small>${esc(new Date(x.t).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</small></button>`).join('') : '<p class="muted">Aquí quedan tus conversaciones.</p>';
+    lado.querySelectorAll('[data-conv]').forEach((b) => b.onclick = () => abrirConv(b.dataset.conv)); }
 }
 // Aplicar, cancelar o deshacer una propuesta. Al aplicar o deshacer se vuelve a pintar la pantalla del CRM que esté abierta.
 async function resolverProp(id, que) {
@@ -417,8 +455,22 @@ async function resolverProp(id, que) {
   const r = await llamar('asistente', { accion: que, id, contenido, archivo });
   if (!r.ok) { p.estado = /venció|ya no está|No se aplicó|ya se aplicó/.test(r.error ?? '') ? 'fallida' : antes; p.msg = r.error && r.error !== 'error de conexión' ? r.error : 'No se pudo. Intenta de nuevo.'; return pintarAsis(); }
   if (que === 'aplicar') { p.estado = 'aplicada'; p.deshacer = r.deshacer; p.enlace = r.archivo?.enlace; if (p.archivo && r.archivo) { p.archivo.nombre = r.archivo.nombre; asis.archivo = null; } } else p.estado = 'deshecha';
+  if (r.apariencia) await cargarEstilos();
   p.msg = r.aviso || ''; pintarAsis(); aviso(que === 'aplicar' ? 'Cambio aplicado.' : 'Se deshizo el cambio.');
-  if (vista && document.getElementById('m') && !document.querySelector('dialog.ventana')) ir(location.hash.slice(1) || vista);
+  if (vista && document.querySelector('#app main') && !document.querySelector('dialog.ventana')) ir(location.hash.slice(1) || vista);
+}
+// Lo que la persona tiene abierto, resumido (etiquetas, clases y un poco de texto): el asistente lo usa cuando le piden cambiar cómo se ve algo.
+function pantallaAsis() {
+  const sal = []; let n = 0;
+  const ver = (el, prof) => { const vistos = new Map();
+    for (const h of el?.children ?? []) { if (n >= 150) return; if (h.hidden || /^(script|style|svg|option|br|template)$/i.test(h.tagName)) continue;
+      const cls = [...h.classList].slice(0, 4).map((c) => '.' + c).join(''), firma = h.tagName + cls, van = (vistos.get(firma) ?? 0) + 1; vistos.set(firma, van); if (van > 2) continue; // de lo repetido (filas, tarjetas) bastan dos
+      const txt = [...h.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent.trim()).join(' ').trim().slice(0, 30);
+      sal.push(`${'  '.repeat(prof)}${h.tagName.toLowerCase()}${h.id ? '#' + h.id : ''}${cls}${txt ? ` "${txt}"` : ''}`); n++; if (prof < 8) ver(h, prof + 1); } };
+  sal.push('main'); ver(document.querySelector('#app main'), 1); n = Math.min(n, 120); sal.push('header'); ver(document.querySelector('#app header'), 1);
+  const raiz = [...document.styleSheets].flatMap((h) => { try { return [...h.cssRules]; } catch { return []; } }).find((r) => r.selectorText === ':root'), cs = getComputedStyle(document.documentElement);
+  const variables = raiz ? [...raiz.style].filter((x) => x.startsWith('--')).map((x) => `${x}: ${cs.getPropertyValue(x).trim()}`).filter((x) => x.length < 60).slice(0, 80).join('; ') : '';
+  return { ruta: location.hash, variables, esquema: sal.join('\n').slice(0, 6000) };
 }
 async function preguntarAsis(texto) {
   texto = String(texto ?? '').trim(); if (!texto || asis.ocupado) return;
@@ -426,7 +478,7 @@ async function preguntarAsis(texto) {
   const historial = asis.turnos.filter((t) => !t.error).slice(-12).map((t) => ({ de: t.de, texto: t.texto + (t.adjunto ? `\n[Archivo adjunto: ${t.adjunto}]` : '') + (t.propuesta ? `\n[Propuesta ${t.propuesta.estado ?? 'sin confirmar todavía'}]` : '') }));
   const a = asis.archivo; asis.turnos.push({ de: 'yo', texto, adjunto: a && a.texto == null ? a.file.name : undefined }); asis.ocupado = true; pintarAsis(); // el nombre del archivo se muestra solo la primera vez que se envía
   const archivo = a ? { nombre: a.file.name, ...(a.texto != null ? { texto: a.texto } : { contenido: await leerB64(a.file) }) } : undefined;
-  const r = await llamar('asistente', { accion: 'equipo', pregunta: texto, historial, archivo }).catch(() => ({ error: 'No hubo conexión. Intenta de nuevo.' }));
+  const r = await llamar('asistente', { accion: 'equipo', pregunta: texto, historial, archivo, pantalla: pantallaAsis() }).catch(() => ({ error: 'No hubo conexión. Intenta de nuevo.' }));
   if (a && r.archivo_texto !== undefined) a.texto = r.archivo_texto; // el archivo se sube una sola vez; después va solo el comienzo de su texto
   asis.ocupado = false; asis.turnos.push(r.respuesta ? { de: 'asistente', texto: r.respuesta, propuesta: r.propuesta ?? undefined } : { de: 'asistente', texto: r.error && r.error !== 'error de conexión' ? r.error : 'No pude responder. Intenta de nuevo.', error: true }); pintarAsis();
   document.getElementById('asisTxt')?.focus();
@@ -443,21 +495,25 @@ function dictarAsis() {
   mic.setAttribute('aria-pressed', 'true'); mic.setAttribute('aria-label', 'Detener el dictado y enviar');
   try { rec.start(); } catch { asis.rec = null; mic.setAttribute('aria-pressed', 'false'); }
 }
-const quitarAsis = () => { asis.rec?.stop(); document.getElementById('asisBtn')?.remove(); document.getElementById('asis')?.remove(); asis.turnos = []; asis.ocupado = false; asis.archivo = null; };
+const quitarAsis = () => { asis.rec?.stop(); document.getElementById('asisBtn')?.remove(); document.getElementById('asis')?.remove(); document.getElementById('estiloCrm')?.remove(); document.getElementById('estiloPrueba')?.remove(); Object.assign(asis, { turnos: [], ocupado: false, archivo: null, conv: null, convs: [] }); };
 function montarAsis() {
   if (yo?.rol === 'junta' || document.getElementById('asisBtn')) return;
+  leerConvs(); cargarEstilos();
   const b = document.createElement('button'); b.id = 'asisBtn'; b.type = 'button'; b.className = 'asis-btn'; b.setAttribute('aria-haspopup', 'dialog'); b.innerHTML = `${ICONO_ASIS}<span>Asistente</span>`;
   const p = document.createElement('section'); p.id = 'asis'; p.className = 'asis'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Asistente de Vera');
-  p.innerHTML = `<div class="asis-cab">${ICONO_ASIS}<div><b>Asistente</b><small>Consulta y cambia el CRM. Tú confirmas cada cambio.</small></div><button type="button" class="enlace" id="asisNuevo">Nueva</button><button type="button" class="icono" id="asisX" aria-label="Cerrar el asistente">${trazoAsis('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
+  p.innerHTML = `<aside class="asis-lado" aria-label="Conversaciones"><button type="button" class="b" id="asisNueva">Nueva conversación</button><div id="asisConvs"></div></aside>
+    <div class="asis-cuerpo"><div class="asis-cab">${ICONO_ASIS}<div><b>Asistente</b><small>Consulta y cambia el CRM. Tú confirmas cada cambio.</small></div><button type="button" class="enlace" id="asisNuevo">Nueva</button><button type="button" class="icono" id="asisTam" aria-pressed="false" aria-label="Ampliar el asistente" title="Ampliar o reducir">${ICONO_AMPLIAR}</button><button type="button" class="icono" id="asisX" aria-label="Cerrar el asistente">${trazoAsis('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
     <div class="asis-log" id="asisLog" role="log" aria-live="polite"></div>
     <div class="asis-adj" id="asisAdj" hidden>${ICONO_CLIP}<span></span><button type="button" class="enlace" id="asisAdjX" aria-label="Quitar el archivo adjunto">Quitar</button></div>
     <form id="asisForm"><input type="file" id="asisArch" hidden accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.docx,.doc,.csv,.msg,.eml">
       <button type="button" class="icono" id="asisClip" aria-label="Adjuntar un archivo">${ICONO_CLIP}</button>${Voz ? `<button type="button" class="icono" id="asisMic" aria-pressed="false" aria-label="Dictar">${ICONO_MIC}</button>` : ''}
-      <label class="sr" for="asisTxt">Tu mensaje</label><textarea id="asisTxt" rows="1" maxlength="2000" placeholder="Escribe o dicta"></textarea><button class="b">Enviar</button></form>`;
+      <label class="sr" for="asisTxt">Tu mensaje</label><textarea id="asisTxt" rows="1" maxlength="2000" placeholder="Escribe o dicta"></textarea><button class="b">Enviar</button></form></div>`;
   document.body.append(b, p);
-  const abrir = (si) => { p.hidden = !si; b.hidden = si; if (si) { pintarAsis(); p.querySelector('textarea').focus(); } else { asis.rec?.stop(); b.focus(); } };
+  const tam = p.querySelector('#asisTam'), ponTam = () => { p.classList.toggle('grande', asis.grande); tam.setAttribute('aria-pressed', String(asis.grande)); tam.setAttribute('aria-label', asis.grande ? 'Reducir el asistente' : 'Ampliar el asistente'); };
+  const abrir = (si) => { p.hidden = !si; b.hidden = si; if (si) { ponTam(); pintarAsis(); p.querySelector('textarea').focus(); } else { asis.rec?.stop(); b.focus(); } };
   b.onclick = () => abrir(true); p.querySelector('#asisX').onclick = () => abrir(false);
-  p.querySelector('#asisNuevo').onclick = () => { if (!asis.ocupado) { asis.turnos = []; asis.archivo = null; pintarAsis(); } };
+  tam.onclick = () => { asis.grande = !asis.grande; ponTam(); pintarAsis(); };
+  p.querySelectorAll('#asisNuevo, #asisNueva').forEach((x) => x.onclick = () => abrirConv(null));
   p.addEventListener('keydown', (e) => { if (e.key === 'Escape') abrir(false); });
   const t = p.querySelector('textarea'), f = p.querySelector('form'), arch = p.querySelector('#asisArch');
   t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
@@ -468,7 +524,6 @@ function montarAsis() {
   p.querySelector('#asisAdjX').onclick = () => { asis.archivo = null; pintarAsis(); };
   p.querySelector('#asisMic')?.addEventListener('click', dictarAsis);
 }
-
 // Invitación por correo: el enlace solo se gasta al pulsar el botón; luego cada quien crea su contraseña.
 function pantallaInvitacion(token, tipo) {
   app.innerHTML = `<form class="login card" id="f"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"><h2>Bienvenido al CRM</h2>

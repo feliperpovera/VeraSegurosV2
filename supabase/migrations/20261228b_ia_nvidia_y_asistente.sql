@@ -103,3 +103,4 @@ revoke execute on function public.carpeta_subcarpetas(text[]) from public, anon,
 -- 12. Tareas (2026-12-28, migración asistente_tareas_eliminar_y_masivo): tabla tarea_eliminada y disparadores (lo que elimina una persona queda guardado, se puede reponer
 --     y la tarea automática con esa clave no vuelve a nacer); cualquier empleado puede eliminar tareas; asistente_ejecutar acepta eliminar y reponer y hasta 500 cambios.
 -- 13. Apariencia (migración asistente_apariencia): tabla crm_estilo (reglas CSS para todos, solo gerentes, o solo para quien las pidió).
+-- 14. Migraciones asistente_archivos_y_nombres y archivo_crm_con_cliente: vista archivo_crm (todo lo que se puede abrir, con la marca lista), función sin_tildes y hasta 1000 cambios por propuesta.
