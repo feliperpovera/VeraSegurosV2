@@ -271,7 +271,8 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
       if (c.function?.name === "proponer") {
         const p = await proponer(sb, emp, arg, adjunto, clases); consultas.push(`proponer: ${String(arg.resumen ?? "").slice(0, 80)}${p.error ? ` → ${p.error}` : ""}`);
         if (p.propuesta) { const n = Number(p.propuesta.total ?? 0), cuantos = n > 1 && !String(p.propuesta.resumen).includes(String(n)) ? ` Son ${n} registros.` : "";
-          return fin(`Te propongo esto: ${String(p.propuesta.resumen).replace(/\.+$/, "")}.${cuantos} Revisa el detalle y pulsa **Aplicar**.`, p.propuesta); } // se corta aquí: la confirma la persona
+          const esPedido = (Array.isArray(arg?.cambios) ? arg.cambios : []).some((x: any) => x?.tabla === "crm_pedido" && x?.accion === "crear");
+          return fin(`Te propongo esto: ${String(p.propuesta.resumen).replace(/\.+$/, "")}.${cuantos} Revisa el detalle y pulsa **Aplicar**.${esPedido ? `\n\nEsto hay que programarlo: al aplicar queda como pedido para Claude Code, que lo programa, lo prueba y lo publica.${emp.id && !(await db.from("maestro").select("empleado_id").eq("empleado_id", emp.id).maybeSingle()).data ? " Antes lo aprueba Felipe." : ""} Suele tardar entre una y varias horas; cuando quede te llega una tarea.` : ""}`, p.propuesta); } // se corta aquí: la confirma la persona
         mensajes.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify({ error: p.error, ayuda: "Corrige la propuesta y vuelve a llamar proponer. Si el error es por un id, búscalo con consultar y propón de nuevo: no digas que un registro no existe sin haberlo buscado. Pregunta a la persona solo lo que de verdad falte." }) });
       } else {
         const sql = String(arg.sql ?? "").trim().replace(/;\s*$/, ""); consultas.push(sql);
