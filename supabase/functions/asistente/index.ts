@@ -141,11 +141,13 @@ Deno.serve(async (req) => {
         return res({ modelo: b.modelo, estado: r.status, cabeceras, cabecera_ms, primer_token, total_ms: Date.now() - t0, razonamiento_letras: razon, entrada_letras: user.length, uso, texto: String(texto).slice(0, 300) });
       }
       if (b.accion === "sonda_doc") { // prueba cruda de los lectores de documentos de NVIDIA con una imagen pública (la de ejemplo de su página). No guarda nada.
-        const img = new Uint8Array(await (await fetch(String(b.imagen), { signal: AbortSignal.timeout(20_000) })).arrayBuffer()), llave = Deno.env.get("NVIDIA_API_KEY"), t0 = Date.now(); let r: Response;
+        const ti = Date.now(); let img: Uint8Array; try { img = new Uint8Array(await (await fetch(String(b.imagen), { signal: AbortSignal.timeout(20_000) })).arrayBuffer()); } catch (e) { return res({ etapa: "bajar la imagen", seg: +((Date.now() - ti) / 1000).toFixed(1), error: String((e as Error).message ?? e) }); }
+        const llave = Deno.env.get("NVIDIA_API_KEY"), t0 = Date.now(); let r: Response; try {
         if (b.destino === "ocr") { let bin = ""; for (let i = 0; i < img.length; i += 0x8000) bin += String.fromCharCode(...img.subarray(i, i + 0x8000));
           r = await fetch(`https://ai.api.nvidia.com/v1/cv/${b.modelo}`, { method: "POST", headers: { authorization: `Bearer ${llave}`, accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ input: [{ type: "image_url", url: `data:image/jpeg;base64,${btoa(bin)}` }] }), signal: AbortSignal.timeout(Number(b.espera) || 45_000) });
         } else { const f = new FormData(); f.append("document", new Blob([img], { type: "image/jpeg" }), "pagina.jpg"); if (b.opciones !== false) f.append("options", new Blob([JSON.stringify({ decoding: { max_output_tokens: 2048 } })], { type: "application/json" }));
           r = await fetch(`https://ai.api.nvidia.com/v1/retrieval/${b.modelo}/parse`, { method: "POST", headers: { authorization: `Bearer ${llave}`, accept: "application/json" }, body: f, signal: AbortSignal.timeout(Number(b.espera) || 45_000) }); }
+        } catch (e) { return res({ etapa: "llamar al lector", destino: b.destino, modelo: b.modelo, imagen_kb: Math.round(img.length / 1024), seg: +((Date.now() - t0) / 1000).toFixed(1), error: String((e as Error).message ?? e) }); }
         const t = await r.text(); return res({ destino: b.destino, modelo: b.modelo, imagen_kb: Math.round(img.length / 1024), estado: r.status, seg: +((Date.now() - t0) / 1000).toFixed(1), respuesta: t.slice(0, 500) });
       }
       if (b.accion === "sonda_lector") { // prueba del lector de documentos con un escaneado que está en la cola del correo. No guarda nada.
