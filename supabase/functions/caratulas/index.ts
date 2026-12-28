@@ -108,7 +108,7 @@ async function leerAbierto(bytes: Uint8Array, pistas = "") {
   } catch { /* con otra clave o dañado: se intenta por las fotos y, si tampoco, queda como con clave o error */ }
   const r = t.length >= 200 ? await ia("lectura", { system: INSTRUCCION, user: `<documento>\n${t}\n</documento>`, esquema: ESQUEMA, max: 16000, espera: 110_000 })
     // Escaneado: si los modelos no responden ("IA saturada") se queda en cola para el reintento de la hora siguiente; si el PDF no trae fotos legibles queda como error.
-    : await ia("vision", { system: INSTRUCCION, user: "El documento está escaneado: léelo de las imágenes de sus páginas.", pdf: bytes, esquema: ESQUEMA, max: 16000, espera: 50_000 });
+    : await ia("vision", { system: INSTRUCCION, user: "El documento está escaneado: léelo de las imágenes de sus páginas.", pdf: bytes, esquema: ESQUEMA, max: 16000, espera: 90_000, claude: "claude-sonnet-5-6" });
   if (r.fin !== "ok" || !r.d) throw new Error(`La IA no leyó el documento (${r.fin})`);
   // Control de lo que un modelo abierto puede confundir: un número de 16 o más dígitos (cotización o referencia de pago) o que no está escrito en el documento,
   // y todo lo leído de fotos. Queda como duda, así la póliza entra a Por revisar en vez de darse por buena.

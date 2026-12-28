@@ -12,7 +12,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
 import { getResolvedPDFJS } from "npm:unpdf@0.12.1";
 import { decodeBase64 } from "jsr:@std/encoding@1/base64";
-import { conNvidia, ia, plan } from "../_shared/ia.ts";
+import { conNvidia, ia, imagenesConClaude, plan } from "../_shared/ia.ts";
 import { ESQUEMA, ESQUEMA_CLAUSULADO, ESQUEMA_CORREO, ESQUEMA_SABER, INSTRUCCION, INSTRUCCION_CLAUSULADO, INSTRUCCION_CORREO, INSTRUCCION_SABER, mensaje, TEMAS } from "./esquema.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 export const PRECIO: Record<string, { entra: number; sale: number }> = { "claude-haiku-5-5": { entra: 0.1, sale: 0.5 }, "claude-sonnet-5-6": { entra: 2, sale: 10 } }; // USD por millón de tokens; en lote (Batch API) es la mitad
@@ -107,8 +107,8 @@ async function leerPdf(base: { ruta: string; tipo: unknown; periodo: unknown }, 
   if (t.error) { await cargar({ ...meta, error: t.error }); return { ruta, estado: t.error }; }
   if (t.texto!.length >= 200) { await cargar({ ...meta, texto: t.texto }); return { ruta, estado: "texto", ...ver }; }
   // Escaneado: la IA lo lee directamente (antes era OCR en el Mac). Solo documentos cortos y, con Claude, con cupo, para no gastar de más.
-  const nv = await conNvidia(), modelo = String(base.periodo ?? "") >= ((await conf("lectura_precisa_desde")) || "999999") ? "claude-sonnet-5-6" : "claude-haiku-5-5";
-  if (t.cifrado || t.paginas! > 12 || bytes.length > 8e6 || (!nv && (await cupoIA()).cupo < 0.5)) { await cargar({ ...meta, texto: t.texto }); return { ruta, estado: "imagen", ...ver }; }
+  const pago = await imagenesConClaude(), modelo = String(base.periodo ?? "") >= ((await conf("lectura_precisa_desde")) || "999999") ? "claude-sonnet-5-6" : "claude-haiku-5-5";
+  if (t.cifrado || t.paginas! > 12 || bytes.length > 8e6 || (pago && (await cupoIA()).cupo < 0.5)) { await cargar({ ...meta, texto: t.texto }); return { ruta, estado: "imagen", ...ver }; }
   try {
     const r = await leer(modelo, `<archivo>${ruta}</archivo>\nEl documento está escaneado: léelo de las imágenes de sus páginas.`, bytes), usd = +r.usd.toFixed(4);
     const { error } = ensayo ? await db.from("lectura_lote").insert({ id: `ensayo:${crypto.randomUUID()}`, modelo: r.modelo, docs: 1, estimado: usd, usd, estado: "terminado", terminado: new Date().toISOString() })

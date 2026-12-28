@@ -2,6 +2,8 @@
 // API compatible con OpenAI, secreto NVIDIA_API_KEY); con "anthropic" sigue en Claude (ANTHROPIC_API_KEY). Los chats (función asistente) siempre usan NVIDIA.
 // Qué modelo hace cada trabajo: config_interna.ia_modelos, JSON {trabajo: [modelos en orden]}. Si el primero falla, está saturado o lo retiran, sigue el siguiente.
 // Un modelo escrito con ":pensar" al final razona antes de responder (más lento: úsese solo donde la medición muestre que mejora). Sin eso responde directo.
+// Escaneados: con config_interna.ia_imagenes = "claude" (como quedó el 2026-12-28, porque NVIDIA no estaba sirviendo imágenes) los lee Claude directamente del PDF;
+// con "nvidia" van al lector de documentos de NVIDIA y, si falla, al modelo que ve imágenes.
 // Cada llamada se suma en ia_uso (día, trabajo, modelo, tokens) para ver el consumo en el CRM.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
@@ -29,14 +31,15 @@ export type Pedido = {
 };
 export type Respuesta = { d: any; texto: string; mensaje: any; entra: number; sale: number; fin: string; usd: number; modelo: string; ms: number };
 
-let guardado: { t: number; nvidia: boolean; modelos: Record<string, string[]> } | null = null;
+let guardado: { t: number; nvidia: boolean; imagenes: string; modelos: Record<string, string[]> } | null = null;
 export async function plan() {
   if (guardado && Date.now() - guardado.t < 60_000) return guardado;
-  const { data } = await db.from("config_interna").select("k,v").in("k", ["ia_proveedor", "ia_modelos"]), c = Object.fromEntries((data ?? []).map((x) => [x.k, x.v]));
+  const { data } = await db.from("config_interna").select("k,v").in("k", ["ia_proveedor", "ia_modelos", "ia_imagenes"]), c = Object.fromEntries((data ?? []).map((x) => [x.k, x.v]));
   let m: Record<string, string[]> = {}; try { m = JSON.parse(c.ia_modelos || "{}"); } catch { /* configuración dañada: usa los modelos por defecto */ }
-  return guardado = { t: Date.now(), nvidia: c.ia_proveedor === "nvidia" && !!Deno.env.get("NVIDIA_API_KEY"), modelos: { ...DEFECTO, ...m } };
+  return guardado = { t: Date.now(), nvidia: c.ia_proveedor === "nvidia" && !!Deno.env.get("NVIDIA_API_KEY"), imagenes: c.ia_imagenes === "nvidia" || !Deno.env.get("ANTHROPIC_API_KEY") ? "nvidia" : "claude", modelos: { ...DEFECTO, ...m } };
 }
 export const conNvidia = async () => (await plan()).nvidia;
+export const imagenesConClaude = async () => { const p = await plan(); return !p.nvidia || p.imagenes === "claude"; }; // ¿un escaneado se va a cobrar en Claude?
 const anotar = (trabajo: string, modelo: string, entra: number, sale: number, ok: boolean) =>
   db.rpc("ia_anotar", { p_trabajo: trabajo, p_modelo: modelo, p_entra: entra, p_sale: sale, p_ok: ok }).then(() => {}, () => {}); // el contador nunca tumba una lectura
 
@@ -44,7 +47,7 @@ const anotar = (trabajo: string, modelo: string, entra: number, sale: number, ok
 // Si ningún modelo responde lanza "IA saturada": quien llama deja el trabajo en la fila para la siguiente vuelta.
 export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
   const p = await plan(), uno = o.modelo?.includes("/") ? o.modelo : null;
-  if (!uno && !o.soloNvidia && !p.nvidia) return claude(trabajo, o);
+  if (!uno && !o.soloNvidia && (!p.nvidia || (o.pdf && p.imagenes === "claude"))) return claude(trabajo, o);
   const llave = Deno.env.get("NVIDIA_API_KEY"); if (!llave) throw new Error("Falta la llave de NVIDIA (secreto NVIDIA_API_KEY)");
   const modelos = uno ? [uno] : p.modelos[trabajo] ?? DEFECTO.lectura, t0 = Date.now(), espera = o.espera ?? 90_000, fallas: string[] = [];
   let mensajes = o.mensajes as any[] | undefined;
