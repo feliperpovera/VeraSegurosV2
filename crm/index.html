@@ -81,6 +81,11 @@ body:has(#app>header) #temaFijo{display:none}
 #pilar{width:calc(100% - 28px);max-width:1280px;margin:14px auto 0;padding:0 6px}#pilar .segmento{background:var(--panel);box-shadow:var(--sombra)}
 /* ── página: panel contenedor grande y redondeado ── */
 #app>main{width:calc(100% - 28px);max-width:1280px;margin:14px auto 40px;padding:28px 26px 56px;background:var(--panel);border:1px solid var(--borde-panel);border-radius:28px;box-shadow:var(--sombra-panel)}
+/* ── pie: enlace al portal de clientes; mismos colores de la barra para que se lea en los tres temas ── */
+.pie-crm{display:flex;align-items:center;gap:10px;width:fit-content;max-width:calc(100% - 28px);min-height:44px;margin:0 auto 28px;padding:0 18px;border-radius:999px;font-size:13px;color:var(--bar-ink);background:var(--bar-solido);box-shadow:0 0 0 1px var(--bar-borde)}
+.pie-crm a{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+:root[data-tema=medio] .pie-crm{--foco:#8fd8bf}
+@media (max-width:720px){.pie-crm{margin-bottom:84px}} /* en el celular queda encima del botón del asistente, no debajo */
 h1{font-family:var(--font-display);font-size:32px;font-weight:600;line-height:1.1;letter-spacing:-.022em;margin:0 0 16px;text-wrap:balance}
 h2{font-size:17px;font-weight:600;letter-spacing:-.012em;margin:0 0 12px}
 .cab{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;margin-bottom:20px}.cab h1{margin:0}
@@ -282,7 +287,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .asis textarea:focus-visible{outline:0;border-color:var(--foco);box-shadow:var(--aro)}
 @media (max-width:560px){.asis{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0;border:0}.asis-btn{right:14px;bottom:14px}}
 @media (prefers-reduced-motion:reduce){.asis-p i{animation:none}}
-@media print{.asis,.asis-btn{display:none!important}}
+@media print{.asis,.asis-btn,.pie-crm{display:none!important}}
 .asis-prop{margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline);white-space:normal;display:grid;gap:8px}.asis-prop p{margin:0}.asis-prop .fila{gap:8px}.asis-prop .b,.asis-prop .s{min-height:40px}
 .asis-doc{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;margin:3px 0;border:1px solid var(--hairline);border-radius:10px;background:var(--parchment);font-weight:600;font-size:13.500px;text-decoration:none;white-space:normal;overflow-wrap:anywhere;max-width:100%}.asis-doc svg{width:16px;height:16px;flex:none}.asis-doc:hover{background:var(--hover)}
 .asis{flex-direction:row}.asis-cuerpo{flex:1;min-width:0;display:flex;flex-direction:column}.asis-lado{display:none}.asis-cambio ul{margin:4px 0 0;padding-left:18px}
@@ -301,6 +306,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <body>
 <div id="temaFijo"></div>
 <div id="app"><main><div class="cargando" role="status" aria-label="Cargando"><i></i><i></i><i></i></div></main></div>
+<footer class="pie-crm"><span>Vera Seguros</span><span aria-hidden="true">·</span><a href="/portal-clientes/" target="_blank" rel="noopener">Portal de clientes<span class="sr"> (abre en otra pestaña)</span></a></footer>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 // Toda lectura que falle avisa y deja reintentar (antes la pantalla quedaba vacía sin decir por qué).

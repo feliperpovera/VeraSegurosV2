@@ -306,6 +306,7 @@ const footerEn = () => `<footer class="v-foot">
           <span>Edificio Platinum Superior<br>Cra 25 # 1A Sur 155, Office 1540<br>Medellín, Colombia</span>
           <a href="tel:+573156705627">+57 315 670 5627</a>
           <a href="mailto:Info@veraseguros.com">Info@veraseguros.com</a>
+          <a href="/portal-clientes/">Client portal</a>
           <a href="${WA('Hi Vera Seguros! (English, please) I would like advice.')}" target="_blank" rel="noopener">WhatsApp: +57 315 670 5627</a>
         </div>
       </div>
@@ -344,6 +345,7 @@ const footer = () => `<footer class="v-foot">
           <span>Edificio Platinum Superior<br>Cra 25 # 1A Sur 155, Oficina 1540<br>Medellín, Colombia</span>
           <a href="tel:+573156705627">315 670 5627</a>
           <a href="mailto:Info@veraseguros.com">Info@veraseguros.com</a>
+          <a href="/portal-clientes/">Portal de clientes</a>
           <a href="${WA('Hola Vera Seguros, quiero asesoría.')}" target="_blank" rel="noopener">WhatsApp: 315 670 5627</a>
         </div>
       </div>
