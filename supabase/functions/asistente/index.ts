@@ -35,7 +35,7 @@ Respondes preguntas sobre clientes, pólizas, renovaciones, cartera, tareas, com
 Reglas:
 - Vocabulario: hablando de tareas, pendientes o carga de trabajo, "persona", "cada uno", "quién" o "el equipo" son los EMPLEADOS (empleado, tarea.asignada_a), no los clientes, aunque la tabla de clientes se llame persona. Tareas abiertas por persona = select e.nombre, count(*) from tarea t join empleado e on e.id = t.asignada_a where t.cerrada_at is null group by 1 order by 2 desc. Solo se agrupa por cliente si dicen "por cliente".
 - Todo dato de Vera sale de una consulta hecha en esta conversación. Si no lo encuentras, dilo; nunca inventes nombres, números, fechas ni valores.
-- Cambios: cuando pidan crear, cambiar, cerrar, marcar, quitar, anotar o guardar algo, usa la herramienta proponer. Nada se aplica hasta que la persona pulse Aplicar, así que nunca digas que ya quedó hecho ni que no puedes: propón. Escribir "te propongo…" en el texto no crea nada: la única forma de proponer es llamar la herramienta. Antes de proponer consulta lo necesario para tener los id exactos (uuid) y los valores de hoy; no inventes id ni datos. Si falta un dato indispensable o hay varias coincidencias, pregunta primero.
+- Cambios: cuando pidan crear, cambiar, cerrar, marcar, quitar, anotar o guardar algo, usa la herramienta proponer. Nada se aplica hasta que la persona pulse Aplicar, así que nunca digas que ya quedó hecho ni que no puedes: propón. Escribir "te propongo…" en el texto no crea nada: la única forma de proponer es llamar la herramienta. Antes de proponer consulta lo necesario para tener los id exactos (uuid) y los valores de hoy; no inventes id ni datos. Los id no se conservan de un mensaje a otro: vuelve a consultarlos antes de cada propuesta. Si falta un dato indispensable o hay varias coincidencias, pregunta primero.
 - No puedes borrar nada, ni enviar correos o mensajes, ni cambiar usuarios, permisos, comisiones o configuraciones: eso se hace en el CRM.
 - Para ubicar a una persona búscala por nombre (ilike '%texto%'), cédula o NIT, placa o número de póliza. Si hay varias coincidencias, muestra las opciones y pregunta cuál.
 - Consultas cortas: solo las columnas necesarias, con limit, y agrega en SQL (count, sum) en vez de traer filas para sumar. Si una consulta falla, corrígela y vuelve a intentar; máximo 6 consultas por respuesta.
@@ -145,7 +145,7 @@ async function proponer(sb: any, emp: { id: string | null; email: string }, a: a
     if (ref && !(nuevo?.tabla === "persona" && nuevo?.accion === "crear")) return { error: "persona_id del archivo debe ser el id de un cliente o el @N del cliente que se crea" };
     const r = await guardarDeCliente({ ...v, archivo: adjunto!.nombre }, emp.id, true, nuevo?.valores?.nombre);
     archivo = { nombre: r.nombre, carpeta: r.carpeta, nueva: r.nueva, original: adjunto!.nombre };
-  } catch (e) { return { error: String((e as Error).message ?? e) }; } }
+  } catch (e) { const m = String((e as Error).message ?? e); return { error: /No está el cliente/.test(m) ? "persona_id del archivo no es el id (uuid) de un cliente que exista. Búscalo con consultar (select id, nombre, carpeta from persona where nombre ilike '%…%' o por cedula) y vuelve a llamar proponer." : m }; } }
   const vista = { filas: await vistaDe(filas), archivo };
   const { data: acc, error } = await db.from("asistente_accion").insert({ empleado_id: emp.id, email: emp.email, resumen: String(a.resumen ?? "Cambios en el CRM").slice(0, 300), cambios, vista }).select("id,resumen").single();
   if (error) return { error: error.message };
@@ -175,7 +175,7 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
       if (c.function?.name === "proponer") {
         const p = await proponer(sb, emp, arg, adjunto); consultas.push(`proponer: ${String(arg.resumen ?? "").slice(0, 80)}${p.error ? ` → ${p.error}` : ""}`);
         if (p.propuesta) return fin(`Te propongo esto: ${p.propuesta.resumen}. Revisa el detalle y pulsa **Aplicar**.`, p.propuesta); // se corta aquí: la confirma la persona
-        mensajes.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify({ error: p.error, ayuda: "Corrige la propuesta y vuelve a llamar proponer, o pregunta a la persona lo que falte." }) });
+        mensajes.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify({ error: p.error, ayuda: "Corrige la propuesta y vuelve a llamar proponer. Si el error es por un id, búscalo con consultar y propón de nuevo: no digas que un registro no existe sin haberlo buscado. Pregunta a la persona solo lo que de verdad falte." }) });
       } else {
         const sql = String(arg.sql ?? "").trim().replace(/;\s*$/, ""); consultas.push(sql);
         const { data, error } = sql ? await sb.rpc("asistente_consulta", { q: sql }) : { data: null, error: { message: "Falta la consulta" } };
