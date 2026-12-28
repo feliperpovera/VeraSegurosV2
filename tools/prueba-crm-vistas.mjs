@@ -115,6 +115,11 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
   // Una sola vigencia (Cumplimiento): termina, no "vence", y no se pinta como alarma.
   const uv = G.gruposSeguros([pol('13', 'Cumplimiento', { renovacion: 'una_vigencia' }), pol('14', 'Autos', { renovacion: 'pendiente' })], {}, yoCli);
   assert(uv.includes('Termina en 100 días') && uv.includes('Vence en 100 días') && !/undefined|NaN/.test(uv), 'una sola vigencia termina, no vence'); }
+// Asistente: el texto del modelo se escapa completo y solo se arman negritas, código y tablas.
+{ const tx = new Function('esc', toma('\nfunction textoAsis(', '\n}\n') + '\n}\nreturn textoAsis;')((v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+  const h = tx('**Total:** $1.200\n<img src=x onerror=alert(1)>\n| Cliente | Prima |\n|---|---|\n| Ana | $900 |\nfin');
+  assert(h.includes('<b>Total:</b>') && !h.includes('<img') && h.includes('&lt;img') && h.includes('<th>Cliente</th>') && h.includes('<td>$900</td>') && !h.includes('---') && h.endsWith('fin'), 'asistente: texto seguro');
+  console.log('ok asistente'); }
 console.log('HUMO_OK');
 // Embudo de autos: 5 personas, una por paso (la 5 compró sin marcar interés y cuenta en todos los pasos).
 { const dia = (d) => new Date(Date.now() - d * 864e5).toISOString(), caso = (tel, x) => ({ tel, nombre: 'C' + tel, origen: 'Orgánico', canal: 'Cotizador web', producto: 'Autos', estado: 'cotizado', inicio: dia(5), ultima: dia(1), ...x });

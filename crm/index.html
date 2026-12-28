@@ -262,6 +262,27 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:430px){.kpis{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #finDentro>.cab h1{font-size:22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.asis-btn{position:fixed;right:20px;bottom:20px;z-index:70;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px 0 14px;border:0;border-radius:999px;background:var(--navy);color:#fff;font:600 15px/1 var(--font);box-shadow:var(--sombra-alta);cursor:pointer;transition:background-color .15s}
+.asis-btn:hover{background:var(--navy-hover)}.asis-btn:focus-visible{outline:0;box-shadow:var(--aro),var(--sombra-alta)}
+.asis{position:fixed;right:20px;bottom:20px;z-index:71;display:flex;flex-direction:column;width:min(430px,calc(100vw - 24px));height:min(660px,calc(100dvh - 32px));background:var(--canvas-alto);color:var(--ink);border:1px solid var(--hairline);border-radius:16px;box-shadow:var(--sombra-alta);overflow:hidden}
+.asis-cab{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;background:var(--navy);color:#fff}.asis-cab>div{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.asis-cab small{color:var(--on-dark-2);font-size:12.5px}
+.asis-cab button{color:#fff;min-height:44px;min-width:44px;padding:0 8px}.asis-cab button:hover{background:rgba(255,255,255,.14);text-decoration:none}.asis-cab .enlace{border-radius:980px;padding:0 12px}
+.asis-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--canvas)}
+.asis-m{max-width:90%;padding:10px 12px;border-radius:12px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.asis-m.yo{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.asis-m.el{align-self:flex-start;background:var(--canvas-alto);border:1px solid var(--hairline);border-bottom-left-radius:4px}
+.asis-m.mal{background:var(--bad-f);border-color:var(--bad-suave);color:var(--bad)}
+.asis-m table{font-size:13px;white-space:normal;overflow-wrap:normal;margin:6px 0}.asis-m.el:has(table){max-width:100%}.asis-m .scroll{max-width:100%;overflow-x:auto}.asis-m code{font-size:13px;background:var(--parchment);padding:1px 4px;border-radius:4px}
+.asis-vacio{margin:auto 0;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.asis-vacio p{margin:0 0 4px}.asis-vacio button{text-align:left;white-space:normal;height:auto;min-height:44px}
+.asis-p i{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--ink-3);animation:asisp 1.2s infinite ease-in-out}.asis-p i:nth-child(2){animation-delay:.15s}.asis-p i:nth-child(3){animation-delay:.3s}
+@keyframes asisp{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.asis form{display:flex;gap:8px;align-items:flex-end;padding:10px;margin:0;border-top:1px solid var(--hairline);background:var(--canvas-alto)}
+.asis textarea{flex:1;min-height:44px;max-height:120px;resize:none;overflow-y:auto;scrollbar-width:thin;padding:10px 12px;border:1px solid var(--borde-ctl);border-radius:12px;background:var(--campo);color:var(--ink);font:15px/1.4 var(--font)}
+.asis textarea:focus-visible{outline:0;border-color:var(--foco);box-shadow:var(--aro)}
+@media (max-width:560px){.asis{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0;border:0}.asis-btn{right:14px;bottom:14px}}
+@media (prefers-reduced-motion:reduce){.asis-p i{animation:none}}
+@media print{.asis,.asis-btn{display:none!important}}
 </style>
 </head>
 <body>
@@ -334,6 +355,54 @@ const guardo = async (consulta, texto = 'No se pudo guardar. Intenta de nuevo.')
 // Funciones del servidor: el mensaje real viene en el cuerpo aunque la respuesta sea un error (tope diario, datos faltantes…).
 const llamar = async (fn, body) => { const { data, error } = await sb.functions.invoke(fn, { body }); return data ?? (await error?.context?.json?.().catch(() => null)) ?? { error: 'error de conexión' }; };
 
+// Asistente del equipo: chat que consulta el CRM con modelos abiertos (función asistente). Solo lee, con los permisos de quien pregunta.
+const ICONO_ASIS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h4"/></svg>';
+const asis = { turnos: [], ocupado: false };
+// Texto del modelo → HTML seguro: se escapa todo y solo se arman negritas, código y tablas.
+function textoAsis(t) {
+  const sal = []; let tabla = [];
+  const cierra = () => { if (!tabla.length) return; const fs = tabla.filter((x) => !/^\|[\s:|-]+\|$/.test(x)).map((x) => x.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
+    sal.push(`<div class="scroll"><table>${fs.map((x, i) => `<tr>${x.map((c) => (i ? `<td>${c}</td>` : `<th>${c}</th>`)).join('')}</tr>`).join('')}</table></div>`); tabla = []; };
+  for (const x of esc(t).split('\n')) { if (/^\s*\|.*\|\s*$/.test(x)) tabla.push(x.trim()); else { cierra(); sal.push(x); } }
+  cierra();
+  return sal.join('\n').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>').replace(/<\/div>\n/g, '</div>');
+}
+function pintarAsis() {
+  const log = document.getElementById('asisLog'); if (!log) return;
+  log.innerHTML = asis.turnos.length ? asis.turnos.map((t) => `<div class="asis-m ${t.de === 'yo' ? 'yo' : 'el'}${t.error ? ' mal' : ''}">${t.de === 'yo' ? esc(t.texto) : textoAsis(t.texto)}</div>`).join('')
+      + (asis.ocupado ? '<div class="asis-m el" role="status"><span class="asis-p" aria-hidden="true"><i></i><i></i><i></i></span> Buscando en el CRM…</div>' : '')
+    : `<div class="asis-vacio"><b>¿En qué te ayudo?</b><p class="muted">Consulto clientes, pólizas, renovaciones, tareas, comisiones y condiciones de los productos. Solo leo: no cambio nada.</p>${['¿Qué pólizas vencen esta semana?', '¿Cuáles son mis tareas más urgentes?', '¿Cuánta prima vigente tenemos por aseguradora?'].map((q) => `<button type="button" class="s" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
+  log.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => preguntarAsis(b.dataset.q));
+  log.scrollTop = log.scrollHeight;
+  const enviar = document.querySelector('#asisForm button'); if (enviar) enviar.disabled = asis.ocupado;
+}
+async function preguntarAsis(texto) {
+  texto = String(texto ?? '').trim(); if (!texto || asis.ocupado) return;
+  const historial = asis.turnos.filter((t) => !t.error).slice(-12).map(({ de, texto }) => ({ de, texto }));
+  asis.turnos.push({ de: 'yo', texto }); asis.ocupado = true; pintarAsis();
+  const r = await llamar('asistente', { accion: 'equipo', pregunta: texto, historial }).catch(() => ({ error: 'No hubo conexión. Intenta de nuevo.' }));
+  asis.ocupado = false; asis.turnos.push(r.respuesta ? { de: 'asistente', texto: r.respuesta } : { de: 'asistente', texto: r.error && r.error !== 'error de conexión' ? r.error : 'No pude responder. Intenta de nuevo.', error: true }); pintarAsis();
+  document.getElementById('asisTxt')?.focus();
+}
+const quitarAsis = () => { document.getElementById('asisBtn')?.remove(); document.getElementById('asis')?.remove(); asis.turnos = []; asis.ocupado = false; };
+function montarAsis() {
+  if (yo?.rol === 'junta' || document.getElementById('asisBtn')) return;
+  const b = document.createElement('button'); b.id = 'asisBtn'; b.type = 'button'; b.className = 'asis-btn'; b.setAttribute('aria-haspopup', 'dialog'); b.innerHTML = `${ICONO_ASIS}<span>Asistente</span>`;
+  const p = document.createElement('section'); p.id = 'asis'; p.className = 'asis'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Asistente de Vera');
+  p.innerHTML = `<div class="asis-cab">${ICONO_ASIS}<div><b>Asistente</b><small>Consulta el CRM por ti. Solo lee.</small></div><button type="button" class="enlace" id="asisNuevo">Nueva</button><button type="button" class="icono" id="asisX" aria-label="Cerrar el asistente"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="asis-log" id="asisLog" role="log" aria-live="polite"></div>
+    <form id="asisForm"><label class="sr" for="asisTxt">Tu pregunta</label><textarea id="asisTxt" rows="1" maxlength="2000" placeholder="Escribe tu pregunta"></textarea><button class="b">Enviar</button></form>`;
+  document.body.append(b, p);
+  const abrir = (si) => { p.hidden = !si; b.hidden = si; if (si) { pintarAsis(); p.querySelector('textarea').focus(); } else b.focus(); };
+  b.onclick = () => abrir(true); p.querySelector('#asisX').onclick = () => abrir(false);
+  p.querySelector('#asisNuevo').onclick = () => { if (!asis.ocupado) { asis.turnos = []; pintarAsis(); } };
+  p.addEventListener('keydown', (e) => { if (e.key === 'Escape') abrir(false); });
+  const t = p.querySelector('textarea'), f = p.querySelector('form');
+  t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
+  t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; });
+  f.onsubmit = (e) => { e.preventDefault(); const v = t.value; t.value = ''; t.style.height = 'auto'; preguntarAsis(v); };
+}
+
 // Invitación por correo: el enlace solo se gasta al pulsar el botón; luego cada quien crea su contraseña.
 function pantallaInvitacion(token, tipo) {
   app.innerHTML = `<form class="login card" id="f"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"><h2>Bienvenido al CRM</h2>
@@ -389,6 +458,7 @@ async function inicio() {
   app.querySelectorAll('header .abre, #campana').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const s = b.parentElement.querySelector('.sub'); cerrarMenus(s); s.hidden = !s.hidden; b.setAttribute('aria-expanded', String(!s.hidden)); });
   if (yo.rol !== 'junta') { campana(); clearInterval(notiReloj); notiReloj = setInterval(campana, 60000); }
   document.getElementById('salir').onclick = salir;
+  montarAsis();
   ir(location.hash.slice(1) || tabs[0][0]);
 }
 const cerrarMenus = (salvo) => app.querySelectorAll('header .sub').forEach((s) => { if (s !== salvo) { s.hidden = true; s.parentElement.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', 'false'); } });
@@ -470,6 +540,7 @@ async function campana() {
 // no se usan enlaces ni códigos por correo (el filtro de Outlook los gastaba).
 const USUARIO_SIN_CORREO = '@junta.veraseguros.com';
 function pantallaLogin(msg = '') {
+  quitarAsis();
   app.innerHTML = `<form class="login card" id="f"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"><h2>Entrar al CRM</h2>
     <label for="usuario">Correo de Vera o usuario</label><input id="usuario" required autocomplete="username" autocapitalize="none">
     <label for="clave">Contraseña</label><input id="clave" type="password" required autocomplete="current-password">
@@ -3355,10 +3426,13 @@ function nubeLectura(L) {
   const leidas = (n.texto ?? 0) + (n.leido ?? 0), sin = (n.imagen ?? 0) + (n.clave ?? 0) + (n['pdf dañado'] ?? 0);
   return `<span class="chip ok">Bien</span> <span class="muted">Última búsqueda ${cuandoFue(n.cuando)} · ${n.nuevos ?? 0} archivo${n.nuevos === 1 ? '' : 's'} nuevo${n.nuevos === 1 ? '' : 's'}${leidas ? ` · ${leidas} póliza${leidas === 1 ? '' : 's'} al lector` : ''}${sin ? ` · ${sin} sin leer` : ''}</span>`;
 }
+const IA_TRABAJO = { lectura: 'Leer pólizas', vision: 'Leer pólizas escaneadas', agente: 'Clasificar correos', redaccion: 'Redactar respuestas', chat: 'Asistente del equipo', cliente: 'Asistente del portal' };
 // Agente diario: lo que encontró en el correo y la cartera, y el correo de las 6:30 de cada persona tal como saldría.
 async function agente(m, f = {}) {
   if (yo.rol !== 'gerente') { m.innerHTML = ''; return; }
-  const [d, { data: ps, error }, { data: L }] = await Promise.all([llamar('agente', { accion: 'vista' }), sb.from('parametro').select('clave,valor').in('clave', ['agente_tareas', 'agente_envio', 'agente_respuestas']), sb.rpc('lectura_resumen')]);
+  const [d, { data: ps, error }, { data: L }, { data: I }] = await Promise.all([llamar('agente', { accion: 'vista' }), sb.from('parametro').select('clave,valor').in('clave', ['agente_tareas', 'agente_envio', 'agente_respuestas']), sb.rpc('lectura_resumen'), sb.rpc('ia_estado')]);
+  const nv = I?.proveedor === 'nvidia', usoIA = Object.values((I?.uso ?? []).reduce((a, u) => { const x = a[u.trabajo] ??= { trabajo: u.trabajo, llamadas: 0, fallas: 0, tokens: 0, modelos: {} }; x.llamadas += u.llamadas; x.fallas += u.fallas; x.tokens += +u.entra + +u.sale; x.modelos[u.modelo] = (x.modelos[u.modelo] ?? 0) + u.llamadas; return a; }, {}));
+  const intIA = (k, si, t, sub) => `<label class="fila" style="align-items:flex-start;flex-wrap:nowrap;gap:10px;margin:0 0 12px"><input type="checkbox" data-ia="${k}"${si ? ' checked' : ''} style="margin-top:4px"><span><b>${t}</b><br><span class="muted">${sub}</span></span></label>`;
   const num = (n) => Number(n ?? 0).toLocaleString('es-CO'), usd = (n) => `US$ ${Number(n ?? 0).toFixed(2).replace('.', ',')}`, desdeLectura = /^\d{6}$/.test(L?.desde ?? '') && L.desde > '200000' ? new Date(+L.desde.slice(0, 4), +L.desde.slice(4) - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) : '';
   if (error || d.error) throw error ?? new Error(d.error);
   const on = Object.fromEntries((ps ?? []).map((p) => [p.clave, +p.valor === 1])), p = d.personas.find((x) => x.email === f.quien) ?? d.personas[0], lect = Object.values(d.lectura);
@@ -3366,17 +3440,21 @@ async function agente(m, f = {}) {
   m.innerHTML = `<div class="cab"><h1>Agente diario</h1><span class="chip ${on.agente_envio ? 'ok' : 'alerta'}">${on.agente_envio ? 'Encendido' : 'En prueba: no envía nada'}</span></div>
     <div class="grid2"><div class="card"><h2>Qué puede hacer</h2>${interruptor('agente_tareas', 'Crear tareas y siniestros', 'Lo que encuentra en el correo y la cartera entra al CRM con su responsable. Se cierra solo cuando se responde o se paga.')}${interruptor('agente_respuestas', 'Escribir las respuestas', 'Deja redactado el correo de cada tarea. Nada sale hasta que la persona responsable lo apruebe en Tareas.')}${interruptor('agente_envio', 'Enviar el correo de las 6:30', 'A cada persona del equipo, de lunes a viernes, sin festivos.')}${d.ia ? `<p style="margin:0"><b>IA</b> <span class="chip ${d.ia.error ? 'mal' : d.ia.correos ? 'ok' : 'alerta'}">${d.ia.error ? (/401|x-api-key/.test(d.ia.error) ? 'La llave no sirve' : /credit/.test(d.ia.error) ? 'Sin saldo' : 'Con fallas') : d.ia.correos ? 'Bien' : 'Sin usar'}</span><br><span class="muted">${d.ia.correos ?? 0} correos leídos este mes · ${(d.ia.usd ?? 0).toFixed(2)} de ${d.ia.tope} USD. Si falla o llega al tope, sigue con reglas.</span></p>` : ''}</div>
       <div class="card scroll"><h2>Buzones</h2>${lect.length ? `<table><tr><th>Buzón</th><th>Última lectura</th><th>Estado</th></tr>${lect.map((b) => `<tr><td>${esc(b.buzon.split('@')[0])}</td><td>${cuandoFue(b.cuando)}</td><td>${b.ok ? '<span class="chip ok">Bien</span>' : `<span class="chip mal">${esc(b.error)}</span>`}</td></tr>`).join('')}</table>` : '<p class="vacio">Todavía no ha leído ningún buzón.</p>'}</div></div>
+    ${I ? `<div class="card scroll"><h2>Inteligencia artificial <span class="chip ${nv ? 'ok' : ''}">${nv ? 'Modelos abiertos de NVIDIA' : 'Claude (Anthropic)'}</span></h2>${intIA('ia_proveedor', nv, 'Usar modelos abiertos de NVIDIA', 'El agente, las carátulas del correo y la lectura de pólizas corren en modelos abiertos, sin costo por uso. Apagado, vuelven a Claude.')}${intIA('asistente_cliente', I.asistente_cliente === 'on', 'Asistente para clientes en el portal', 'Los clientes pueden preguntar por sus seguros dentro del portal. Responde solo con los datos de cada cliente. Apagado, solo lo ves tú al abrir el portal de un cliente.')}
+      ${usoIA.length ? `<table><tr><th>Trabajo (últimos 7 días)</th><th>Modelo más usado</th><th class="n">Llamadas</th><th class="n">Fallidas</th><th class="n">Tokens</th></tr>${usoIA.map((u) => `<tr><td>${esc(IA_TRABAJO[u.trabajo] ?? u.trabajo)}</td><td>${esc(Object.entries(u.modelos).sort((a, b) => b[1] - a[1])[0][0].split('/').pop())}</td><td class="n">${num(u.llamadas)}</td><td class="n">${num(u.fallas)}</td><td class="n">${num(u.tokens)}</td></tr>`).join('')}</table>` : '<p class="vacio">Todavía no hay uso registrado.</p>'}
+      <p class="muted" style="margin:10px 0 0">Asistente: ${num(I.chats?.equipo)} preguntas del equipo y ${num(I.chats?.cliente)} de clientes en 7 días.</p></div>` : ''}
     ${L && !L.error ? `<div class="card"><h2>Lectura de pólizas</h2><div class="kpis" style="margin-bottom:10px"><div class="kpi"><small>Pólizas leídas</small><strong>${num(L.leidos)}</strong><small>${num(L.precisos)} con el modelo preciso</small></div><div class="kpi"><small>En cola</small><strong>${num(L.cola)}</strong></div>
         <div class="kpi"><small>Sin leer</small><strong>${num(L.sin_leer)}</strong><small>Escaneadas, con clave o que no bajaron de OneDrive</small></div><div class="kpi"><small>Clausulados con ficha</small><strong>${num(L.clausulados)} de ${num(L.clausulados_total)}</strong></div>
         <div class="kpi"><small>${L.regla === 'mes' ? 'Gasto de la lectura este mes' : 'Gasto de la lectura'}</small><strong>${usd(L.gasto)}</strong>${L.tope ? `<small>Tope ${usd(L.tope)}${L.regla === 'mes' ? ' al mes' : ''}</small>` : ''}</div></div>
       <p style="margin:0 0 8px"><b>Búsqueda automática en OneDrive</b> ${nubeLectura(L)}</p>
-      <p class="muted" style="margin:0">Cada media hora el servidor busca en OneDrive las pólizas nuevas y las lee con la API de Anthropic, sin depender de ningún computador. Saca los datos de las carátulas, renovaciones, certificados y endosos${desdeLectura ? ` desde ${desdeLectura}` : ''} y corrige el CRM cuando dos fuentes coinciden; lo dudoso queda en Por revisar. Los años anteriores no se leen. Tiene un tope de gasto que solo se sube a mano.</p></div>` : ''}
+      <p class="muted" style="margin:0">Cada media hora el servidor busca en OneDrive las pólizas nuevas y las lee con ${nv ? 'modelos abiertos de NVIDIA' : 'la API de Anthropic'}, sin depender de ningún computador. Saca los datos de las carátulas, renovaciones, certificados y endosos${desdeLectura ? ` desde ${desdeLectura}` : ''} y corrige el CRM cuando dos fuentes coinciden; lo dudoso queda en Por revisar. Los años anteriores no se leen. Tiene un tope de gasto que solo se sube a mano.</p></div>` : ''}
     ${d.siniestros?.length ? `<div class="card scroll"><h2>Siniestros del correo que no están en el CRM <span class="cuenta">${d.siniestros.length}</span></h2><table><tr><th>N.º</th><th>Asunto</th><th>Estado</th><th>Llegó</th></tr>${d.siniestros.map((s) => `<tr><td>${esc(s.numero)}</td><td>${esc(s.descripcion)}</td><td>${esc(ESTADO_SIN[s.estado] ?? s.estado)}</td><td>${fecha(s.recibido)}</td></tr>`).join('')}</table></div>` : ''}
     <div class="card"><h2>El correo de cada persona</h2>${p ? `<div class="segmento" role="group" aria-label="Persona" style="margin-bottom:12px">${d.personas.map((x) => `<button aria-pressed="${x === p}" data-quien="${esc(x.email)}">${esc(x.nombre)} <span class="muted">${x.pendientes}</span></button>`).join('')}</div>
       <p style="margin:0 0 8px"><b>Asunto:</b> <span id="agAsunto"></span></p><iframe class="vista" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Vista previa del correo de la mañana" style="height:900px"></iframe>` : '<p class="vacio">No hay pendientes para nadie.</p>'}</div>`;
   const ver = (x) => { m.querySelector('#agAsunto').textContent = x.asunto; m.querySelector('iframe.vista').srcdoc = '<base target="_blank">' + x.html; m.querySelectorAll('[data-quien]').forEach((b) => { const si = b.dataset.quien === x.email; b.setAttribute('aria-pressed', si); }); };
   if (p) ver(p);
   m.querySelectorAll('[data-quien]').forEach((b) => b.onclick = () => ver(d.personas.find((x) => x.email === b.dataset.quien)));
+  m.querySelectorAll('[data-ia]').forEach((c) => c.onchange = async () => { const k = c.dataset.ia; if (await guardo(sb.rpc('ia_cambiar', { p_k: k, p_v: k === 'ia_proveedor' ? (c.checked ? 'nvidia' : 'anthropic') : (c.checked ? 'on' : 'off') }))) { aviso(c.checked ? 'Encendido.' : 'Apagado.'); agente(m, { quien: p?.email }); } else c.checked = !c.checked; });
   m.querySelectorAll('[data-int]').forEach((c) => c.onchange = async () => { if (await guardo(sb.from('parametro').update({ valor: c.checked ? 1 : 0 }).eq('clave', c.dataset.int))) { aviso(c.checked ? 'Encendido.' : 'Apagado.'); agente(m, { quien: p?.email }); } else c.checked = !c.checked; });
 }
 async function correos(m) {

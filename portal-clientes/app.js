@@ -69,6 +69,56 @@ function botonPagar(p, chico) {
     h("span", {}, chico ? "Pagar" : `Pagar en ${p.aseguradora.nombre}`));
 }
 
+/* ---------- asistente ---------- */
+// Chat con el asistente de Vera (función asistente): responde solo con los datos de este cliente. Aparece si la gerencia lo encendió,
+// o como vista previa cuando quien abre el portal es el usuario maestro del CRM (su sesión del CRM vive en este mismo navegador).
+const API_ASIS = "https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1/asistente";
+const ICONO_CHAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h4"/></svg>';
+const ICONO_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const PREGUNTAS = ["¿Cuándo vencen mis seguros?", "¿Qué coberturas tengo?", "¿Cómo pago mi seguro?"];
+let charla = [], charlando = false;
+async function asis(cuerpo) {
+  let crm = ""; try { crm = JSON.parse(localStorage.getItem("sb-cwfvqusyvfdohjmgefli-auth-token") || "null")?.access_token || ""; } catch (e) { /* sin sesión del CRM: es un cliente */ }
+  const r = await fetch(API_ASIS, { method: "POST", headers: { "Content-Type": "application/json", ...(crm ? { Authorization: `Bearer ${crm}` } : {}) }, body: JSON.stringify({ ...cuerpo, sesion }) });
+  return { ok: r.ok, d: await r.json().catch(() => ({})) };
+}
+function pintarChat() {
+  const log = $("chat-log"); if (!log) return;
+  log.replaceChildren(...(charla.length
+    ? [...charla.map((t) => h("div", { class: `chat-m ${t.de === "yo" ? "yo" : "el"}${t.error ? " mal" : ""}` }, t.texto)), charlando ? h("div", { class: "chat-m el", role: "status" }, "Buscando en tus seguros…") : null]
+    : [h("div", { class: "chat-vacio" }, h("strong", {}, "¿En qué te ayudo?"), h("p", {}, "Pregúntame por tus seguros: fechas, coberturas, valores y pagos."),
+        ...PREGUNTAS.map((q) => h("button", { type: "button", class: "boton secundario", onclick: () => preguntarChat(q) }, q)))]).filter(Boolean));
+  log.scrollTop = log.scrollHeight;
+  $("chat-enviar").disabled = charlando;
+}
+async function preguntarChat(texto) {
+  texto = String(texto || "").trim(); if (!texto || charlando || !sesion) return;
+  const historial = charla.filter((t) => !t.error).slice(-10).map(({ de, texto }) => ({ de, texto }));
+  charla.push({ de: "yo", texto }); charlando = true; pintarChat();
+  const { ok, d } = await asis({ accion: "cliente", pregunta: texto, historial }).catch(() => ({ ok: false, d: {} }));
+  charlando = false;
+  charla.push(ok && d.respuesta ? { de: "asistente", texto: d.respuesta.replace(/\*\*/g, "") } : { de: "asistente", texto: d.error || "No pude responder. Inténtalo de nuevo o escríbele a tu asesor.", error: true });
+  pintarChat(); if ($("chat-texto")) $("chat-texto").focus();
+}
+function abrirChat(si) { $("chat").hidden = !si; $("chat-boton").hidden = si; if (si) { pintarChat(); $("chat-texto").focus(); } else $("chat-boton").focus(); }
+function quitarChat() { for (const id of ["chat", "chat-boton"]) if ($(id)) $(id).remove(); charla = []; charlando = false; }
+function montarChat() {
+  quitarChat();
+  asis({ accion: "cliente_estado" }).then(({ ok, d }) => {
+    if (!ok || !d.activo || !sesion || $("chat")) return;
+    const campo = h("textarea", { id: "chat-texto", rows: "1", maxlength: "1000", placeholder: "Escribe tu pregunta" });
+    campo.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); forma.requestSubmit(); } });
+    const forma = h("form", { class: "chat-forma", onsubmit: (e) => { e.preventDefault(); const v = campo.value; campo.value = ""; preguntarChat(v); } },
+      h("label", { class: "sr", for: "chat-texto" }, "Tu pregunta"), campo, h("button", { class: "boton primario", id: "chat-enviar" }, "Enviar"));
+    const panel = h("section", { class: "chat", id: "chat", role: "dialog", "aria-label": "Asistente de Vera Seguros", hidden: true, onkeydown: (e) => { if (e.key === "Escape") abrirChat(false); } },
+      h("div", { class: "chat-cab" }, h("div", {}, h("strong", {}, "Asistente de Vera"), h("small", {}, d.prueba ? "Vista previa: tus clientes todavía no lo ven" : "Responde con los datos de tus seguros")),
+        h("button", { type: "button", class: "chat-x", "aria-label": "Cerrar el asistente", onclick: () => abrirChat(false), html: ICONO_X })),
+      h("div", { class: "chat-log", id: "chat-log", role: "log", "aria-live": "polite" }), forma,
+      h("p", { class: "chat-nota" }, "Es un asistente con inteligencia artificial y puede equivocarse. Lo que vale es lo que dice tu póliza; si tienes dudas, confirma con tu asesor."));
+    document.body.append(h("button", { type: "button", class: "chat-boton", id: "chat-boton", "aria-haspopup": "dialog", onclick: () => abrirChat(true), html: `${ICONO_CHAT}<span>Pregúntale a Vera</span>` }), panel);
+  }).catch(() => {});
+}
+
 /* ---------- ingreso ---------- */
 const API = "https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1/portal";
 async function api(cuerpo) {
@@ -112,11 +162,12 @@ function abrir(token, d) {
   $("vista-portal").hidden = false;
   if (location.hash && location.hash !== "#/") history.replaceState(null, "", "#/");
   pintar();
+  montarChat();
 }
 
 function salir(mensaje) {
   if (sesion) api({ accion: "salir", sesion }).catch(() => {});
-  sesion = null; datos = null;
+  sesion = null; datos = null; quitarChat();
   clearTimeout(temporizador); clearTimeout(sondeo);
   $("contenido").replaceChildren();
   $("vista-portal").hidden = true;
