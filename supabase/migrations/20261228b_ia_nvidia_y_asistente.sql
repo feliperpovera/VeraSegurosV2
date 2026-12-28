@@ -99,3 +99,7 @@ revoke execute on function public.carpeta_subcarpetas(text[]) from public, anon,
 --     y asistente_ejecutar(cambios, resumen, simular), que corre con los permisos de quien confirma. Aplicado con la migración asistente_cambios.
 
 -- 11. El asistente muestra documentos (2026-12-28): asistente_guia() incluye documento_cliente (migración asistente_guia_documentos).
+
+-- 12. Tareas (2026-12-28, migración asistente_tareas_eliminar_y_masivo): tabla tarea_eliminada y disparadores (lo que elimina una persona queda guardado, se puede reponer
+--     y la tarea automática con esa clave no vuelve a nacer); cualquier empleado puede eliminar tareas; asistente_ejecutar acepta eliminar y reponer y hasta 500 cambios.
+-- 13. Apariencia (migración asistente_apariencia): tabla crm_estilo (reglas CSS para todos, solo gerentes, o solo para quien las pidió).
