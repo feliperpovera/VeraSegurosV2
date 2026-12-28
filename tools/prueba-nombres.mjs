@@ -23,3 +23,7 @@ assert.equal(carpetaSegura(".."), "");
 assert.equal(conSufijo("202612-Cedula-Ana.pdf", 1), "202612-Cedula-Ana.pdf");
 assert.equal(conSufijo("202612-Cedula-Ana.pdf", 3), "202612-Cedula-Ana-3.pdf");
 console.log("NOMBRES_OK");
+// quien con varias palabras es un nombre (se baja de mayúsculas); pegado y ya escrito se respeta
+{ const { nombreArchivo } = await import("../supabase/functions/_shared/nombre_archivo.ts");
+  const a = nombreArchivo({ periodo: "202612", tipo: "Cedula", quien: "CLIENTE DE PRUEBA", ext: "pdf" }), b = nombreArchivo({ periodo: "202612", tipo: "Cedula", quien: "CamiloZapata", ext: "pdf" });
+  if (a !== "202612-Cedula-ClienteDePrueba.pdf" || b !== "202612-Cedula-CamiloZapata.pdf") { console.error("quien", a, b); process.exit(1); } }

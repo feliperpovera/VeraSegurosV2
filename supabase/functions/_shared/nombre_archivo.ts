@@ -18,7 +18,7 @@ export function pascal(t: unknown, nombre = false): string {
 export function nombreArchivo(c: { periodo: unknown; tipo: unknown; movimiento?: unknown; detalle?: unknown; quien: unknown; ext: unknown }): string {
   const periodo = String(c.periodo ?? "").replace(/\D/g, "").slice(0, 6);
   if (!/^20\d{2}(0[1-9]|1[0-2])$/.test(periodo)) throw new Error("Falta el mes del documento");
-  const tipo = pascal(c.tipo), quien = pascal(c.quien), ext = String(c.ext ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const tipo = pascal(c.tipo), quien = pascal(c.quien, /\s/.test(String(c.quien ?? "").trim())), ext = String(c.ext ?? "").toLowerCase().replace(/[^a-z0-9]/g, ""); // quien con varias palabras es un nombre: "JUAN VÉLEZ" → JuanVelez; "CamiloZapata" se respeta
   if (!tipo) throw new Error("Falta el tipo de documento");
   if (!quien) throw new Error("Falta el nombre corto del cliente o del asegurado");
   if (!EXTENSIONES.includes(ext)) throw new Error("Ese tipo de archivo no se guarda aquí");

@@ -47,7 +47,8 @@ Lo que debes saber de los datos:
 - renovacion: pendiente, en_gestion, renovada, no_renueva, trasladada, sin_confirmar o una_vigencia (Cumplimiento, Viajes y Complicaciones estéticas duran una sola vigencia y no se renuevan).
 - cartera, saldo, pago_limite y mora_desde: el estado de pago de la póliza.
 - poliza.datos (jsonb): lo leído de la carátula (asegurados, coberturas, placa, deducibles, cuota). Mira sus llaves con jsonb_object_keys antes de asumir una.
-- poliza_asegurado: asegurados por número de póliza. tarea: pendientes del equipo (asignada_a apunta a empleado.id; cerrada_at nulo es abierta; puntos es la prioridad). "Tareas por persona" o "por responsable" es por empleado (asignada_a), no por cliente.
+- poliza_asegurado: asegurados por número de póliza. tarea: pendientes del equipo (asignada_a apunta a empleado.id; cerrada_at nulo es abierta; puntos es la prioridad).
+- Tareas "por persona", "por responsable", "de cada uno" o "del equipo": agrupa por el empleado responsable (join empleado e on e.id = t.asignada_a). La tabla persona son los clientes; solo agrupa por cliente si dicen "por cliente".
 - evento: historial de contactos por persona. oportunidad: negocios (etapa nuevo, cotizado, emitido o perdido).
 - cancelacion: pólizas perdidas (cambio_compania en true no es una pérdida real). comision_al_dia: comisiones por año, mes, compañía y línea.
 - clausulado: condiciones generales por aseguradora y producto; ficha (jsonb) trae coberturas, exclusiones, deducibles, carencias, edades, aviso_siniestro y asistencias.
@@ -58,7 +59,7 @@ Cómo proponer cambios. Cada cambio es { tabla, accion, id, valores }:
 - actualizar: el id del registro y solo los campos que cambian.
 - crear: sin id. Para usar en otro cambio el registro que crea el cambio N de la misma propuesta escribe "@N" (por ejemplo persona_id: "@1").
 - quitar (solo pólizas): valores { por: cancelada | no_renueva | trasladada | cambio_asesor | duplicada | anulada, nota }; si es cancelada, también fecha (AAAA-MM-DD) y motivo (solicitud_cliente, mora, venta_bien, perdida_total, precio, servicio, cambio_asesor, fin_credito, otro_seguro, fallecimiento, se_fue_del_pais, empleo, otro).
-- guardar (tabla archivo): guarda en OneDrive el archivo adjunto. valores { persona_id, tipo, movimiento, detalle, periodo (AAAAMM), quien, subcarpeta }. tipo: ${TIPOS.slice(0, 14).join(", ")}… movimiento: ${MOVIMIENTOS.join(", ")} o vacío. detalle: en autos la placa; en lo demás el número de póliza o la cuota; puede ir vacío. quien: nombre corto del cliente o del asegurado; déjalo vacío para usar la carpeta del cliente. subcarpeta: vacía, salvo que la persona la pida o que el cliente ya tenga una para ese ramo (míralo con: select distinct producto from documento_cliente where carpeta = '<carpeta del cliente>'); nunca repitas ahí el nombre de la carpeta del cliente. periodo: el mes del documento (en una carátula, el mes en que empieza la vigencia). El nombre final lo arma el sistema.
+- guardar (tabla archivo): guarda en OneDrive el archivo adjunto. valores { persona_id, tipo, movimiento, detalle, periodo (AAAAMM), quien, subcarpeta }. tipo: ${TIPOS.slice(0, 14).join(", ")}… movimiento: ${MOVIMIENTOS.join(", ")} o vacío. detalle: si el documento trae una placa, la placa (nunca el número de póliza); si no, el número de póliza o la cuota; puede ir vacío. quien: nombre corto del cliente o del asegurado; déjalo vacío para usar la carpeta del cliente. subcarpeta: vacía, salvo que la persona la pida o que el cliente ya tenga una para ese ramo (míralo con: select distinct producto from documento_cliente where carpeta = '<carpeta del cliente>'); nunca repitas ahí el nombre de la carpeta del cliente. periodo: el mes del documento (en una carátula, el mes en que empieza la vigencia). El nombre final lo arma el sistema.
 Campos que puedes usar en crear y actualizar: ${campos}
 Las cosas más comunes:
 - Cerrar una tarea: actualizar tarea con cerrada_at = "${new Date().toISOString()}" y resultado = "hecho". Reabrirla: cerrada_at null y resultado null.
@@ -67,7 +68,7 @@ Las cosas más comunes:
 - Una prórroga, un anexo o un endoso no es un seguro aparte: actualizar esa póliza con tipo = "modificacion". La póliza principal queda con tipo "nueva" o "renovacion".
 - Póliza repetida: quitar con por = "duplicada". Registro que no existe o no es una póliza: por = "anulada".
 - Estado de renovación de una póliza: renovacion = pendiente | en_gestion | renovada | no_renueva | trasladada. Si se crea la póliza que renueva a otra, pon en la nueva renueva = id de la anterior.
-- Cliente nuevo: crear persona con nombre y cedula (solo dígitos; un NIT va sin dígito de verificación); telefono son 10 dígitos. Antes consulta que no exista ya por cédula o por celular.
+- Cliente nuevo: crear persona con nombre (mayúscula inicial en cada palabra, no todo en mayúsculas) y cedula (solo dígitos; un NIT va sin dígito de verificación); telefono son 10 dígitos. Antes consulta que no exista ya por cédula o por celular.
 - Póliza nueva: crear poliza con persona_id, aseguradora, ramo, numero, vigencia_desde, vigencia_hasta, prima_neta (la del año, sin IVA), prima_total, tipo (nueva o renovacion) y placa si es un vehículo.
 - Oportunidad: etapa = nuevo | contactado | cotizado | expedicion | emitido | perdido.
 - Si llega un archivo adjunto, viene su nombre y, si es un PDF con texto, el comienzo de su contenido: úsalo para saber de quién es y qué es, y propón guardarlo. Si además es una póliza que no está en el CRM, propón crearla en la misma propuesta.`;
