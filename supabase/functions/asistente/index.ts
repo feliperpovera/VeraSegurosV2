@@ -101,6 +101,20 @@ Deno.serve(async (req) => {
   try {
     if (tarea) {
       if (b.accion === "estado") { const p = await plan(); return res({ llave_nvidia: !!Deno.env.get("NVIDIA_API_KEY"), proveedor: p.nvidia ? "nvidia" : "anthropic", modelos: p.modelos, asistente_cliente: await conf("asistente_cliente") }); }
+      if (b.accion === "sonda") { // llamada cruda a un modelo para medir tiempos (con y sin razonamiento, con y sin transmisión). No guarda nada.
+        let user = String(b.user ?? "Responde solo con la palabra: listo");
+        if (b.caratula != null) { const { data } = await db.from("caratula").select("texto").eq("estado", "poliza").not("texto", "is", null).order("hash").range(Number(b.caratula), Number(b.caratula)).maybeSingle();
+          user = `Extrae de este documento, en un objeto JSON y sin más texto: aseguradora, numero, tomador, documento, vigencia_desde, vigencia_hasta, prima_neta, prima_total.\n<documento>\n${String(data?.texto ?? "").slice(0, 24000)}\n</documento>`; }
+        const cuerpo = { model: b.modelo, messages: [{ role: "user", content: user }], max_tokens: Number(b.max) || 2000, temperature: 0.3, stream: !!b.stream, ...(b.extra ?? {}) }, t0 = Date.now();
+        const r = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("NVIDIA_API_KEY")}`, "content-type": "application/json", accept: b.stream ? "text/event-stream" : "application/json" }, body: JSON.stringify(cuerpo), signal: AbortSignal.timeout(Number(b.espera) || 100_000) });
+        const cabeceras = Object.fromEntries([...r.headers].filter(([k]) => /ratelimit|retry/i.test(k))), cabecera_ms = Date.now() - t0;
+        let texto = "", razon = 0, uso: any = null, primer_token = 0;
+        if (b.stream && r.ok) { const dec = new TextDecoder(); let buf = "";
+          for await (const ch of r.body as any) { buf += dec.decode(ch, { stream: true }); let i; while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!l.startsWith("data:") || l.includes("[DONE]")) continue;
+            try { const j = JSON.parse(l.slice(5)), d = j.choices?.[0]?.delta ?? {}; if ((d.content || d.reasoning_content) && !primer_token) primer_token = Date.now() - t0; texto += d.content ?? ""; razon += String(d.reasoning_content ?? "").length; if (j.usage) uso = j.usage; } catch { /* línea partida */ } } } }
+        else { const t = await r.text(); try { const j = JSON.parse(t); texto = j.choices?.[0]?.message?.content ?? t.slice(0, 300); razon = String(j.choices?.[0]?.message?.reasoning_content ?? "").length; uso = j.usage; } catch { texto = t.slice(0, 300); } }
+        return res({ modelo: b.modelo, estado: r.status, cabeceras, cabecera_ms, primer_token, total_ms: Date.now() - t0, razonamiento_letras: razon, entrada_letras: user.length, uso, texto: String(texto).slice(0, 300) });
+      }
       if (b.accion === "probar") {
         if (!pregunta) { const r = await ia("chat", { user: "Responde solo con la palabra: listo", max: 200, espera: 60_000, soloNvidia: true, modelo: b.modelo }); return res({ modelo: r.modelo, texto: r.texto.slice(0, 200), fin: r.fin, seg: +(r.ms / 1000).toFixed(1), entra: r.entra, sale: r.sale }); }
         return res(b.quien === "cliente" ? await cliente(String(b.doc ?? ""), pregunta, b.historial, b.modelo) : await equipo(db, "Prueba", "gerente", pregunta, b.historial, b.modelo));
