@@ -107,3 +107,4 @@ revoke execute on function public.carpeta_subcarpetas(text[]) from public, anon,
 -- 15. Pedidos de desarrollo (migración crm_pedido_desarrollo): tabla crm_pedido con sus reglas (los de Felipe entran aprobados, los demás esperan su aprobación),
 --     es_maestro(), avisos como tareas y el asistente los registra con la misma tarjeta. Una tarea programada de Claude Code (vera-crm-pedidos) programa y publica los aprobados.
 -- 16. asistente_chat.pasos (migración asistente_chat_pasos): cada paso del asistente con su resultado recortado, para verificar las respuestas con NeMo Compass.
+-- 17. asistente_chat.quien admite 'publico' (migración asistente_chat_publico): conversaciones de la ayuda pública del sitio (chat del cotizador).
