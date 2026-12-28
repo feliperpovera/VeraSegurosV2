@@ -133,8 +133,8 @@ ${cta('Hola Vera Seguros, vi el estudio de precios y quiero cotizar mi carro.')}
   paginas[paginas.length - 1].ld.push(datasetAutos(`${HUB}estudio-precios-todo-riesgo-2026/`, SITE));
 
   add('mejor-seguro-todo-riesgo-carro-colombia', '¿Cuál es el mejor?',
-    '¿Cuál es el mejor seguro de autos en Colombia? (2026)',
-    `Comparamos 10 aseguradoras de autos con ${PA.n} cotizaciones reales: precio, responsabilidad civil, deducible y carro de reemplazo. Mira cuál te conviene.`,
+    'Mejor seguro de autos en Colombia 2026: cotiza online',
+    `Comparamos 10 aseguradoras con ${PA.n} cotizaciones reales: precio, deducible y carro de reemplazo. Mira cuál te conviene y cotiza online con tu placa.`,
     '¿Cuál es el mejor seguro de autos todo riesgo en Colombia?',
     `No hay uno mejor para todos. Por precio, Qualitas y HDI. Por responsabilidad civil, Allianz y Zurich. Por carro de reemplazo, Bolívar.`,
     `<h2>Cuál te conviene</h2>

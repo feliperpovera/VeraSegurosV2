@@ -451,7 +451,7 @@ const saludGuia = () => {
     <p class="fuente">Referencia mensual antes de IVA (5 %), mujer, tarifas 2026 (Seguros Bolívar: zona I) de cada aseguradora. No incluye medicina prepagada. Los planes liviano y completo más baratos son Bolívar Salud a su Medida: el Plan M tiene tarifa única a cualquier edad y el Plan L cambia solo por rangos amplios de edad. Más edades y planes en <a href="/seguros/salud/precios/">precios de seguros de salud por edad</a>.</p>
 
     <h2 style="margin-top:36px">¿Cuál es el mejor seguro de salud en Colombia?</h2>
-    <p>No hay uno mejor para todos: el mejor es el que cubre lo que necesitas, en tu ciudad, a un precio que puedas sostener con los años. Cuando comparamos para un cliente miramos cinco cosas:</p>
+    <p>No hay uno mejor para todos: el mejor es el que cubre lo que necesitas, en tu ciudad, a un precio que puedas sostener con los años. Mira <a href="/seguros/salud/comparativo-aseguradoras/">cuál es el mejor seguro de salud en Colombia según precio y edad</a>. Cuando comparamos para un cliente miramos cinco cosas:</p>
     <ol class="lista">
       <li><strong>Red de clínicas en tu ciudad</strong>: que incluya las clínicas y médicos donde de verdad te vas a atender.</li>
       <li><strong>Edad de ingreso y permanencia</strong>: cada plan tiene una edad máxima para entrar; revisa también cómo sube el precio después.</li>
