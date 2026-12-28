@@ -7,7 +7,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { unzipSync, strFromU8 } from "npm:fflate@0.8.2";
-import { getDocumentProxy, extractText } from "npm:unpdf@0.12.1";
+import { getDocumentProxy, extractText, getResolvedPDFJS } from "npm:unpdf@0.12.1";
 import { leerFactura, NIT_VERA } from "./factura.ts";
 import { conNvidia, ia } from "../_shared/ia.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -89,10 +89,20 @@ async function leer(pdf: string, texto?: string) {
 }
 
 // Lectura con modelos abiertos: no reciben el PDF, así que va el texto de sus primeras 15 páginas; si no trae texto (escaneado), las fotos de las páginas.
-async function leerAbierto(bytes: Uint8Array) {
+// Claves para abrir un PDF protegido: la de siempre (NIT de Vera) y, como las pólizas suelen abrir con la cédula del tomador,
+// la cédula de quien envió el correo (si es un cliente del CRM) y los números que vengan en el asunto o en el nombre del archivo.
+async function clavesPdf(pistas: string) {
+  const { data } = await db.from("config_interna").select("v").eq("k", "pdf_clave").single();
+  const correos = [...new Set((pistas.toLowerCase().match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) ?? []).filter((x) => !x.endsWith("@veraseguros.com")))].slice(0, 4);
+  const cedulas = correos.length ? (await Promise.all(["email", "email2"].map((col) => db.from("persona").select("cedula").in(col, correos).not("cedula", "is", null).limit(6)))).flatMap((r) => r.data ?? []).map((x) => String(x.cedula).replace(/\D/g, "")) : [];
+  return [...new Set([data!.v, "901039892", "9010398920", ...cedulas, ...(pistas.match(/\b\d{6,11}\b/g) ?? [])])].filter(Boolean).slice(0, 20);
+}
+async function leerAbierto(bytes: Uint8Array, pistas = "") {
   let t = "";
   try {
-    const { data } = await db.from("config_interna").select("v").eq("k", "pdf_clave").single(), doc = await getDocumentProxy(bytes.slice(), { password: data!.v }), partes: string[] = [];
+    const cs = await clavesPdf(pistas), { getDocument } = await getResolvedPDFJS(), tarea: any = getDocument({ data: bytes.slice(), isEvalSupported: false, useSystemFonts: true }), partes: string[] = []; let i = 0;
+    tarea.onPassword = (dar: (c: string) => void) => { if (i >= cs.length) throw new Error("clave"); dar(cs[i++]); }; // prueba todas las claves en una sola apertura
+    const doc = await tarea.promise;
     for (let n = 1; n <= Math.min(doc.numPages, 15); n++) { const c = await (await doc.getPage(n)).getTextContent(); partes.push(c.items.map((x: any) => (x.str ?? "") + (x.hasEOL ? "\n" : "")).join("")); }
     t = partes.join("\n\n").replace(/[ \t]+/g, " ").trim().slice(0, 90000);
   } catch { /* con otra clave o dañado: se intenta por las fotos y, si tampoco, queda como con clave o error */ }
@@ -169,7 +179,7 @@ async function zip(b: any, base64: string, json: (x: unknown, s?: number) => Res
 async function procesar(b: any, pdf: string, bytes: Uint8Array, hash: string, ruta: string, c: any, emp: any, historial: boolean, json: (x: unknown, s?: number) => Response) {
   try {
     const conClave = new TextDecoder("latin1").decode(bytes).includes("/Encrypt");
-    const d = b.datos ?? (await conNvidia() ? await leerAbierto(bytes) : await leer(pdf).catch(async (e) => { if (conClave) return leer("", await textoConClave(bytes)); throw e; }));
+    const d = b.datos ?? (await conNvidia() ? await leerAbierto(bytes, `${b.de ?? ""} ${b.asunto ?? ""} ${b.nombre ?? ""}`) : await leer(pdf).catch(async (e) => { if (conClave) return leer("", await textoConClave(bytes)); throw e; }));
     if (!d?.es_poliza) {
       await db.from("caratula").update({ estado: d?.es_comisiones ? "comisiones" : "no_es_poliza", pdf_path: ruta, datos: d }).eq("id", c.id);
       if (d?.numero && /renovar[aá]n sus seguros|se acerca la renovaci/i.test(txt(b.asunto) ?? "")) await db.rpc("aviso_renovacion", { num: d.numero, aviso: txt(b.asunto) });
@@ -243,7 +253,7 @@ Deno.serve(async (req) => {
   if (!emp && b.accion === "cola") { // Aplica al CRM lo que ya está leído (datos en la fila). Con modelos abiertos también lee lo que quedó en cola sin leer:
     // cada minuto los que traen texto (3 por vuelta, lo más reciente primero) y, con escaneados:true (una vez por hora), los que solo son fotos.
     // Van aparte para que un escaneado que no se deja leer no le quite el turno a los demás.
-    const nv = await conNvidia(), q = db.from("caratula").select("id,hash,asunto,recibido,creado,pdf_path,datos,texto").eq("estado", "en_cola");
+    const nv = await conNvidia(), q = db.from("caratula").select("id,hash,de,nombre,asunto,recibido,creado,pdf_path,datos,texto").eq("estado", "en_cola");
     let { data: filas } = await (nv ? q.order("recibido", { ascending: false }).limit(15) : q.not("datos", "is", null).order("recibido").limit(Math.min(Number(b.n) || 10, 20)));
     if (nv) { const sinLeer = (filas ?? []).filter((f) => !f.datos && f.texto != null), conTexto = (f: any) => f.texto.trim().length >= 200; // texto null: todavía no se le ha sacado (lo hace la acción "texto")
       filas = b.escaneados ? sinLeer.filter((f) => !conTexto(f)).slice(0, 2) : [...(filas ?? []).filter((f) => f.datos), ...sinLeer.filter(conTexto)].slice(0, 3); }
@@ -252,7 +262,7 @@ Deno.serve(async (req) => {
       const blob = (await db.storage.from("caratulas").download(f.pdf_path)).data;
       if (!blob) { estados.push(404); continue; }
       const viejo = Date.parse(f.recibido) < Date.parse(f.creado) - 2 * 864e5; // correo histórico: no cierra oportunidades
-      estados.push((await procesar({ asunto: f.asunto, datos: f.datos }, "", new Uint8Array(await blob.arrayBuffer()), f.hash, f.pdf_path, f, null, viejo, json)).status);
+      estados.push((await procesar({ asunto: f.asunto, datos: f.datos, de: f.de, nombre: f.nombre }, "", new Uint8Array(await blob.arrayBuffer()), f.hash, f.pdf_path, f, null, viejo, json)).status);
     }
     return json({ ok: true, estados });
   }
