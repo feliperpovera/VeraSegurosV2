@@ -562,7 +562,8 @@ const AUTO_CSS = `<style>
 @media (max-width:1060px){.cot .wrap{padding-top:22px}.cot-g{display:flex;flex-direction:column;align-items:stretch;gap:0}.cot-l{margin-bottom:16px}.cot-q,.cot-c{order:initial}.cot-c{margin-top:18px}.cot-q,.cot-c,.cot-t{width:100%;max-width:640px;margin-left:auto;margin-right:auto}}
 @media (max-width:600px){.niv3{gap:8px!important}.niv3 .card{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;padding:12px 16px}.niv3 .card h3,.niv3 .card p{margin:0;grid-column:1}.niv3 .card b{grid-column:2;grid-row:1;font-size:20px}.niv3 .card small{grid-column:2;grid-row:2;text-align:right}.cot .wrap{padding:18px 14px 22px}.cot-t{padding:0 4px}.cot-q{padding:12px 12px 8px;border-radius:20px}.cot-c{padding:16px}.cot.abierto .wrap{padding-left:8px;padding-right:8px}}
 </style>`;
-const AUTO_VISTA_JS = `<script>(function(){var s=document.getElementById('cotizador');function abre(){s.classList.add('abierto')}if(/[?&]ver=/.test(location.search))abre();addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.veraCotizador==='vista'&&e.data.vista==='res')abre()})})();</script>`;
+const AUTO_VISTA_JS = `<script>(function(){var s=document.getElementById('cotizador');function abre(){s.classList.add('abierto')}if(/[?&]ver=/.test(location.search))abre();addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.veraCotizador==='vista'&&e.data.vista==='res')abre()})})();</script>
+<script src="/ayuda-vera.js?v=1" defer></script>`; // + la ayuda en línea (chat), solo en las páginas del cotizador de autos
 // Dos páginas, un cotizador cada una: particulares (con SOAT) y camiones y utilitarios. El enlace a la otra conserva la pauta (gclid, utm).
 const RUTA_TRABAJO = '/seguros/utilitarios-y-servicio-publico/';
 const tabsVeh = (trabajo) => trabajo ? '' : `<div class="veh-tabs" role="tablist" aria-label="Qué quieres cotizar">

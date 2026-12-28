@@ -443,6 +443,9 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   // Ambiente de prueba (pruebas@veraseguros.com): no se mide en Analytics ni Google Ads.
   function prueba(){ return /^pruebas@veraseguros\.com$/i.test($('email') ? correoDe() : ''); }
   var pasos = {}; function paso(p, x){ if (pasos[p] || parent === window || prueba()) return; pasos[p] = 1; parent.postMessage(Object.assign({ veraCotizador:'paso', paso:p }, x || {}), location.origin); }
+  // Ayuda en línea de la página (ayuda-vera.js): sabe en qué paso va la persona y qué ofertas ve, para explicarle con sus cifras. Sin placa, nombres ni contacto.
+  var AYUDA = { paso: 'placa' };
+  function ayuda(x){ if (parent === window || CRM) return; for (var k in x) AYUDA[k] = x[k]; parent.postMessage(Object.assign({ veraCotizador:'ayuda' }, AYUDA), location.origin); }
   function alto(){ if (parent !== window) parent.postMessage({ veraCotizador:'alto', alto: Math.ceil(document.body.getBoundingClientRect().height) + 8 }, location.origin); }
   new ResizeObserver(alto).observe(document.body);
   function subir(el, centro){
@@ -605,7 +608,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   function pasosEn(n){ [].forEach.call($('pasos').children, function(li, i){ li.classList.toggle('ok', i < n - 1); if (i === n - 1) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); }); }
   function vista(v){ if (parent !== window) parent.postMessage({ veraCotizador:'vista', vista: v }, location.origin); }
   function irPaso(n, foco){
-    PASO = n; $('f1').classList.toggle('p1', n === 1); $('f1').classList.toggle('p2', n === 2); $('f1').classList.toggle('cero', modo !== 'placa');
+    PASO = n; ayuda({ paso: n === 2 ? 'datos' : 'placa' }); $('f1').classList.toggle('p1', n === 1); $('f1').classList.toggle('p2', n === 2); $('f1').classList.toggle('cero', modo !== 'placa');
     $('enviar').textContent = n === 1 ? 'Comparar precios' : TXT; $('confia').classList.toggle('oculto', n !== 1); $('h-veh-t').textContent = n === 1 && modo === 'placa' ? '¿Cuál es tu placa?' : TRAB ? 'Tu vehículo' : 'Tu carro o moto'; pasosEn(n);
     if (n === 2) { var o = $('version').selectedOptions[0]; $('veh-t').textContent = modo === 'placa' ? $('placa').value.toUpperCase() : '0 km · ' + [$('marca').value, $('ref').value, $('modelo').value].filter(Boolean).join(' '); }
     alto(); if (foco) { subir($('f1')); if (n === 1) $('placa').focus({ preventScroll:true }); }
@@ -1019,6 +1022,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     return ini + (!p ? (EN ? 'you get the full insured value: about ' : 'te pagan el valor asegurado completo: cerca de ') + S(V) + '.'
       : (EN ? 'you get about ' : 'te pagan cerca de ') + S(V - p) + (EN ? ': the insured value (' : ': el valor asegurado (') + peso(V) + (EN ? ') minus your share (' : ') menos tu parte (') + peso(p) + ').');
   }
+  // La cifra del ejemplo, para comparar ofertas en la ayuda: lo que paga la persona en un choque (DEBPPD) o lo que le descuentan del valor asegurado en una pérdida total. null = no se calcula; -1 = no cubre.
+  function cifra(tag, valor, V){ var t = textual(valor), d; if (!cubre(t)) return -1; d = deducible(t); if (!d) return null; return tag === 'DEBPPD' ? tuParte(d, arregloDe(V)) : d.franquicia || !V ? null : tuParte(d, V); }
   // ---------- fin de los ejemplos ----------
   // Guía corta antes de las ofertas y nota al pie. Se escriben aquí (no en el HTML) para salir en el idioma de la página.
   (function(){
@@ -1105,6 +1110,11 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     var barra = function(pie){ return '<div class="niv' + (pie ? ' pie' : '') + '" role="group" aria-label="Nivel de plan">' + (pie ? '<p>Ver otros planes</p>' : '') + tabs.map(function(t){ var m = Math.min.apply(null, t[2].map(function(o){ return o.precio || 9e12; })); return '<button type="button" data-tab="' + t[0] + '"><b>' + t[1] + '</b><small>' + (t[0] === 'Ren' && t[2][0].periodo && t[2][0].periodo !== 'anual' ? peso(t[2][0].cuota) + ' ' + CADA[t[2][0].periodo] : m < 9e12 ? 'desde ' + peso(m) : t[2].length + ' planes') + '</small></button>'; }).join('') + '</div>'; };
     $('ofertas').innerHTML = tabs.length > 1 ? barra() + html + barra(true) : html;
     verTab();
+    var enOrden = GRUPOS.reduce(function(l, g){ g.o.forEach(function(o){ if (l.indexOf(o) < 0) l.push(o); }); return l; }, []);
+    ayuda({ paso: 'ofertas', vehiculo: FICHA ? [FICHA.marca, FICHA.linea, FICHA.modelo].filter(Boolean).join(' ') : '', valor: (FAC ? +FAC.valor : FICHA ? +FICHA.valor : 0) || 0, arreglo: arregloDe((FAC ? +FAC.valor : FICHA ? +FICHA.valor : 0) || 0), total: enOrden.length, ofertas: enOrden.slice(0, 24).map(function(o){
+      var g = GRUPOS.filter(function(x){ return x.o.indexOf(o) >= 0; })[0], V = valAse(o) || (FAC ? +FAC.valor : FICHA ? +FICHA.valor : 0) || 0;
+      return { aseguradora: String(o.aseguradora).replace(/^Liberty$/i, 'HDI (antes Liberty)'), plan: o.plan, grupo: g ? g.t : '', precio: o.precio || 0, cuotas: String(o.cuotas || '').replace(/^.*::\s*/, ''),
+        coberturas: CLAVE.map(function(c){ var x = (o.coberturas || []).filter(function(y){ return y.tag === c[0]; })[0]; return x && { tag: c[0], nombre: COBERTURA[c[0]], valor: textual(x.valor), ejemplo: /^(DEBP|RESEXT)/.test(c[0]) ? ejemplo(c[0], x.valor, V).replace(/<[^>]+>/g, '') : undefined, cifra: /^DEBP/.test(c[0]) ? cifra(c[0], x.valor, V) : undefined }; }).filter(Boolean) }; }) }); // todas las ofertas (hasta 24): con solo las primeras, el chat respondía mal cuál era la más barata
   }
   var TAB = '';
   function verTab(){
@@ -1298,7 +1308,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   // Vehículo 0 km: aún no tiene matrícula; se expide con factura de compra y fecha de entrega.
   function ceroKm(){ return !placaReal; }
   function abrirExp(k){
-    elegida = TARJETAS[k]; var o = elegida.o;
+    elegida = TARJETAS[k]; var o = elegida.o; ayuda({ paso: 'elegir', elegida: String(o.aseguradora).replace(/^Liberty$/i, 'HDI (antes Liberty)') + ' ' + o.plan + (o.precio ? ' · ' + peso(o.precio) + ' al año' : '') });
     $('exp-of').innerHTML = '<b>' + esc(o.aseguradora) + ' · ' + esc(o.plan) + '</b><br>' + (o.precio ? peso(o.precio) : '') + ' al año · ' + esc(placaReal ? 'placa ' + placaReal : 'vehículo 0 km') + (MENOR.menor ? '<br><b>Atención: ' + esc(valTxt(o)) + '. Valor Fasecolda: ' + peso(MENOR.guia) + '.</b>' : '');
     poner('nombres', previo.nombre); var ap = String(previo.apellido || '').split(' '); poner('ape1', ap[0]); poner('ape2', ap.slice(1).join(' '));
     poner('doc', previo.doc); poner('fnac', previo.nac); poner('cel', previo.tel); poner('mail', previo.email); poner('nac1', 'Colombiana');
@@ -1315,11 +1325,11 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   }
   $('exp-wa').addEventListener('click', function(){ paso('asesor', { aseguradora: elegida.o.aseguradora, plan: elegida.o.plan }); });
   $('exp-docs').addEventListener('click', function(){
-    $('exp-elegir').classList.add('oculto'); $('exp-form').classList.remove('oculto'); alto(); subir($('exp-form'));
+    ayuda({ paso: 'formulario' }); $('exp-elegir').classList.add('oculto'); $('exp-form').classList.remove('oculto'); alto(); subir($('exp-form'));
     paso('expedir_inicio', { aseguradora: elegida.o.aseguradora, plan: elegida.o.plan });
   });
   $('ofertas').addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-exp]'); if (b) abrirExp(+b.getAttribute('data-exp')); });
-  $('exp-volver').addEventListener('click', function(){ $('exp').classList.add('oculto'); $('res').classList.remove('oculto'); alto(); subir($('ofertas')); });
+  $('exp-volver').addEventListener('click', function(){ ayuda({ paso: 'ofertas', elegida: '' }); $('exp').classList.add('oculto'); $('res').classList.remove('oculto'); alto(); subir($('ofertas')); });
   $('f2').addEventListener('submit', function(e){
     e.preventDefault(); var err = $('exp-err'); err.textContent = '';
     var campos = [], falta = null;
@@ -1351,7 +1361,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
       var o = elegida.o;
       $('listo-of').textContent = o.aseguradora + ' · ' + o.plan + (o.precio ? ' · ' + peso(o.precio) + ' al año' : '');
       $('listo-wa').href = WA + encodeURIComponent('Hola Vera Seguros, soy ' + (cliente || valor('nombres')) + '. Envié los documentos para expedir ' + o.aseguradora + ' ' + o.plan + (placaReal ? ' para la placa ' + placaReal : '') + '.' + (opp ? ' Ref. ' + opp : ''));
-      $('exp').classList.add('oculto'); $('listo').classList.remove('oculto'); alto(); subir($('listo'));
+      $('exp').classList.add('oculto'); $('listo').classList.remove('oculto'); ayuda({ paso: 'listo' }); alto(); subir($('listo'));
       if (parent !== window && !prueba()) parent.postMessage({ veraCotizador:'expedir', aseguradora: o.aseguradora, plan: o.plan, valor: o.precio || 0 }, location.origin);
     }).catch(function(){ b.disabled = false; b.textContent = 'Enviar y expedir'; err.textContent = 'Sin conexión. Intenta de nuevo.'; paso('expedir_error', { motivo:'conexion' }); });
   });
