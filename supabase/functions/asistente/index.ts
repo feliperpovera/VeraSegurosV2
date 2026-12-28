@@ -131,7 +131,7 @@ async function vistaDe(filas: any[]) {
   const sinAntes = (ac: string) => ["crear", "quitar", "eliminar", "reponer"].includes(ac), grupos = new Map<string, any[]>();
   for (const f of filas) { const k = `${f.accion}|${f.tabla}|${["eliminar", "reponer"].includes(f.accion) ? "" : JSON.stringify(f.despues ?? {})}`; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k)!.push(f); }
   const agrupa = filas.length > 6, muestra = agrupa ? [...grupos.values()].map((g) => g[0]) : filas;
-  const ids = [...new Set(muestra.flatMap((f) => [...Object.values(f.antes ?? {}), ...Object.values(f.despues ?? {})]).filter(esId))].slice(0, 150) as string[], nombres = new Map<string, string>();
+  const ids = [...new Set([...muestra.flatMap((f) => [...Object.values(f.antes ?? {}), ...Object.values(f.despues ?? {})]), ...(agrupa ? filas.map((f) => f.de) : [])].filter(esId))].slice(0, 150) as string[], nombres = new Map<string, string>();
   if (ids.length) { const [e, p, z] = await Promise.all([db.from("empleado").select("id,nombre").in("id", ids), db.from("persona").select("id,nombre").in("id", ids), db.from("poliza").select("id,ramo,numero").in("id", ids)]);
     for (const x of e.data ?? []) nombres.set(x.id, x.nombre); for (const x of p.data ?? []) nombres.set(x.id, x.nombre); for (const x of z.data ?? []) nombres.set(x.id, `${x.ramo} N.º ${x.numero}`); }
   const ver = (k: string, v: unknown): string => v == null || v === "" ? "—" : typeof v === "boolean" ? (v ? "Sí" : "No") : esId(v) ? nombres.get(v as string) ?? "(registro)" : /^@\d+$/.test(String(v)) ? "el que se crea en este mismo paso"
@@ -139,7 +139,9 @@ async function vistaDe(filas: any[]) {
   const campos = (f: any, varios = false) => Object.entries(f.despues ?? {}).filter(([k]) => k !== "datos").map(([k, v]) => ({ campo: CAMPO[k] ?? k.replace(/_/g, " "), antes: varios || sinAntes(f.accion) ? null : ver(k, f.antes?.[k]), despues: ver(k, v) }));
   const una = (f: any) => ({ titulo: `${ACCION[f.accion] ?? f.accion}: ${f.etiqueta ?? f.tabla}`, campos: campos(f) });
   if (!agrupa) return filas.map(una);
-  return [...grupos.values()].map((g) => g.length === 1 ? una(g[0]) : { titulo: `${ACCION[g[0].accion] ?? g[0].accion} ${g.length} ${VARIOS[g[0].tabla] ?? g[0].tabla}`, campos: ["eliminar", "reponer"].includes(g[0].accion) ? [] : campos(g[0], true),
+  // de quién son las tareas del grupo: "María Isabel 8, Isabel 3" (así se nota si el filtro cogió a quien no era)
+  const duenos = (g: any[]) => { const c = new Map<string, number>(); for (const f of g) if (f.de) c.set(f.de, (c.get(f.de) ?? 0) + 1); return c.size ? ` (${[...c].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([id, n]) => `${nombres.get(id) ?? "alguien"} ${n}`).join(", ")})` : ""; };
+  return [...grupos.values()].map((g) => g.length === 1 ? una(g[0]) : { titulo: `${ACCION[g[0].accion] ?? g[0].accion} ${g.length} ${VARIOS[g[0].tabla] ?? g[0].tabla}${g[0].tabla === "tarea" ? duenos(g) : ""}`, campos: ["eliminar", "reponer"].includes(g[0].accion) ? [] : campos(g[0], true),
     lista: g.slice(0, 6).map((f) => String(f.etiqueta ?? "").slice(0, 90)), mas: Math.max(0, g.length - 6) });
 }
 // Comienzo del texto de un PDF adjunto, para que el modelo sepa qué es y de quién
@@ -266,7 +268,8 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
       let arg: any = {}; try { arg = JSON.parse(c.function?.arguments ?? "{}"); } catch { /* argumentos dañados */ }
       if (c.function?.name === "proponer") {
         const p = await proponer(sb, emp, arg, adjunto, clases); consultas.push(`proponer: ${String(arg.resumen ?? "").slice(0, 80)}${p.error ? ` → ${p.error}` : ""}`);
-        if (p.propuesta) return fin(`Te propongo esto: ${p.propuesta.resumen}. Revisa el detalle y pulsa **Aplicar**.`, p.propuesta); // se corta aquí: la confirma la persona
+        if (p.propuesta) { const n = Number(p.propuesta.total ?? 0), cuantos = n > 1 && !String(p.propuesta.resumen).includes(String(n)) ? ` Son ${n} registros.` : "";
+          return fin(`Te propongo esto: ${String(p.propuesta.resumen).replace(/\.+$/, "")}.${cuantos} Revisa el detalle y pulsa **Aplicar**.`, p.propuesta); } // se corta aquí: la confirma la persona
         mensajes.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify({ error: p.error, ayuda: "Corrige la propuesta y vuelve a llamar proponer. Si el error es por un id, búscalo con consultar y propón de nuevo: no digas que un registro no existe sin haberlo buscado. Pregunta a la persona solo lo que de verdad falte." }) });
       } else {
         const sql = String(arg.sql ?? "").trim().replace(/;\s*$/, ""); consultas.push(sql);
