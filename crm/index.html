@@ -365,7 +365,7 @@ function textoAsis(t) {
     sal.push(`<div class="scroll"><table>${fs.map((x, i) => `<tr>${x.map((c) => (i ? `<td>${c}</td>` : `<th>${c}</th>`)).join('')}</tr>`).join('')}</table></div>`); tabla = []; };
   for (const x of esc(t).split('\n')) { if (/^\s*\|.*\|\s*$/.test(x)) tabla.push(x.trim()); else { cierra(); sal.push(x); } }
   cierra();
-  return sal.join('\n').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>').replace(/<\/div>\n/g, '</div>');
+  return sal.join('\n').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=[\s).,;:]|$)/gm, '$1<i>$2</i>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>').replace(/<\/div>\n/g, '</div>');
 }
 function pintarAsis() {
   const log = document.getElementById('asisLog'); if (!log) return;
