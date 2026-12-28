@@ -69,7 +69,7 @@ Cómo proponer cambios. Cada cambio es { tabla, accion, id, valores }:
 - eliminar (solo tareas): el id; sin valores. Eliminar no es cerrar: si piden eliminar o borrar una tarea, usa eliminar; si piden cerrarla, completarla o marcarla como hecha, usa actualizar con cerrada_at y resultado.
 - reponer (solo tareas): devuelve una tarea eliminada; su id está en tarea_eliminada (fila tiene sus datos).
 - Varios registros a la vez: en vez de id pon ids_sql con un SELECT que devuelva la columna id de todos los que cumplen (hasta 1000); el mismo cambio se aplica a todos. Úsalo siempre que sean más de 5: no copies los id uno por uno. Antes cuenta cuántos son y dilo en el resumen.
-- apariencia (tabla apariencia, accion crear): cambia cómo se ve el CRM. valores { descripcion (qué cambia, en palabras sencillas), css (reglas CSS), alcance ("todos" o "mio") }. Escribe el CSS con las clases que aparecen en <pantalla> (lo que la persona tiene abierto), con selectores precisos y pocos; usa las variables de color del CRM que vienen en <variables> o un color concreto si lo piden, y cuida que el texto se siga leyendo. Si en <pantalla> no está lo que quieren cambiar, pídele que abra esa pantalla y lo repita. Sin url(), @import, < ni barras invertidas. alcance: "todos" solo si quien habla es gerente (si no lo dice, gerente = todos; los demás = mio). Para quitar un cambio de apariencia: consulta crm_estilo (activo = true) y propón tabla apariencia, accion eliminar con su id.
+- apariencia (tabla apariencia, accion crear): cambia cómo se ve el CRM. valores { descripcion (qué cambia, en palabras sencillas), css (reglas CSS), alcance ("todos" o "mio") }. Escribe el CSS solo con clases que aparecen en <pantalla> (lo que la persona tiene abierto: <esquema> muestra la estructura y <clases> todas las clases presentes), con selectores precisos y pocos; nunca inventes una clase; usa las variables de color del CRM que vienen en <variables> o un color concreto si lo piden, y cuida que el texto se siga leyendo. Si en <pantalla> no está lo que quieren cambiar, pídele que abra esa pantalla y lo repita. Sin url(), @import, < ni barras invertidas. alcance: "todos" solo si quien habla es gerente (si no lo dice, gerente = todos; los demás = mio). Para quitar un cambio de apariencia: consulta crm_estilo (activo = true) y propón tabla apariencia, accion eliminar con su id.
 - crear: sin id. Para usar en otro cambio el registro que crea el cambio N de la misma propuesta escribe "@N" (por ejemplo persona_id: "@1").
 - quitar (solo pólizas): valores { por: cancelada | no_renueva | trasladada | cambio_asesor | duplicada | anulada, nota }; si es cancelada, también fecha (AAAA-MM-DD) y motivo (solicitud_cliente, mora, venta_bien, perdida_total, precio, servicio, cambio_asesor, fin_credito, otro_seguro, fallecimiento, se_fue_del_pais, empleo, otro).
 - guardar (tabla archivo): guarda en OneDrive el archivo adjunto. valores { persona_id, tipo, movimiento, detalle, periodo (AAAAMM), quien, subcarpeta }. tipo: ${TIPOS.slice(0, 14).join(", ")}… movimiento: ${MOVIMIENTOS.join(", ")} o vacío. detalle: si el documento trae una placa, la placa (nunca el número de póliza); si no, el número de póliza o la cuota; puede ir vacío. quien: nombre corto del cliente o del asegurado; déjalo vacío para usar la carpeta del cliente. subcarpeta: vacía, salvo que la persona la pida o que el cliente ya tenga una para ese ramo (míralo con: select distinct producto from documento_cliente where carpeta = '<carpeta del cliente>'); nunca repitas ahí el nombre de la carpeta del cliente. periodo: el mes del documento (en una carátula, el mes en que empieza la vigencia); si el documento no tiene fecha (cédula, RUT, formatos), el mes de hoy, sin preguntar. El nombre final lo arma el sistema.
@@ -118,7 +118,7 @@ async function guiaBD() {
 const CAMPO: Record<string, string> = { nombre: "Nombre", cedula: "Documento", tipo_doc: "Tipo de documento", telefono: "Celular", telefono2: "Otro teléfono", email: "Correo", email2: "Otro correo", ciudad: "Ciudad", direccion: "Dirección", nacimiento: "Nacimiento",
   empresa: "Empresa", notas: "Notas", asesor_id: "Asesor", operativo_id: "Operativo", no_contactar: "No contactar", persona_id: "Cliente", aseguradora: "Aseguradora", ramo: "Ramo", numero: "Número", anexo: "Anexo", tipo: "Tipo", vigencia_desde: "Vigencia desde",
   vigencia_hasta: "Vigencia hasta", prima_neta: "Prima neta", prima_total: "Prima total", renovacion: "Renovación", renovada_por: "Renovada por", cartera: "Cartera", pago_limite: "Pago límite", saldo: "Saldo", placa: "Placa", nota_crm: "Nota", renueva: "Renueva a",
-  titulo: "Tarea", vence: "Vence", asignada_a: "Responsable", nota: "Nota", resultado: "Resultado", cerrada_at: "Cerrada", espera: "Espera a", producto: "Producto", etapa: "Etapa", texto: "Nota", poliza_id: "Póliza", estado: "Estado", por: "Motivo", fecha: "Fecha", motivo: "Motivo de cancelación",
+  titulo: "Tarea", vence: "Vence", asignada_a: "Responsable", nota: "Nota", resultado: "Resultado", cerrada_at: "Cerrada", puntos: "Prioridad", espera: "Espera a", producto: "Producto", etapa: "Etapa", texto: "Nota", poliza_id: "Póliza", estado: "Estado", por: "Motivo", fecha: "Fecha", motivo: "Motivo de cancelación",
   fecha_siniestro: "Fecha del siniestro", fecha_radicado: "Radicado", fecha_pago: "Pago", descripcion: "Descripción", valor_reclamado: "Valor reclamado", valor_pagado: "Valor pagado", datos: "Marca interna", cancelada_el: "Cancelada el", motivo_cancelacion: "Motivo de cancelación" };
 const QUITAR: Record<string, string> = { cancelada: "Se canceló", no_renueva: "No renovó", trasladada: "Pasó a otra compañía", cambio_asesor: "Se fue con otro asesor", duplicada: "Está repetida", anulada: "Registro errado" };
 const ACCION: Record<string, string> = { crear: "Crear", actualizar: "Cambiar", quitar: "Quitar del CRM", guardar: "Guardar en OneDrive", restaurar: "Devolver", eliminar: "Eliminar", reponer: "Reponer" };
@@ -184,7 +184,7 @@ async function enlazarNombres(sb: any, texto: string) {
   return partes.map((x, i) => i % 2 ? x : x.replace(NOMBRE_ARCHIVO, (n) => por.get(n)?.size === 1 ? `[[onedrive:${[...por.get(n)!][0]}]]` : n)).join("");
 }
 // Registra una propuesta: valida los cambios de datos sin aplicarlos (asistente_ejecutar en simulación) y calcula cómo quedaría el archivo.
-async function proponer(sb: any, emp: { id: string | null; email: string; rol?: string }, a: any, adjunto: Adjunto) {
+async function proponer(sb: any, emp: { id: string | null; email: string; rol?: string }, a: any, adjunto: Adjunto, clases?: Set<string> | null) {
   const pedidos = (Array.isArray(a?.cambios) ? a.cambios : []).slice(0, 40), cambios: any[] = [], pos: number[] = [];
   for (const c of pedidos) { pos.push(cambios.length + 1);
     if (!c?.ids_sql) { cambios.push(c); continue; }
@@ -210,6 +210,9 @@ async function proponer(sb: any, emp: { id: string | null; email: string; rol?: 
       if (!e) return { error: "Ese cambio de apariencia no existe: consulta crm_estilo (activo = true) y usa su id." }; apariencia.push({ quitar: true, descripcion: e.descripcion, alcance: e.alcance }); continue; }
     const css = String(v.css ?? "").trim(); v.css = css; v.alcance = v.alcance === "todos" && emp.rol === "gerente" ? "todos" : "mio"; v.descripcion = String(v.descripcion || a.resumen || "Cambio de apariencia").slice(0, 300); c.accion = "crear";
     if (!css || css.length > 6000 || CSS_MALO.test(css) || !/\{[^{}]*:[^{}]*\}/.test(css)) return { error: "El css no es válido: reglas CSS normales (selector { propiedad: valor }), sin url(), @import, < ni barras invertidas; máximo 6000 caracteres." };
+    // las clases del CSS tienen que estar en lo que la persona tiene abierto: si no, el cambio no se vería y sería un invento
+    const usadas = [...new Set([...css.replace(/\{[^{}]*\}/g, " ").matchAll(/\.(-?[A-Za-z_][\w-]*)/g)].map((m) => m[1]))], faltan = clases ? usadas.filter((x) => !clases.has(x)) : [];
+    if (clases && faltan.length) return { error: `Estas clases no están en la pantalla que la persona tiene abierta: ${faltan.map((x) => "." + x).join(", ")}. Usa solo clases que aparezcan en <pantalla>. Si lo que quiere cambiar no está en esa pantalla, no propongas nada: dile que abra la pantalla donde se ve y que lo pida de nuevo desde ahí.` };
     apariencia.push({ descripcion: v.descripcion, alcance: v.alcance, css }); }
   let archivo: any = null;
   if (archivos.length) { try {
@@ -225,15 +228,16 @@ async function proponer(sb: any, emp: { id: string | null; email: string; rol?: 
   return { propuesta: { id: acc.id, resumen: acc.resumen, ...vista } };
 }
 // sb: cliente de Supabase con los permisos de quien pregunta (o el de servicio en una prueba)
-async function equipo(sb: any, emp: { id: string | null; email: string; nombre: string; rol: string }, pregunta: string, historial: unknown, adjunto: Adjunto = null, modelo?: string, pantalla?: { ruta?: unknown; variables?: unknown; esquema?: unknown } | null) {
+async function equipo(sb: any, emp: { id: string | null; email: string; nombre: string; rol: string }, pregunta: string, historial: unknown, adjunto: Adjunto = null, modelo?: string, pantalla?: { ruta?: unknown; variables?: unknown; esquema?: unknown; clases?: unknown } | null) {
   const { data: campos } = await db.rpc("asistente_campos");
   // lo que la persona tiene abierto solo se le pasa al modelo cuando la conversación va de cómo se ve el CRM
   const deApariencia = /color|verde|roj[oa]|azul|amarill|naranja|gris|negr[oa]|blanc[oa]|morad|rosad|oscur|clar[oa]s?\b|grande|peque|letra|fuente|tamaño|aparien|diseñ|estilo|se vea|se ve\b|resalt|negrita|ocult|escond|ancho|alto\b|fondo|borde|tema\b|bonit|feo/i.test(pregunta + " " + (Array.isArray(historial) ? historial.slice(-2).map((t: any) => t?.texto ?? "").join(" ") : ""));
-  const conPantalla = pantalla?.esquema && deApariencia ? `\n<pantalla ruta="${String(pantalla.ruta ?? "").replace(/["<>]/g, "").slice(0, 80)}">\n<variables>${String(pantalla.variables ?? "").replace(/[<>]/g, "").slice(0, 2500)}</variables>\n<esquema>\n${String(pantalla.esquema).replace(/[<>]/g, "").slice(0, 6000)}\n</esquema>\n</pantalla>` : "";
+  const clases = pantalla?.clases ? new Set(String(pantalla.clases).split(/\s+/).filter(Boolean)) : null;
+  const conPantalla = pantalla?.esquema && deApariencia ? `\n<pantalla ruta="${String(pantalla.ruta ?? "").replace(/["<>]/g, "").slice(0, 80)}">\n<variables>${String(pantalla.variables ?? "").replace(/[<>]/g, "").slice(0, 2500)}</variables>\n<clases>${String(pantalla.clases ?? "").replace(/[<>]/g, "").slice(0, 4000)}</clases>\n<esquema>\n${String(pantalla.esquema).replace(/[<>]/g, "").slice(0, 6000)}\n</esquema>\n</pantalla>` : "";
   const lista = Object.entries(campos ?? {}).map(([t, v]: [string, any]) => `${t}: ${v.campos.join(", ")}`).join(" · ");
   const conAdjunto = adjunto ? `\n<archivo_adjunto nombre="${adjunto.nombre.replace(/["<>]/g, " ")}">\n${adjunto.texto || "(sin texto legible: guíate por el nombre y por lo que diga la persona)"}\n</archivo_adjunto>` : "";
   const mensajes: any[] = [{ role: "system", content: SISTEMA_EQUIPO(emp.nombre, emp.rol, await guiaBD(), emp.id ? `${emp.nombre} (id ${emp.id})` : "", lista) }, ...previos(historial), { role: "user", content: pregunta + conAdjunto + conPantalla }];
-  const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false, avisadoDoc = false, avisadoDato = false;
+  const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false, avisadoDoc = false, avisadoDato = false, avisadoNada = false;
   const fin = (respuesta: string, propuesta: unknown = null) => ({ respuesta, propuesta, consultas, entra, sale, modelo: usado, ms: Date.now() - t0 });
   for (let v = 0; v < 14; v++) {
     const queda = 125_000 - (Date.now() - t0); if (queda < 12_000) break;
@@ -251,6 +255,8 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
           : "Sí puedes mostrar archivos, y la persona solo puede abrirlos si pones la marca. Consulta en este mensaje y escribe [[poliza:ID]] (id de produccion) para el PDF de cada póliza o [[doc:ID]] (id de documento_cliente) para cada documento, en vez de nombrar el archivo."); continue; }
       if (!consultas.length && !avisadoDato && v < 12 && /\b(no hay|no encontr|no existe|no tiene|no aparece|ningun[oa]?)\b|\d{2,}/i.test(limpio)) { avisadoDato = true; consultas.push("aviso: respondió con datos sin consultar");
         nota("En este mensaje no consultaste la base. Lo que salió en mensajes anteriores no se conserva y pudo cambiar. Si tu respuesta lleva datos del CRM (aunque sea que no hay nada), consulta ahora y responde con lo que salga; si no lleva datos, repítela tal cual."); continue; }
+      if (!avisadoNada && v < 12 && /no (encontr|existe|aparece|hay ning|tengo registr)/i.test(limpio) && consultas.some((q) => /\blike\b/i.test(q) && !/sin_tildes\(/i.test(q))) { avisadoNada = true; consultas.push("aviso: dijo que no existe tras buscar con tildes");
+        nota("Antes de decir que no existe: los nombres pueden estar sin tildes o en mayúsculas. Busca con sin_tildes(nombre) like sin_tildes('%palabra%') usando una sola palabra distintiva y, si piden documentos (reclamaciones, recibos, cotizaciones), búscalos también en archivo_crm."); continue; }
       const quita = new Set(arch.malas); // lo que siga sin existir no se muestra como enlace
       return fin((arch.texto || "No pude armar la respuesta. Intenta con una pregunta más concreta.").replace(MARCA, (m: string) => quita.has(m) ? "(no encontré ese archivo)" : m));
     }
@@ -258,7 +264,7 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
     for (const c of llamadas) {
       let arg: any = {}; try { arg = JSON.parse(c.function?.arguments ?? "{}"); } catch { /* argumentos dañados */ }
       if (c.function?.name === "proponer") {
-        const p = await proponer(sb, emp, arg, adjunto); consultas.push(`proponer: ${String(arg.resumen ?? "").slice(0, 80)}${p.error ? ` → ${p.error}` : ""}`);
+        const p = await proponer(sb, emp, arg, adjunto, clases); consultas.push(`proponer: ${String(arg.resumen ?? "").slice(0, 80)}${p.error ? ` → ${p.error}` : ""}`);
         if (p.propuesta) return fin(`Te propongo esto: ${p.propuesta.resumen}. Revisa el detalle y pulsa **Aplicar**.`, p.propuesta); // se corta aquí: la confirma la persona
         mensajes.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify({ error: p.error, ayuda: "Corrige la propuesta y vuelve a llamar proponer. Si el error es por un id, búscalo con consultar y propón de nuevo: no digas que un registro no existe sin haberlo buscado. Pregunta a la persona solo lo que de verdad falte." }) });
       } else {

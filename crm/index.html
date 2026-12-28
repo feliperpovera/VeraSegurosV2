@@ -470,7 +470,8 @@ function pantallaAsis() {
   sal.push('main'); ver(document.querySelector('#app main'), 1); n = Math.min(n, 120); sal.push('header'); ver(document.querySelector('#app header'), 1);
   const raiz = [...document.styleSheets].flatMap((h) => { try { return [...h.cssRules]; } catch { return []; } }).find((r) => r.selectorText === ':root'), cs = getComputedStyle(document.documentElement);
   const variables = raiz ? [...raiz.style].filter((x) => x.startsWith('--')).map((x) => `${x}: ${cs.getPropertyValue(x).trim()}`).filter((x) => x.length < 60).slice(0, 80).join('; ') : '';
-  return { ruta: location.hash, variables, esquema: sal.join('\n').slice(0, 6000) };
+  const clases = [...new Set([...document.querySelectorAll('#app *')].flatMap((e) => [...e.classList]))].slice(0, 400).join(' '); // todas las clases presentes: el servidor no acepta un cambio de apariencia con clases que no estén aquí
+  return { ruta: location.hash, variables, clases, esquema: sal.join('\n').slice(0, 6000) };
 }
 async function preguntarAsis(texto) {
   texto = String(texto ?? '').trim(); if (!texto || asis.ocupado) return;
