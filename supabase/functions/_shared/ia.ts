@@ -1,6 +1,7 @@
 // Conector único de IA. Con config_interna.ia_proveedor = "nvidia" todo corre en modelos abiertos de NVIDIA (build.nvidia.com,
 // API compatible con OpenAI, secreto NVIDIA_API_KEY); con "anthropic" sigue en Claude (ANTHROPIC_API_KEY). Los chats (función asistente) siempre usan NVIDIA.
 // Qué modelo hace cada trabajo: config_interna.ia_modelos, JSON {trabajo: [modelos en orden]}. Si el primero falla, está saturado o lo retiran, sigue el siguiente.
+// Un modelo escrito con ":pensar" al final razona antes de responder (más lento: úsese solo donde la medición muestre que mejora). Sin eso responde directo.
 // Cada llamada se suma en ia_uso (día, trabajo, modelo, tokens) para ver el consumo en el CRM.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
@@ -11,17 +12,13 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const URL_NVIDIA = "https://integrate.api.nvidia.com/v1/chat/completions";
 // Trabajos: lectura (texto de pólizas → datos), vision (pólizas escaneadas), agente (clasificar correos), redaccion (correos de respuesta),
 // chat (asistente del equipo, con consultas a la base) y cliente (asistente del portal). Medidos con casos reales: accion "probar" de lectura, agente y asistente.
-export const DEFECTO: Record<string, string[]> = {
-  lectura: ["thinkingmachines/inkling-2-small", "nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b"],
-  vision: ["thinkingmachines/inkling-2-small", "nvidia/nemotron-3.5-super-vl-120b-a12b"],
-  agente: ["thinkingmachines/inkling-2-small", "nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b"],
-  redaccion: ["thinkingmachines/inkling-2-small", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"],
-  chat: ["nvidia/nemotron-3-ultra-550b-a55b", "thinkingmachines/inkling-2-small", "nvidia/nemotron-3.5-super-vl-120b-a12b"],
-  cliente: ["thinkingmachines/inkling-2-small", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"],
-};
+// Medido el 2026-12-28 con la cuenta de Vera: Nemotron 3.5 Super VL lee una póliza real en 2 a 3 s sin razonar; con razonamiento pasaba de 45 s.
+// Kimi K3.1 Pro, Step 5, Inkling 2 Small, GLM 5.3 y MiniMax M3.1 no respondieron en 55 s en el servicio gratis, y Nemotron 3 Ultra no está habilitado para la cuenta.
+const BASE = ["nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3.5-lightning-30b-a3b", "thinkingmachines/inkling-2-mini"];
+export const DEFECTO: Record<string, string[]> = { lectura: BASE, vision: [BASE[0], BASE[2]], agente: BASE, redaccion: BASE, chat: BASE, cliente: BASE };
 const PRECIO: Record<string, [number, number]> = { "claude-haiku-5-5": [0.1, 0.5], "claude-sonnet-5-6": [2, 10] }; // USD por millón de tokens (entrada, salida)
-// Cada familia enciende el razonamiento a su manera (tomado de la ficha de cada modelo en build.nvidia.com).
-const pensar = (m: string) => /nemotron|qwen/.test(m) ? { chat_template_kwargs: { enable_thinking: true } } : /inkling/.test(m) ? { reasoning_effort: "high" } : {};
+// Cada familia enciende o apaga el razonamiento a su manera (tomado de la ficha de cada modelo en build.nvidia.com).
+const pensar = (m: string, si: boolean) => /nemotron|qwen/.test(m) ? { chat_template_kwargs: { enable_thinking: si } } : /inkling/.test(m) ? { reasoning_effort: si ? "high" : "low" } : {};
 
 export type Pedido = {
   system?: string; user?: string; pdf?: Uint8Array; // pdf: documento escaneado; Claude lo recibe entero y NVIDIA las fotos de sus páginas
@@ -57,8 +54,9 @@ export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
     mensajes = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: imgs.length ? [{ type: "text", text: o.user ?? "" }, ...imgs.map((x) => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${x}` } }))] : o.user ?? "" }];
   }
   for (let i = 0; i < modelos.length; i++) {
-    const m = modelos[i], queda = espera - (Date.now() - t0); if (queda < 5000) break;
-    const cuerpo: any = { model: m, messages: mensajes, max_tokens: (o.max ?? 8000) + 8000, temperature: 0.3, top_p: 0.95, stream: false, ...pensar(m) }; // el razonamiento también gasta de max_tokens
+    const escrito = modelos[i], razona = escrito.endsWith(":pensar"), m = escrito.replace(/:pensar$/, ""), queda = espera - (Date.now() - t0); if (queda < 5000) break;
+    // ponytail: respuesta de una sola vez (sin transmisión); si un modelo empieza a cortar respuestas largas, pasar a stream como en la sonda de asistente.
+    const cuerpo: any = { model: m, messages: mensajes, max_tokens: (o.max ?? 8000) + (razona ? 8000 : 0), temperature: 0.3, top_p: 0.95, stream: false, ...pensar(m, razona) }; // el razonamiento también gasta de max_tokens
     if (o.herramientas?.length) { cuerpo.tools = o.herramientas; cuerpo.tool_choice = "auto"; }
     if (o.esquema && !sinFormato.has(m)) cuerpo.response_format = { type: "json_schema", json_schema: { name: "respuesta", strict: true, schema: o.esquema } };
     try {
@@ -67,16 +65,16 @@ export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
       let r = await pedir();
       if (r.status === 400 && cuerpo.response_format) { sinFormato.add(m); delete cuerpo.response_format; r = await pedir(); } // este modelo no acepta salida con esquema: va solo con la instrucción
       if (r.status === 401 || r.status === 403) throw Object.assign(new Error(`NVIDIA rechazó la llave (${r.status})`), { fatal: true });
-      if (!r.ok) { fallas.push(`${m}: ${r.status} ${(await r.text()).slice(0, 120)}`); continue; }
+      if (!r.ok) { fallas.push(`${m}: ${r.status} ${(await r.text()).slice(0, 120)}`); anotar(trabajo, escrito, 0, 0, false); continue; }
       const j = await r.json(), c = j.choices?.[0], msg = c?.message ?? {}, texto = String(msg.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
       const entra = j.usage?.prompt_tokens ?? 0, sale = j.usage?.completion_tokens ?? 0, d = o.esquema ? aJson(texto) : null;
       const fin = c?.finish_reason === "length" ? "corte" : o.esquema && !cumple(d, o.esquema) ? "formato" : msg.tool_calls?.length || texto ? "ok" : "vacio";
-      anotar(trabajo, m, entra, sale, fin === "ok");
+      anotar(trabajo, escrito, entra, sale, fin === "ok");
       if (fin !== "ok" && i < modelos.length - 1) { fallas.push(`${m}: ${fin}`); continue; } // respondió mal: prueba el siguiente antes de darlo por fallido
-      return { d: fin === "ok" ? d : null, texto, mensaje: msg, entra, sale, fin, usd: 0, modelo: m, ms: Date.now() - t0 };
+      return { d: fin === "ok" ? d : null, texto, mensaje: msg, entra, sale, fin, usd: 0, modelo: escrito, ms: Date.now() - t0 };
     } catch (e) {
       if ((e as any)?.fatal) throw e;
-      fallas.push(`${m}: ${(e as any)?.name === "TimeoutError" ? "no respondió a tiempo" : String((e as any)?.message ?? e).slice(0, 100)}`); anotar(trabajo, m, 0, 0, false);
+      fallas.push(`${m}: ${(e as any)?.name === "TimeoutError" ? "no respondió a tiempo" : String((e as any)?.message ?? e).slice(0, 100)}`); anotar(trabajo, escrito, 0, 0, false);
     }
   }
   throw new Error(`IA saturada: ${fallas.join(" | ").slice(0, 260)}`);
