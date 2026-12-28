@@ -417,7 +417,7 @@ async function preguntarAsis(texto) {
   texto = String(texto ?? '').trim(); if (!texto || asis.ocupado) return;
   asis.rec?.stop();
   const historial = asis.turnos.filter((t) => !t.error).slice(-12).map((t) => ({ de: t.de, texto: t.texto + (t.adjunto ? `\n[Archivo adjunto: ${t.adjunto}]` : '') + (t.propuesta ? `\n[Propuesta ${t.propuesta.estado ?? 'sin confirmar todavía'}]` : '') }));
-  const a = asis.archivo; asis.turnos.push({ de: 'yo', texto, adjunto: a && a.texto == null ? a.file.name : undefined }); // el nombre se muestra solo la primera vez que se envía asis.ocupado = true; pintarAsis();
+  const a = asis.archivo; asis.turnos.push({ de: 'yo', texto, adjunto: a && a.texto == null ? a.file.name : undefined }); asis.ocupado = true; pintarAsis(); // el nombre del archivo se muestra solo la primera vez que se envía
   const archivo = a ? { nombre: a.file.name, ...(a.texto != null ? { texto: a.texto } : { contenido: await leerB64(a.file) }) } : undefined;
   const r = await llamar('asistente', { accion: 'equipo', pregunta: texto, historial, archivo }).catch(() => ({ error: 'No hubo conexión. Intenta de nuevo.' }));
   if (a && r.archivo_texto !== undefined) a.texto = r.archivo_texto; // el archivo se sube una sola vez; después va solo el comienzo de su texto
