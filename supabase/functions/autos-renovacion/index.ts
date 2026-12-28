@@ -82,7 +82,7 @@ async function ofertas(c: any) {
 }
 const cob = (o: any, tag: string) => (o?.coberturas ?? []).find((x: any) => x.tag === tag)?.valor ?? "";
 const vehiculo = (c: any) => [c.veh?.brand, c.veh?.line].filter(Boolean).join(" ") + (c.veh?.model ? ` · ${c.veh.model}` : "");
-const saludo = (d: any) => String(d.empresa?.rep?.nombre || d.nombre || "").toLowerCase().replace(/(^|\s)\p{L}/gu, (x) => x.toUpperCase()).split(" ")[0];
+const saludo = (d: any) => String(d.empresa?.saluda || d.empresa?.rep?.nombre || d.nombre || "").toLowerCase().replace(/(^|\s)\p{L}/gu, (x) => x.toUpperCase()).split(" ")[0];
 const asunto = (c: any) => `${saludo(c.datos)}, la renovación de tu seguro ${c.datos.placa || ""} está lista`.replace(/\s+/g, " ");
 // Forma de pago de la renovación: «$204.068 al mes» o «$2.448.816 al año».
 const CADA: Record<string, string> = { anual: "al año", semestral: "cada semestre", trimestral: "cada trimestre", mensual: "al mes" };

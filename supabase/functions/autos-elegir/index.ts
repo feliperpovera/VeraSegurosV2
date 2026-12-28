@@ -36,7 +36,7 @@ async function elegir(b: any) {
   // Un aviso por oferta cada 6 h: volver a tocar el botón (o abrir el enlace de documentos) no llena de correos.
   if (p.via === "web-elegir" && p.plan === of.plan && p.aseguradora === of.aseguradora && Date.now() - Date.parse(p.fecha) < 6 * 3_600_000) return { status: 200, body: { ok: true } };
   await db.from("auto_cotizacion").update({ wa_eleccion: { id: of.id ?? null, aseguradora: of.aseguradora, plan: of.plan, precio: of.precio, fecha: new Date().toISOString(), via: "web-elegir" } }).eq("id", c.id);
-  const d = c.datos ?? {}, veh = d.placa ? "placa " + d.placa : "vehículo 0 km", precio = of.precio ? peso(of.precio) : "—", n = String(d.empresa?.rep?.nombre || d.nombre || "").split(" ")[0];
+  const d = c.datos ?? {}, veh = d.placa ? "placa " + d.placa : "vehículo 0 km", precio = of.precio ? peso(of.precio) : "—", n = String(d.empresa?.saluda || d.empresa?.rep?.nombre || d.nombre || "").split(" ")[0];
   // Empresas y renovaciones: los documentos y el pago los gestiona un asesor (el formulario en línea es solo para personas).
   const asesor = !!d.empresa || !!of.renovacion, accion = of.renovacion ? "renovar" : "expedir";
   const piden = d.empresa ? `RUT, cámara de comercio (máximo 30 días), cédula del representante legal y ${d.placa ? "tarjeta de propiedad" : "factura de compra"}` : "";
@@ -54,7 +54,7 @@ async function elegir(b: any) {
   <h2 style="color:#203152;margin:0 0 6px">ELIGIÓ OFERTA: ${esc(d.nombre)} ${esc(d.apellido)} · ${esc(veh)}</h2>
   <p style="font-size:15px;margin:0 0 14px"><b>${esc(of.aseguradora)} · ${esc(of.plan)}</b>${of.nivel ? " (" + esc(of.nivel) + ")" : ""} · <b>${precio}</b> al año · Ref. Agente Motor ${esc(c.opp_id || "—")}</p>${menor}
   <p style="font-size:14px;background:#fff8e1;padding:10px 12px;border-radius:8px">${aviso}</p>
-  <table style="font-size:14px;border-collapse:collapse">${fila("Celular", d.tel)}${fila("Correo", d.email)}${fila(d.empresa ? "NIT" : "Cédula", d.doc)}</table>
+  <table style="font-size:14px;border-collapse:collapse">${fila("Celular", d.tel)}${fila("Correo", d.email)}${d.empresa?.contacto?.nombre ? fila("Persona de contacto", d.empresa.contacto.nombre) : ""}${fila(d.empresa ? "NIT" : "Cédula", d.doc)}</table>
   <p style="margin:20px 0"><a href="https://wa.me/57${esc(d.tel)}?text=${encodeURIComponent(msg)}" style="background:#25D366;color:#0b2217;padding:10px 18px;border-radius:980px;text-decoration:none;font-weight:600">${asesor ? "Escribirle" : "Pedirle documentos"} por WhatsApp</a>${asesor ? "</p>" : `
   &nbsp; <a href="${linkDocs(c, of.id, "asesor")}" style="color:#2d4777">Formulario de documentos</a></p>
   <p style="font-size:13px;color:#646a78">Enlace para pegar en el chat: ${esc(corto)}</p>`}</div>`;

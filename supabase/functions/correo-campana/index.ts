@@ -6,7 +6,7 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const FN = "https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1", FELIPE = "feliperestrepo@veraseguros.com", UUID = /^[0-9a-f-]{36}$/;
 const GIF = Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), (c) => c.charCodeAt(0));
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]!));
-const primer = (d: any) => { const x = String((d.empresa ? d.empresa.rep?.nombre : d.nombre) || "").trim().split(/\s+/)[0]; return x && !/^(inversiones|conergy|grupo|sas)$/i.test(x) ? x[0].toUpperCase() + x.slice(1).toLowerCase() : ""; };
+const primer = (d: any) => { const x = String((d.empresa ? d.empresa.saluda || d.empresa.rep?.nombre : d.nombre) || "").trim().split(/\s+/)[0]; return x && !/^(inversiones|conergy|grupo|sas)$/i.test(x) ? x[0].toUpperCase() + x.slice(1).toLowerCase() : ""; };
 const asunto = (n: string) => `${n ? n + ", cierra" : "Cierra"} el 2026 con tu carro asegurado`;
 const cotizador = (id: string, t: string) => `https://veraseguros.com/seguros/auto/?c=${id}.${t}&utm_source=correo&utm_medium=email&utm_campaign=autos_cierre_2026#cotizador`;
 function html(d: any, vencida: boolean, u: Record<string, string>) {

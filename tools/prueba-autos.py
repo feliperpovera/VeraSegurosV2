@@ -29,8 +29,11 @@ def main(codigo):
         return r
     r = post(API, {"accion": "codigo_correo", "correo": CLIENTE["email"]}); paso("código por correo (no se envía)", r, r.get("ok"))
     r = post(API, {"accion": "sms", "telefono": CLIENTE["telefono"]}); paso("código por SMS (sin Twilio)", r, r.get("ok"))
-    emp = {"nit": "900000000", "razon": "Empresa de Prueba SAS", "direccion": "", "rep": {"nombre": "Prueba", "apellido": "Vera", "doc": "1000000000"}}
-    r = post(API, {"accion": "cotizar", **CLIENTE, "empresa": emp, "codigo": codigo}); paso("empresa con teléfono de contacto", r, r.get("ok"))
+    rep = {"nombre": "Prueba", "apellido": "Vera", "doc": "1000000000", "tel": "3000000001", "email": "pruebas2@veraseguros.com"}
+    emp = {"nit": "900000000", "razon": "Empresa de Prueba SAS", "direccion": "", "rep": rep}
+    r = post(API, {"accion": "cotizar", **CLIENTE, "empresa": emp, "codigo": codigo}); paso("empresa sin persona de contacto", r, r.get("ok") and r.get("prueba"))
+    con = {"nombre": "Contacto", "tel": CLIENTE["telefono"], "email": CLIENTE["email"]}
+    r = post(API, {"accion": "cotizar", **CLIENTE, "empresa": {**emp, "contacto": con}, "codigo": codigo}); paso("empresa con persona de contacto", r, r.get("ok") and r.get("prueba"))
     r = post(API, {"accion": "codigo_wa", "telefono": CLIENTE["telefono"]}); paso("código por WhatsApp (no se envía)", r, r.get("ok"))
     r = post(API, {"accion": "codigo_wa", "telefono": "604"}); paso("celular inválido se rechaza", r, r.get("error") == "telefono")
     r = post(API, {"accion": "cotizar", **CLIENTE, "email": "pruebas2@veraseguros.com", "via": "whatsapp", "codigo": "000001"}); paso("WhatsApp: código sin pedir se rechaza", r, r.get("error") == "codigo")
