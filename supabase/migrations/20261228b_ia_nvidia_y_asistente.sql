@@ -94,3 +94,6 @@ language sql stable security definer set search_path to '' as $$
   where d.carpeta = any(p_carpetas) and d.producto is not null and not coalesce(d.falta, false)
   group by 1, 2 order by 1, 3 desc $$;
 revoke execute on function public.carpeta_subcarpetas(text[]) from public, anon, authenticated;
+
+-- 10. Cambios conversando con el asistente (2026-12-28): tabla asistente_accion (propuestas y lo aplicado), asistente_campos() (qué puede proponer)
+--     y asistente_ejecutar(cambios, resumen, simular), que corre con los permisos de quien confirma. Aplicado con la migración asistente_cambios.
