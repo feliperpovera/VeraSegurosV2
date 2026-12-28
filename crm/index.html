@@ -3214,12 +3214,13 @@ async function cambiosPoliza(m, p, x) {
 // SURA individual y colectiva: la página SURA (?crm=1) cotiza y expide directo con la API de SURA (función autos-sura), sin SMS.
 // APIs propias: cada API directa de una aseguradora (sin Agentemotor). [botón, cotizador (vacío = cotiza dentro del comparativo), título, clave en APIs].
 // Para sumar otra API propia: una línea aquí y su fila en Usuarios y contraseñas. Meta: que todo cotice por aquí y dejar Agentemotor.
-const PANEL_COTIZAR = { nuevo: ['Comparativo nuevo', '/cotizador-de-autos/?crm=1', 'Cotizar seguro nuevo'], renovacion: ['Renovación', '/cotizador-de-autos/?crm=1&tipo=renovacion', 'Cotizar renovación'],
+const PANEL_COTIZAR = { nuevo: ['Comparativo nuevo', '/cotizador-de-autos/?crm=1', 'Cotizar seguro nuevo'],
+  trabajo: ['Taxi, carga y trabajo', '/cotizador-de-autos/?crm=1&tipo=trabajo', 'Cotizar utilitarios y servicio público'], renovacion: ['Renovación', '/cotizador-de-autos/?crm=1&tipo=renovacion', 'Cotizar renovación'],
   propias: ['APIs propias', '', 'APIs propias'] };
 const APIS_PROPIAS = { sura: ['API SURA', '/seguros-autos-sura/?crm=1', 'API SURA · individual', 'sura'], colectiva: ['API SURA colectiva', '/seguros-autos-sura/?crm=1&tipo=colectiva', 'API SURA · colectiva', 'sura'],
   qualitas: ['API Qualitas', '', 'API Qualitas', 'qualitas'], allianz: ['API Allianz (pruebas)', '/crm/allianz.html', 'API Allianz · ambiente de pruebas', 'allianz'], claves: ['Usuarios y contraseñas', '', 'Usuarios y contraseñas de las APIs propias', ''] };
 function cotizar(m, inicial) {
-  // Paneles: comparativo nuevo y renovación (Agentemotor) y APIs propias (submenú: SURA, Qualitas… y sus credenciales).
+  // Paneles: comparativo nuevo, utilitarios y servicio público, y renovación (Agentemotor) y APIs propias (submenú: SURA, Qualitas… y sus credenciales).
   const abre = (k) => {
     const propia = APIS_PROPIAS[k], top = propia ? 'propias' : k, p = propia ?? PANEL_COTIZAR[k];
     if (location.hash.slice(1) !== `cotizar/${k}` && k !== 'nuevo') history.replaceState(null, '', `#cotizar/${k}`);

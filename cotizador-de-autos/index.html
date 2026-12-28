@@ -423,7 +423,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   var modo = 'placa', ciudadesMap = {}, ofertas = [], completar = null; // completar: placa no encontrada → se cotiza con marca/año/versión
   // ?crm=1: dentro del CRM (mismo dominio). La sesión del empleado reemplaza la verificación por SMS.
   var CRM = new URLSearchParams(location.search).has('crm'), REN = CRM && new URLSearchParams(location.search).get('tipo') === 'renovacion';
-  var TRAB = !CRM && new URLSearchParams(location.search).get('tipo') === 'trabajo', TK = '', TPLACA = 'publico';
+  var TRAB = new URLSearchParams(location.search).get('tipo') === 'trabajo', TK = '', TPLACA = 'publico';
   var CIAS = [['sura','SURA'],['bolivar','Bolívar'],['hdi','HDI'],['allianz','Allianz'],['axa','AXA Colpatria'],['mapfre','MAPFRE'],['sbs','SBS'],['zurich','Zurich'],['qualitas','Qualitas'],['solidaria','Solidaria'],['estado','Seguros del Estado']];
   function sesion(){ try { return JSON.parse(localStorage.getItem('sb-cwfvqusyvfdohjmgefli-auth-token')).access_token || ''; } catch (e) { return ''; } }
   function api(body){ var h = {'content-type':'application/json'}; if (CRM && sesion()) h.authorization = 'Bearer ' + sesion();
@@ -693,7 +693,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
   function ponVia(v){ VIA = v; [].forEach.call(document.querySelectorAll('#via button'), function(x){ x.setAttribute('aria-pressed', String(x.dataset.v === v)); });
     $('codigo-l').textContent = v === 'correo' ? 'Código que te enviamos por correo' : 'Código que te enviamos por WhatsApp'; }
   [].forEach.call(document.querySelectorAll('#via button'), function(x){ x.addEventListener('click', function(){ if (VIA === x.dataset.v) return; ponVia(x.dataset.v); $('codigo').value = ''; $('paso-sms').classList.add('oculto'); $('enviar').textContent = 'Ver precios'; }); });
-  if (CRM) $('via-b').classList.add('oculto');
+  if (CRM) { $('via-b').classList.add('oculto'); $('contacto-h').textContent = 'Si otra persona está pendiente del seguro, escribe sus datos: los precios y la propuesta le llegan a ella. Si lo dejas vacío, van al representante legal.'; }
   function enviarSms(tel){
     var err = $('err'), b = $('enviar'), porCorreo = VIA === 'correo', email = correoDe();
     if (porCorreo && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return mal(juridica && $('c-email').value.trim() ? 'c-email' : 'email', 'Revisa el correo: ahí te llega el código.');
@@ -871,7 +871,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     $('uso-b').classList.toggle('oculto', t === 'particular');
     var v = uso || (t === 'utilitario' ? UTIL : ''); $('uso').value = [].some.call($('uso').options, function(o){ return o.value === v; }) ? v : ''; }
   [].forEach.call(document.querySelectorAll('#serv button'), function(b){ b.addEventListener('click', function(){ ponServicio(b.dataset.s); }); });
-  // Dos cotizadores con el mismo motor: particulares (carro y moto) y ?tipo=trabajo (taxi, carga, trabajo, pasajeros). El CRM conserva el selector completo.
+  // Dos cotizadores con el mismo motor: particulares (carro y moto) y ?tipo=trabajo (taxi, carga, trabajo, pasajeros). El CRM tiene los dos; en particulares conserva el selector completo.
   var USOS_T = { taxi:[['taxi_urbano','Taxi urbano'],['taxi_hotelero','Taxi hotelero o especial']],
     carga:[['carga_transporte_mercancia_terceros','Transporto carga de terceros'],['carga_transporte_mercancia_propia','Transporto mi propia carga'],['carga_carroceria_especial','Carrocería especial (volqueta, grúa, mezclador)'],['carga_transporte_combustible','Combustible'],['trailer_remolque','Tráiler o remolque']],
     trabajo:[['utilitario_transporte_urbana_mercancia_propia','Llevo mercancía o herramienta propia'],['utilitario_transporte_urbana_mercancia_terceros','Hago domicilios o acarreos a terceros'],['utilitario_alquiler_empresas_pasajeros_mercancia','Lo alquilo a empresas']],

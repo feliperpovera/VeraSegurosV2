@@ -335,7 +335,9 @@ async function cotizar(b: any, ip: string, emp: string | null) {
     if (!vencida && (ofs?.length || Date.now() - Date.parse(vigente.creado) < 10 * 60_000)) { // sin ofertas aún: pueden seguir llegando los primeros minutos
       if (mismo) {
         if (previo) await db.from("auto_cotizacion").update({ estado: "completada" }).eq("id", previo.id);
-        if (!emp && (vigente.datos?.idioma === "en") !== (b.idioma === "en")) await db.from("auto_cotizacion").update({ datos: { ...vigente.datos, idioma: b.idioma === "en" ? "en" : null } }).eq("id", vigente.id); // cambió de idioma: los correos que falten salen en el nuevo
+        // Cambió de idioma o de contacto de la empresa: los mensajes que falten salen en el nuevo idioma y a la nueva persona.
+        const idiomaNuevo = !emp && (vigente.datos?.idioma === "en") !== (b.idioma === "en"), contactoNuevo = !!empresa && (vigente.datos?.email !== email || JSON.stringify(vigente.datos?.empresa?.contacto ?? null) !== JSON.stringify(empresa.contacto ?? null));
+        if (idiomaNuevo || contactoNuevo) await db.from("auto_cotizacion").update({ datos: { ...vigente.datos, ...(idiomaNuevo ? { idioma: b.idioma === "en" ? "en" : null } : {}), ...(contactoNuevo ? { email, empresa } : {}) } }).eq("id", vigente.id);
         return { status: 200, body: { ok: true, id: vigente.id, t: vigente.token, reusada: true, canal: canal(vigente.id) } };
       }
       if (ofs?.length) copiarDe = vigente;
