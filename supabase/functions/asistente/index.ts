@@ -159,18 +159,19 @@ async function archivos(sb: any, texto: string) {
   const ms = [...texto.matchAll(MARCA)].map((m) => ({ k: m[1], v: m[2].trim() })); if (!ms.length) return { texto, malas: [] as string[], hay: false };
   const de = (k: string) => [...new Set(ms.filter((m) => m.k === k).map((m) => m.v))], rutas = [...de("onedrive"), ...de("pdf")], pol = de("poliza").filter(esId), doc = de("doc").filter((v) => /^\d+$/.test(v));
   const nada = { data: [] as any[] }, [a, b, c, d, e] = await Promise.all([rutas.length ? sb.from("documento_cliente").select("ruta").in("ruta", rutas) : nada, rutas.length ? sb.from("produccion").select("ruta_onedrive").in("ruta_onedrive", rutas) : nada,
-    rutas.length ? sb.from("produccion").select("pdf_path").in("pdf_path", rutas) : nada, pol.length ? sb.from("produccion").select("id,numero,pdf_path,ruta_onedrive,vigencia_desde").in("id", pol) : nada, doc.length ? sb.from("documento_cliente").select("id,ruta").in("id", doc) : nada]);
+    rutas.length ? sb.from("produccion").select("pdf_path").in("pdf_path", rutas) : nada, pol.length ? sb.from("produccion").select("id,numero,pdf_path,ruta_onedrive,vigencia_desde,vigencia_hasta,aseguradora,ramo,tipo").in("id", pol) : nada, doc.length ? sb.from("documento_cliente").select("id,ruta").in("id", doc) : nada]);
   const od = new Set([...(a.data ?? []).map((x: any) => x.ruta), ...(b.data ?? []).map((x: any) => x.ruta_onedrive)]), pdf = new Set((c.data ?? []).map((x: any) => x.pdf_path));
-  const porDoc = new Map<string, string>((e.data ?? []).map((x: any) => [String(x.id), x.ruta])), porPol = new Map<string, string>();
+  const porDoc = new Map<string, string>((e.data ?? []).map((x: any) => [String(x.id), x.ruta])), porPol = new Map<string, { m: string; numero: string; etq: string }>();
   for (const p of d.data ?? []) { let m = p.pdf_path ? `[[pdf:${p.pdf_path}]]` : p.ruta_onedrive ? `[[onedrive:${p.ruta_onedrive}]]` : "";
     if (!m && p.numero) { // sin PDF propio: la carátula leída de OneDrive con ese número, la de la vigencia más cercana
       const { data: l } = await db.from("lectura_doc").select("ruta,tipo,datos").eq("datos->>numero", p.numero).eq("estado", "leido").limit(30);
       const cerca = (x: any) => Math.abs(Date.parse(x.datos?.vigencia_desde ?? "") - Date.parse(p.vigencia_desde ?? "")) || 9e15;
       const mejor = (l ?? []).filter((x: any) => /car[aá]tula|renovaci|p[oó]liza|certificado/i.test(x.tipo ?? "")).sort((x: any, y: any) => cerca(x) - cerca(y))[0]; if (mejor) m = `[[onedrive:${mejor.ruta}]]`; }
-    porPol.set(p.id, m || "(esta póliza no tiene PDF guardado)"); }
+    porPol.set(p.id, { m: m || "(esta póliza no tiene PDF guardado)", numero: String(p.numero ?? ""), etq: `${[p.aseguradora, p.ramo].filter(Boolean).join(" ")} N.º ${p.numero} (${[p.tipo, p.vigencia_hasta ? `hasta ${p.vigencia_hasta}` : ""].filter(Boolean).join(", ")})` }); }
   const malas: string[] = [];
-  const nuevo = texto.replace(MARCA, (todo: string, k: string, v: string) => { v = v.trim();
-    const r = k === "poliza" ? porPol.get(v) : k === "doc" ? (porDoc.has(v) ? `[[onedrive:${porDoc.get(v)}]]` : undefined) : od.has(v) ? `[[onedrive:${v}]]` : pdf.has(v) ? `[[pdf:${v}]]` : undefined;
+  const nuevo = texto.replace(MARCA, (todo: string, k: string, v: string, pos: number) => { v = v.trim();
+    // el botón de una póliza dice "Ver PDF": si el texto de antes no nombra esa póliza, se le pone delante cuál es
+    const pz = k === "poliza" ? porPol.get(v) : undefined, r = pz ? (pz.numero && texto.slice(Math.max(0, pos - 220), pos).includes(pz.numero) ? "" : `${pz.etq}:\n`) + pz.m : k === "poliza" ? undefined : k === "doc" ? (porDoc.has(v) ? `[[onedrive:${porDoc.get(v)}]]` : undefined) : od.has(v) ? `[[onedrive:${v}]]` : pdf.has(v) ? `[[pdf:${v}]]` : undefined;
     if (r === undefined) malas.push(todo); return r ?? todo; });
   return { texto: nuevo, malas, hay: true };
 }
