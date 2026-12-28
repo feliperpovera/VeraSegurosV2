@@ -51,7 +51,7 @@ export async function guardarDeCliente(o: Archivo, empleado_id: string | null, s
   const nueva = !carpetas.length, raiz = nueva ? pascal(o.carpeta) || pascal(p.nombre, true) : carpetas.find((c) => c === o.carpeta) ?? (o.carpeta ? "" : carpetas[0]);
   if (!raiz) throw new Error(nueva ? "Falta el nombre de la carpeta del cliente." : "Esa carpeta no es de este cliente.");
   const nombre = nombreArchivo({ periodo: o.periodo, tipo: o.tipo, movimiento: o.movimiento, detalle: o.detalle, quien: o.quien || raiz, ext });
-  const sub = carpetaSegura(o.subcarpeta), carpeta = sub ? `${raiz}/${sub}` : raiz;
+  const s0 = carpetaSegura(o.subcarpeta), sub = s0.toLowerCase() === raiz.toLowerCase() ? "" : s0, carpeta = sub ? `${raiz}/${sub}` : raiz; // la subcarpeta nunca repite la carpeta del cliente
   if (simular) return { nombre, carpeta, ruta: `${carpeta}/${nombre}`, enlace: "", nueva, cambio: false };
   const contenido = String(o.contenido ?? "").replace(/^data:[^,]*,/, "");
   let bytes = 0; try { bytes = decodeBase64(contenido).length; } catch { throw new Error("El archivo llegó dañado. Vuelve a elegirlo."); }

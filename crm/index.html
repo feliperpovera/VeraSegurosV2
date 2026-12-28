@@ -283,6 +283,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:560px){.asis{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0;border:0}.asis-btn{right:14px;bottom:14px}}
 @media (prefers-reduced-motion:reduce){.asis-p i{animation:none}}
 @media print{.asis,.asis-btn{display:none!important}}
+.asis-prop{margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline);white-space:normal;display:grid;gap:8px}.asis-prop p{margin:0}.asis-prop .fila{gap:8px}.asis-prop .b,.asis-prop .s{min-height:40px}
+.asis-cambio{font-size:13.500px;line-height:1.45;padding:8px 10px;border-radius:10px;background:var(--parchment)}.asis-cambio s{color:var(--ink-3)}
+.asis-adj{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--hairline);background:var(--parchment);font-size:13.500px}.asis-adj span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.asis-adj svg,.asis-m small svg{width:16px;height:16px;flex:none;vertical-align:-3px}
+.asis form .icono{flex:none;color:var(--ink-2)}.asis form .icono:hover{background:var(--hover)}.asis form .icono[aria-pressed=true]{background:var(--bad-s);color:#fff;animation:asisp 1.200s infinite ease-in-out}
+@media (prefers-reduced-motion:reduce){.asis form .icono[aria-pressed=true]{animation:none}}
 </style>
 </head>
 <body>
@@ -355,10 +360,16 @@ const guardo = async (consulta, texto = 'No se pudo guardar. Intenta de nuevo.')
 // Funciones del servidor: el mensaje real viene en el cuerpo aunque la respuesta sea un error (tope diario, datos faltantes…).
 const llamar = async (fn, body) => { const { data, error } = await sb.functions.invoke(fn, { body }); return data ?? (await error?.context?.json?.().catch(() => null)) ?? { error: 'error de conexión' }; };
 
-// Asistente del equipo: chat que consulta el CRM con modelos abiertos (función asistente). Solo lee, con los permisos de quien pregunta.
-const ICONO_ASIS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h4"/></svg>';
-const asis = { turnos: [], ocupado: false };
-// Texto del modelo → HTML seguro: se escapa todo y solo se arman negritas, código y tablas.
+// Asistente del equipo: chat que consulta y cambia el CRM con modelos abiertos (función asistente). Lee con los permisos de quien pregunta y
+// cada cambio que propone se aplica solo cuando la persona pulsa Aplicar (queda registrado y se puede deshacer). Se le puede dictar y adjuntar un archivo.
+const trazoAsis = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONO_ASIS = trazoAsis('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h4"/>');
+const ICONO_MIC = trazoAsis('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7"/>');
+const ICONO_CLIP = trazoAsis('<path d="m20 11.500-8.300 8.300a5 5 0 0 1-7.100-7.100l8.700-8.700a3.300 3.300 0 0 1 4.700 4.700l-8.600 8.600a1.700 1.700 0 0 1-2.400-2.400l7.800-7.800"/>');
+const asis = { turnos: [], ocupado: false, archivo: null, rec: null };
+const Voz = window.SpeechRecognition || window.webkitSpeechRecognition; // dictado del navegador (Chrome, Edge y Safari)
+const leerB64 = (archivo) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] ?? ''); fr.onerror = () => ok(''); fr.readAsDataURL(archivo); });
+// Texto del modelo → HTML seguro: se escapa todo y solo se arman negritas, cursivas, código y tablas.
 function textoAsis(t) {
   const sal = []; let tabla = [];
   const cierra = () => { if (!tabla.length) return; const fs = tabla.filter((x) => !/^\|[\s:|-]+\|$/.test(x)).map((x) => x.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
@@ -367,40 +378,88 @@ function textoAsis(t) {
   cierra();
   return sal.join('\n').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=[\s).,;:]|$)/gm, '$1<i>$2</i>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>').replace(/<\/div>\n/g, '</div>');
 }
+// Tarjeta de un cambio propuesto: qué cambia (antes → después) y los botones según en qué va.
+function tarjetaProp(p) {
+  const pie = p.estado === 'aplicando' ? '<p class="muted" role="status">Aplicando…</p>'
+    : p.estado === 'aplicada' ? `<p><span class="chip ok">Aplicado</span>${p.enlace ? ` <a href="${esc(p.enlace)}" target="_blank" rel="noopener">Abrir en OneDrive</a>` : ''}${p.deshacer ? ' <button type="button" class="enlace" data-deshacer>Deshacer</button>' : ''}</p>`
+    : p.estado === 'deshecha' ? '<p class="muted">Se deshizo: quedó como estaba.</p>' : p.estado === 'cancelada' ? '<p class="muted">Cancelado: no se cambió nada.</p>' : p.estado === 'fallida' ? ''
+    : '<div class="fila"><button type="button" class="b" data-aplicar>Aplicar</button><button type="button" class="s" data-cancelar>Cancelar</button></div>';
+  return `<div class="asis-prop" data-prop="${esc(p.id)}">${(p.filas ?? []).map((x) => `<div class="asis-cambio"><b>${esc(x.titulo)}</b>${x.campos.map((c) => `<div><span class="muted">${esc(c.campo)}:</span> ${c.antes != null && c.antes !== c.despues ? `<s>${esc(c.antes)}</s> → ` : ''}<b>${esc(c.despues)}</b></div>`).join('')}</div>`).join('')}
+    ${p.archivo ? `<div class="asis-cambio"><b>Guardar en OneDrive</b><div><span class="muted">Nombre:</span> <b>${esc(p.archivo.nombre)}</b></div><div><span class="muted">Carpeta:</span> ${esc(p.archivo.carpeta)}${p.archivo.nueva ? ' (nueva)' : ''}</div></div>` : ''}
+    ${pie}${p.msg ? `<p class="vencida" role="alert">${esc(p.msg)}</p>` : ''}</div>`;
+}
 function pintarAsis() {
   const log = document.getElementById('asisLog'); if (!log) return;
-  log.innerHTML = asis.turnos.length ? asis.turnos.map((t) => `<div class="asis-m ${t.de === 'yo' ? 'yo' : 'el'}${t.error ? ' mal' : ''}">${t.de === 'yo' ? esc(t.texto) : textoAsis(t.texto)}</div>`).join('')
-      + (asis.ocupado ? '<div class="asis-m el" role="status"><span class="asis-p" aria-hidden="true"><i></i><i></i><i></i></span> Buscando en el CRM…</div>' : '')
-    : `<div class="asis-vacio"><b>¿En qué te ayudo?</b><p class="muted">Consulto clientes, pólizas, renovaciones, tareas, comisiones y condiciones de los productos. Solo leo: no cambio nada.</p>${['¿Qué pólizas vencen esta semana?', '¿Cuáles son mis tareas más urgentes?', '¿Cuánta prima vigente tenemos por aseguradora?'].map((q) => `<button type="button" class="s" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
+  log.innerHTML = asis.turnos.length ? asis.turnos.map((t) => `<div class="asis-m ${t.de === 'yo' ? 'yo' : 'el'}${t.error ? ' mal' : ''}">${t.de === 'yo' ? esc(t.texto) + (t.adjunto ? `<br><small>${ICONO_CLIP} ${esc(t.adjunto)}</small>` : '') : textoAsis(t.texto) + (t.propuesta ? tarjetaProp(t.propuesta) : '')}</div>`).join('')
+      + (asis.ocupado ? '<div class="asis-m el" role="status"><span class="asis-p" aria-hidden="true"><i></i><i></i><i></i></span> Trabajando en el CRM…</div>' : '')
+    : `<div class="asis-vacio"><b>¿Qué necesitas?</b><p class="muted">Consulto y cambio el CRM contigo: clientes, pólizas, tareas, notas y archivos a OneDrive. Cada cambio te lo muestro antes y tú lo confirmas.</p>${['¿Qué pólizas vencen esta semana?', '¿Cuáles son mis tareas más urgentes?', 'Crea una tarea para mañana: revisar las renovaciones de enero'].map((q) => `<button type="button" class="s" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
   log.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => preguntarAsis(b.dataset.q));
+  log.querySelectorAll('[data-prop]').forEach((c) => { const id = c.dataset.prop;
+    c.querySelector('[data-aplicar]')?.addEventListener('click', () => resolverProp(id, 'aplicar')); c.querySelector('[data-cancelar]')?.addEventListener('click', () => resolverProp(id, 'cancelar')); c.querySelector('[data-deshacer]')?.addEventListener('click', () => resolverProp(id, 'deshacer')); });
   log.scrollTop = log.scrollHeight;
-  const enviar = document.querySelector('#asisForm button'); if (enviar) enviar.disabled = asis.ocupado;
+  const enviar = document.querySelector('#asisForm .b'); if (enviar) enviar.disabled = asis.ocupado;
+  const adj = document.getElementById('asisAdj'); if (adj) { adj.hidden = !asis.archivo; adj.querySelector('span').textContent = asis.archivo?.file.name ?? ''; }
+}
+// Aplicar, cancelar o deshacer una propuesta. Al aplicar o deshacer se vuelve a pintar la pantalla del CRM que esté abierta.
+async function resolverProp(id, que) {
+  const p = asis.turnos.find((t) => t.propuesta?.id === id)?.propuesta; if (!p || p.estado === 'aplicando') return;
+  if (que === 'cancelar') { p.estado = 'cancelada'; pintarAsis(); return void llamar('asistente', { accion: 'cancelar', id }); }
+  let contenido, archivo;
+  if (que === 'aplicar' && p.archivo) { if (asis.archivo?.file.name.slice(0, 160) !== p.archivo.original) { p.msg = `Adjunta con el clip el archivo ${p.archivo.original} y pulsa Aplicar.`; return pintarAsis(); } archivo = asis.archivo.file.name; contenido = await leerB64(asis.archivo.file); }
+  const antes = p.estado; p.estado = 'aplicando'; p.msg = ''; pintarAsis();
+  const r = await llamar('asistente', { accion: que, id, contenido, archivo });
+  if (!r.ok) { p.estado = /venció|ya no está|No se aplicó|ya se aplicó/.test(r.error ?? '') ? 'fallida' : antes; p.msg = r.error && r.error !== 'error de conexión' ? r.error : 'No se pudo. Intenta de nuevo.'; return pintarAsis(); }
+  if (que === 'aplicar') { p.estado = 'aplicada'; p.deshacer = r.deshacer; p.enlace = r.archivo?.enlace; if (p.archivo && r.archivo) { p.archivo.nombre = r.archivo.nombre; asis.archivo = null; } } else p.estado = 'deshecha';
+  p.msg = r.aviso || ''; pintarAsis(); aviso(que === 'aplicar' ? 'Cambio aplicado.' : 'Se deshizo el cambio.');
+  if (vista && document.getElementById('m') && !document.querySelector('dialog.ventana')) ir(location.hash.slice(1) || vista);
 }
 async function preguntarAsis(texto) {
   texto = String(texto ?? '').trim(); if (!texto || asis.ocupado) return;
-  const historial = asis.turnos.filter((t) => !t.error).slice(-12).map(({ de, texto }) => ({ de, texto }));
-  asis.turnos.push({ de: 'yo', texto }); asis.ocupado = true; pintarAsis();
-  const r = await llamar('asistente', { accion: 'equipo', pregunta: texto, historial }).catch(() => ({ error: 'No hubo conexión. Intenta de nuevo.' }));
-  asis.ocupado = false; asis.turnos.push(r.respuesta ? { de: 'asistente', texto: r.respuesta } : { de: 'asistente', texto: r.error && r.error !== 'error de conexión' ? r.error : 'No pude responder. Intenta de nuevo.', error: true }); pintarAsis();
+  asis.rec?.stop();
+  const historial = asis.turnos.filter((t) => !t.error).slice(-12).map((t) => ({ de: t.de, texto: t.texto + (t.adjunto ? `\n[Archivo adjunto: ${t.adjunto}]` : '') + (t.propuesta ? `\n[Propuesta ${t.propuesta.estado ?? 'sin confirmar todavía'}]` : '') }));
+  const a = asis.archivo; asis.turnos.push({ de: 'yo', texto, adjunto: a && a.texto == null ? a.file.name : undefined }); // el nombre se muestra solo la primera vez que se envía asis.ocupado = true; pintarAsis();
+  const archivo = a ? { nombre: a.file.name, ...(a.texto != null ? { texto: a.texto } : { contenido: await leerB64(a.file) }) } : undefined;
+  const r = await llamar('asistente', { accion: 'equipo', pregunta: texto, historial, archivo }).catch(() => ({ error: 'No hubo conexión. Intenta de nuevo.' }));
+  if (a && r.archivo_texto !== undefined) a.texto = r.archivo_texto; // el archivo se sube una sola vez; después va solo el comienzo de su texto
+  asis.ocupado = false; asis.turnos.push(r.respuesta ? { de: 'asistente', texto: r.respuesta, propuesta: r.propuesta ?? undefined } : { de: 'asistente', texto: r.error && r.error !== 'error de conexión' ? r.error : 'No pude responder. Intenta de nuevo.', error: true }); pintarAsis();
   document.getElementById('asisTxt')?.focus();
 }
-const quitarAsis = () => { document.getElementById('asisBtn')?.remove(); document.getElementById('asis')?.remove(); asis.turnos = []; asis.ocupado = false; };
+// Dictado: el micrófono escribe en la caja; al tocarlo otra vez se detiene y se envía.
+function dictarAsis() {
+  const mic = document.getElementById('asisMic'), t = document.getElementById('asisTxt');
+  if (asis.rec) return asis.rec.stop();
+  const rec = asis.rec = new Voz(), base = t.value.trim() ? t.value.trim() + ' ' : ''; let dicho = '';
+  rec.lang = 'es-CO'; rec.interimResults = true; rec.continuous = true;
+  rec.onresult = (e) => { let parcial = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i][0].transcript; if (e.results[i].isFinal) dicho += x; else parcial += x; } t.value = base + dicho + parcial; t.dispatchEvent(new Event('input')); };
+  rec.onerror = (e) => { if (['not-allowed', 'service-not-allowed'].includes(e.error)) aviso('Permite el micrófono en el navegador para poder dictar.', { error: true }); else if (e.error !== 'no-speech' && e.error !== 'aborted') aviso('No se pudo usar el dictado. Escribe el mensaje.', { error: true }); };
+  rec.onend = () => { asis.rec = null; mic.setAttribute('aria-pressed', 'false'); mic.setAttribute('aria-label', 'Dictar'); if (dicho.trim() && !asis.ocupado) document.getElementById('asisForm')?.requestSubmit(); };
+  mic.setAttribute('aria-pressed', 'true'); mic.setAttribute('aria-label', 'Detener el dictado y enviar');
+  try { rec.start(); } catch { asis.rec = null; mic.setAttribute('aria-pressed', 'false'); }
+}
+const quitarAsis = () => { asis.rec?.stop(); document.getElementById('asisBtn')?.remove(); document.getElementById('asis')?.remove(); asis.turnos = []; asis.ocupado = false; asis.archivo = null; };
 function montarAsis() {
   if (yo?.rol === 'junta' || document.getElementById('asisBtn')) return;
   const b = document.createElement('button'); b.id = 'asisBtn'; b.type = 'button'; b.className = 'asis-btn'; b.setAttribute('aria-haspopup', 'dialog'); b.innerHTML = `${ICONO_ASIS}<span>Asistente</span>`;
   const p = document.createElement('section'); p.id = 'asis'; p.className = 'asis'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Asistente de Vera');
-  p.innerHTML = `<div class="asis-cab">${ICONO_ASIS}<div><b>Asistente</b><small>Consulta el CRM por ti. Solo lee.</small></div><button type="button" class="enlace" id="asisNuevo">Nueva</button><button type="button" class="icono" id="asisX" aria-label="Cerrar el asistente"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  p.innerHTML = `<div class="asis-cab">${ICONO_ASIS}<div><b>Asistente</b><small>Consulta y cambia el CRM. Tú confirmas cada cambio.</small></div><button type="button" class="enlace" id="asisNuevo">Nueva</button><button type="button" class="icono" id="asisX" aria-label="Cerrar el asistente">${trazoAsis('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
     <div class="asis-log" id="asisLog" role="log" aria-live="polite"></div>
-    <form id="asisForm"><label class="sr" for="asisTxt">Tu pregunta</label><textarea id="asisTxt" rows="1" maxlength="2000" placeholder="Escribe tu pregunta"></textarea><button class="b">Enviar</button></form>`;
+    <div class="asis-adj" id="asisAdj" hidden>${ICONO_CLIP}<span></span><button type="button" class="enlace" id="asisAdjX" aria-label="Quitar el archivo adjunto">Quitar</button></div>
+    <form id="asisForm"><input type="file" id="asisArch" hidden accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.docx,.doc,.csv,.msg,.eml">
+      <button type="button" class="icono" id="asisClip" aria-label="Adjuntar un archivo">${ICONO_CLIP}</button>${Voz ? `<button type="button" class="icono" id="asisMic" aria-pressed="false" aria-label="Dictar">${ICONO_MIC}</button>` : ''}
+      <label class="sr" for="asisTxt">Tu mensaje</label><textarea id="asisTxt" rows="1" maxlength="2000" placeholder="Escribe o dicta"></textarea><button class="b">Enviar</button></form>`;
   document.body.append(b, p);
-  const abrir = (si) => { p.hidden = !si; b.hidden = si; if (si) { pintarAsis(); p.querySelector('textarea').focus(); } else b.focus(); };
+  const abrir = (si) => { p.hidden = !si; b.hidden = si; if (si) { pintarAsis(); p.querySelector('textarea').focus(); } else { asis.rec?.stop(); b.focus(); } };
   b.onclick = () => abrir(true); p.querySelector('#asisX').onclick = () => abrir(false);
-  p.querySelector('#asisNuevo').onclick = () => { if (!asis.ocupado) { asis.turnos = []; pintarAsis(); } };
+  p.querySelector('#asisNuevo').onclick = () => { if (!asis.ocupado) { asis.turnos = []; asis.archivo = null; pintarAsis(); } };
   p.addEventListener('keydown', (e) => { if (e.key === 'Escape') abrir(false); });
-  const t = p.querySelector('textarea'), f = p.querySelector('form');
+  const t = p.querySelector('textarea'), f = p.querySelector('form'), arch = p.querySelector('#asisArch');
   t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
   t.addEventListener('input', () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; });
   f.onsubmit = (e) => { e.preventDefault(); const v = t.value; t.value = ''; t.style.height = 'auto'; preguntarAsis(v); };
+  p.querySelector('#asisClip').onclick = () => arch.click();
+  arch.onchange = () => { const x = arch.files[0]; arch.value = ''; if (!x) return; if (x.size > 12e6) return aviso('El archivo pesa más de 12 MB.', { error: true }); asis.archivo = { file: x, texto: null }; pintarAsis(); t.focus(); };
+  p.querySelector('#asisAdjX').onclick = () => { asis.archivo = null; pintarAsis(); };
+  p.querySelector('#asisMic')?.addEventListener('click', dictarAsis);
 }
 
 // Invitación por correo: el enlace solo se gasta al pulsar el botón; luego cada quien crea su contraseña.
