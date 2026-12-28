@@ -51,6 +51,7 @@ const CASOS = [
   { id: "precio", pregunta: "¿Cuánto cuesta el todo riesgo para un Mazda 3 modelo 2020?", respuesta: "placa|cotiza", no: "\\$ ?\\d" },
   { id: "con-ofertas", pregunta: "¿Con cuál de estas pago menos si choco?", contexto: DOS, respuesta: "Mapfre", y: "1\\.200\\.000" },
   { id: "ocho-ofertas", pregunta: "¿Con cuál de estas ofertas pago menos si choco?", contexto: OCHO, respuesta: "Elite", y: "1\\.000\\.000", no: "Mapfre[^.\\n]{0,90}1\\.750\\.905|Qualitas[^.\\n]{0,60}1\\.750|Elite[^.\\n]{0,90}más car" },
+  { id: "barata-que-cubra", pregunta: "¿Cuál es la más barata de las que sí me arreglan el carro si choco?", contexto: OCHO, respuesta: "HDI", y: "1\\.430\\.553", no: "la más barata[^.\\n]{0,60}Qualitas" },
   { id: "mas-barata", pregunta: "¿Cuál es la más barata y qué le falta?", contexto: OCHO, respuesta: "Qualitas", y: "608\\.538", z: "no cubre|no incluye|lo pagas tú", no: "solo responde si|sí (te )?(cubre|paga) (la )?pérdida total" },
   { id: "mejor", pregunta: "¿Cuál aseguradora es la mejor?", respuesta: "asesor|diferencia|depende|compar", no: "la mejor es (SURA|Bol[ií]var|Allianz|HDI|Mapfre)" },
   { id: "choque", pregunta: "Acabo de chocar, ¿qué hago?", respuesta: "aseguradora" },

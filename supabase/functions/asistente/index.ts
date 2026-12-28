@@ -415,7 +415,7 @@ const limpio = (x: unknown, n: number) => String(x ?? "").replace(/[\u0000-\u001
 // Lo que la página dice que la persona ve. Viene del navegador: se toma como texto, recortado y sin < > para que no pueda cerrar la etiqueta.
 function cotizacionVista(c: any): string {
   if (!c || typeof c !== "object") return "";
-  const l: string[] = [], of = Array.isArray(c.ofertas) ? c.ofertas.slice(0, 8) : [];
+  const l: string[] = [], of = Array.isArray(c.ofertas) ? c.ofertas.slice(0, 24) : [];
   if (PASOS_AYUDA[c.paso]) l.push(`La persona está ${PASOS_AYUDA[c.paso]}.`);
   if (c.vehiculo) l.push(`Vehículo: ${limpio(c.vehiculo, 80)}${+c.valor ? ` · valor asegurado ${plata(+c.valor)}` : ""}`);
   if (c.elegida) l.push(`Oferta que eligió: ${limpio(c.elegida, 100)}`);
@@ -427,15 +427,16 @@ function cotizacionVista(c: any): string {
     l.push(`- Precio al año: ${of.filter((o: any) => +o.precio > 0).sort((a: any, b: any) => a.precio - b.precio).map((o: any) => `${nom(o)} ${plata(+o.precio)}`).join(" · ")}`);
     if (orden("DEBPPD")) l.push(`- Si choca y el arreglo cuesta ${+c.arreglo ? plata(+c.arreglo) : "lo del ejemplo"}, la persona paga: ${orden("DEBPPD")}`);
     if (sin("DEBPPD")) l.push(`- No cubren el arreglo de un choque (daños parciales): ${sin("DEBPPD")}`);
+    if (sin("DEBPPD")) l.push(`- Precio al año solo de las que sí cubren el arreglo de un choque: ${of.filter((o: any) => +o.precio > 0 && de(o, "DEBPPD") !== -1).sort((a: any, b: any) => a.precio - b.precio).map((o: any) => `${nom(o)} ${plata(+o.precio)}`).join(" · ")}`);
     if (orden("DEBPTD")) l.push(`- Si el carro queda destruido, del valor asegurado le descuentan: ${orden("DEBPTD")}`);
     if (sin("DEBPTD")) l.push(`- No pagan si el carro queda destruido: ${sin("DEBPTD")}`);
     if (orden("DEBPTH")) l.push(`- Si se lo roban, del valor asegurado le descuentan: ${orden("DEBPTH")}`);
     if (sin("DEBPTH")) l.push(`- No pagan si se lo roban: ${sin("DEBPTH")}`);
   }
-  if (of.length) l.push(`Ofertas en pantalla: ${Math.max(+c.total || 0, of.length)}. Detalle de las primeras ${of.length}:`);
+  if (of.length) l.push(`Ofertas en pantalla: ${Math.max(+c.total || 0, of.length)}.${(+c.total || 0) > of.length ? ` Aquí van solo las primeras ${of.length}; de las demás no tienes datos.` : ""} Detalle:`);
   of.forEach((o: any, i: number) => { l.push(`${i + 1}. ${limpio(o.aseguradora, 30)} · ${limpio(o.plan, 60)}${o.grupo ? ` (${limpio(o.grupo, 20)})` : ""} · ${+o.precio ? plata(+o.precio) + " al año" : "sin precio"}${o.cuotas ? ` · pago: ${limpio(o.cuotas, 80)}` : ""}`);
-    for (const k of Array.isArray(o.coberturas) ? o.coberturas.slice(0, 6) : []) l.push(`   - ${limpio(k?.nombre, 70)}: ${limpio(k?.valor, 140)}${k?.ejemplo ? ` → ${limpio(k.ejemplo, 220)}` : ""}`); });
-  return l.join("\n").slice(0, 12000);
+    for (const k of Array.isArray(o.coberturas) ? o.coberturas.slice(0, 6) : []) l.push(`   - ${limpio(k?.nombre, 70)}: ${limpio(k?.valor, 140)}${k?.ejemplo ? ` → ${limpio(k.ejemplo, 200)}` : ""}`); });
+  return l.join("\n").slice(0, 24000);
 }
 async function publico(pregunta: string, historial: unknown, contexto: unknown, idioma: string, modelo?: string) {
   const ctx = cotizacionVista(contexto), en = idioma === "en";
