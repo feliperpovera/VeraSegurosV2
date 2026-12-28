@@ -97,3 +97,5 @@ revoke execute on function public.carpeta_subcarpetas(text[]) from public, anon,
 
 -- 10. Cambios conversando con el asistente (2026-12-28): tabla asistente_accion (propuestas y lo aplicado), asistente_campos() (qué puede proponer)
 --     y asistente_ejecutar(cambios, resumen, simular), que corre con los permisos de quien confirma. Aplicado con la migración asistente_cambios.
+
+-- 11. El asistente muestra documentos (2026-12-28): asistente_guia() incluye documento_cliente (migración asistente_guia_documentos).

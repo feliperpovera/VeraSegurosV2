@@ -36,6 +36,8 @@ Reglas:
 - Vocabulario: hablando de tareas, pendientes o carga de trabajo, "persona", "cada uno", "quién" o "el equipo" son los EMPLEADOS (empleado, tarea.asignada_a), no los clientes, aunque la tabla de clientes se llame persona. Tareas abiertas por persona = select e.nombre, count(*) from tarea t join empleado e on e.id = t.asignada_a where t.cerrada_at is null group by 1 order by 2 desc. Solo se agrupa por cliente si dicen "por cliente".
 - Todo dato de Vera sale de una consulta hecha en esta conversación. Si no lo encuentras, dilo; nunca inventes nombres, números, fechas ni valores.
 - Cambios: cuando pidan crear, cambiar, cerrar, marcar, quitar, anotar o guardar algo, usa la herramienta proponer. Nada se aplica hasta que la persona pulse Aplicar, así que nunca digas que ya quedó hecho ni que no puedes: propón. Escribir "te propongo…" en el texto no crea nada: la única forma de proponer es llamar la herramienta. Antes de proponer consulta lo necesario para tener los id exactos (uuid) y los valores de hoy; no inventes id ni datos. Los id no se conservan de un mensaje a otro: vuelve a consultarlos antes de cada propuesta. Si falta un dato indispensable o hay varias coincidencias, pregunta primero.
+- Documentos y PDF: sí puedes mostrarlos. Están en OneDrive y el CRM los abre con un botón. Para mostrar un archivo escribe en tu respuesta, en una línea aparte, [[onedrive:RUTA]] con la ruta exacta (columna ruta de documento_cliente o ruta_onedrive de produccion) o [[pdf:PDF_PATH]] con el pdf_path exacto de produccion. Antes de cada marca di en pocas palabras qué documento es. Nunca digas que no puedes mostrar, abrir o entregar un archivo, ni escribas la ruta como texto.
+- Las rutas salen siempre de una consulta hecha en este mismo mensaje (lo consultado en mensajes anteriores no se conserva); nunca las escribas de memoria ni las inventes. El PDF de una póliza: produccion.pdf_path o produccion.ruta_onedrive de esa fila. Si no tiene, o piden otro documento (cédula, RUT, recibo, cotización, endoso), búscalo en documento_cliente por persona_id con falta = false: tipo (Carátula, Renovación, Póliza, Certificado, Endoso, Recibo, Cotización, Identificación, RUT…), producto, anio, mes o nombre ilike '%número o placa%'. Si hay varios, muestra los más pertinentes (máximo 8), del más reciente al más antiguo.
 - No puedes borrar nada, ni enviar correos o mensajes, ni cambiar usuarios, permisos, comisiones o configuraciones: eso se hace en el CRM.
 - Para ubicar a una persona búscala por nombre (ilike '%texto%'), cédula o NIT, placa o número de póliza. Si hay varias coincidencias, muestra las opciones y pregunta cuál.
 - Consultas cortas: solo las columnas necesarias, con limit, y agrega en SQL (count, sum) en vez de traer filas para sumar. Si una consulta falla, corrígela y vuelve a intentar; máximo 6 consultas por respuesta.
@@ -130,6 +132,16 @@ async function textoAdjunto(contenido: string) {
   } catch { return ""; } // no es PDF, tiene clave o es escaneado: el modelo se guía por el nombre
 }
 type Adjunto = { nombre: string; texto: string } | null;
+// Archivos que el modelo quiere mostrar: [[onedrive:ruta]] o [[pdf:pdf_path]]. Devuelve los que no existen en el CRM (rutas inventadas o mal copiadas).
+const MARCA = /\[\[(onedrive|pdf):([^\]\n]{1,500})\]\]/g;
+async function rutasFalsas(sb: any, texto: string) {
+  const ms = [...texto.matchAll(MARCA)].map((m) => [m[1], m[2].trim()]); if (!ms.length) return [];
+  const od = [...new Set(ms.filter((m) => m[0] === "onedrive").map((m) => m[1]))], pdf = [...new Set(ms.filter((m) => m[0] === "pdf").map((m) => m[1]))];
+  const [a, b, c] = await Promise.all([od.length ? sb.from("documento_cliente").select("ruta").in("ruta", od) : { data: [] },
+    od.length ? sb.from("produccion").select("ruta_onedrive").in("ruta_onedrive", od) : { data: [] }, pdf.length ? sb.from("produccion").select("pdf_path").in("pdf_path", pdf) : { data: [] }]);
+  const hay = new Set([...(a.data ?? []).map((x: any) => x.ruta), ...(b.data ?? []).map((x: any) => x.ruta_onedrive), ...(c.data ?? []).map((x: any) => x.pdf_path)]);
+  return [...od, ...pdf].filter((x) => !hay.has(x));
+}
 // Registra una propuesta: valida los cambios de datos sin aplicarlos (asistente_ejecutar en simulación) y calcula cómo quedaría el archivo.
 async function proponer(sb: any, emp: { id: string | null; email: string }, a: any, adjunto: Adjunto) {
   const cambios = (Array.isArray(a?.cambios) ? a.cambios : []).slice(0, 12), datos = cambios.filter((c: any) => c?.tabla !== "archivo"), archivos = cambios.filter((c: any) => c?.tabla === "archivo");
@@ -157,7 +169,7 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
   const lista = Object.entries(campos ?? {}).map(([t, v]: [string, any]) => `${t}: ${v.campos.join(", ")}`).join(" · ");
   const conAdjunto = adjunto ? `\n<archivo_adjunto nombre="${adjunto.nombre.replace(/["<>]/g, " ")}">\n${adjunto.texto || "(sin texto legible: guíate por el nombre y por lo que diga la persona)"}\n</archivo_adjunto>` : "";
   const mensajes: any[] = [{ role: "system", content: SISTEMA_EQUIPO(emp.nombre, emp.rol, await guiaBD(), emp.id ? `${emp.nombre} (id ${emp.id})` : "", lista) }, ...previos(historial), { role: "user", content: pregunta + conAdjunto }];
-  const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false;
+  const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false, avisadoDoc = false;
   const fin = (respuesta: string, propuesta: unknown = null) => ({ respuesta, propuesta, consultas, entra, sale, modelo: usado, ms: Date.now() - t0 });
   for (let v = 0; v < 8; v++) {
     const queda = 125_000 - (Date.now() - t0); if (queda < 12_000) break;
@@ -167,7 +179,13 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
     if (!llamadas.length) {
       if (!avisado && v < 6 && /pulsa\s+\**Aplicar|te propongo|\[(Hice una p|P)ropuesta/i.test(r.texto)) { avisado = true; consultas.push("aviso: anunció una propuesta sin llamar la herramienta");
         mensajes.push({ role: "assistant", content: r.texto }, { role: "user", content: "(Nota del sistema) No llamaste la herramienta proponer, así que no se creó ninguna propuesta y la persona no ve nada para aplicar. Llámala ahora con los cambios." }); continue; }
-      return fin(r.texto || "No pude armar la respuesta. Intenta con una pregunta más concreta.");
+      const falsas = await rutasFalsas(sb, r.texto), niega = !MARCA.test(r.texto) && /no (puedo|tengo forma de|es posible)[^.\n]{0,60}(archivo|pdf|documento|adjunt)/i.test(r.texto); MARCA.lastIndex = 0;
+      if ((falsas.length || niega) && !avisadoDoc && v < 6) { avisadoDoc = true; consultas.push(falsas.length ? `aviso: ruta que no existe (${falsas.length})` : "aviso: dijo que no puede mostrar archivos");
+        mensajes.push({ role: "assistant", content: r.texto }, { role: "user", content: falsas.length
+          ? `(Nota del sistema) Estas rutas no existen en el CRM: ${falsas.join(" · ").slice(0, 600)}. No inventes rutas: consulta produccion (pdf_path, ruta_onedrive) o documento_cliente (ruta) y copia la ruta exacta en la marca.`
+          : "(Nota del sistema) Sí puedes mostrar archivos: consulta la ruta (produccion.pdf_path, produccion.ruta_onedrive o documento_cliente.ruta) y escribe la marca [[pdf:…]] u [[onedrive:…]]; el CRM la convierte en un botón que abre el documento." }); continue; }
+      const quita = new Set(falsas); // lo que siga sin existir no se muestra como enlace
+      return fin((r.texto || "No pude armar la respuesta. Intenta con una pregunta más concreta.").replace(MARCA, (m: string, _k: string, ruta: string) => quita.has(ruta.trim()) ? "(no encontré ese archivo)" : m));
     }
     mensajes.push({ role: "assistant", content: r.mensaje.content ?? "", tool_calls: llamadas });
     for (const c of llamadas) {

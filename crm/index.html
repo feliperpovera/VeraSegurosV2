@@ -284,6 +284,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.asis-p i{animation:none}}
 @media print{.asis,.asis-btn{display:none!important}}
 .asis-prop{margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline);white-space:normal;display:grid;gap:8px}.asis-prop p{margin:0}.asis-prop .fila{gap:8px}.asis-prop .b,.asis-prop .s{min-height:40px}
+.asis-doc{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;margin:3px 0;border:1px solid var(--hairline);border-radius:10px;background:var(--parchment);font-weight:600;font-size:13.500px;text-decoration:none;white-space:normal;overflow-wrap:anywhere;max-width:100%}.asis-doc svg{width:16px;height:16px;flex:none}.asis-doc:hover{background:var(--hover)}
 .asis-cambio{font-size:13.500px;line-height:1.45;padding:8px 10px;border-radius:10px;background:var(--parchment)}.asis-cambio s{color:var(--ink-3)}
 .asis-adj{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--hairline);background:var(--parchment);font-size:13.500px}.asis-adj span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.asis-adj svg,.asis-m small svg{width:16px;height:16px;flex:none;vertical-align:-3px}
 .asis form .icono{flex:none;color:var(--ink-2)}.asis form .icono:hover{background:var(--hover)}.asis form .icono[aria-pressed=true]{background:var(--bad-s);color:#fff;animation:asisp 1.200s infinite ease-in-out}
@@ -371,12 +372,18 @@ const Voz = window.SpeechRecognition || window.webkitSpeechRecognition; // dicta
 const leerB64 = (archivo) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] ?? ''); fr.onerror = () => ok(''); fr.readAsDataURL(archivo); });
 // Texto del modelo → HTML seguro: se escapa todo y solo se arman negritas, cursivas, código y tablas.
 function textoAsis(t) {
+  // [[onedrive:RUTA]] y [[pdf:RUTA]] son archivos: se apartan antes de escapar y vuelven al final como botones que abren el documento.
+  const docs = [], doc = (tipo, r) => { r = r.trim();
+    if (tipo === 'pdf') return /^[\w.-]+(\/[\w.-]+)*\.pdf$/i.test(r) && !r.includes('..') ? `<a class="asis-doc" href="#" data-pdf="${esc(r)}">${I.archivo}<span>Ver PDF</span></a>` : '';
+    if (/^[/\\]|^[a-z][a-z0-9+.-]*:|(^|\/)\.\.(\/|$)/i.test(r)) return '';
+    return `<a class="asis-doc" href="${SP}${r.normalize('NFC').split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener">${I.archivo}<span>${esc(r.split('/').pop())}</span></a>`; };
+  t = String(t ?? '').replace(/\[\[(onedrive|pdf):([^\]\n]+)\]\]/g, (_, k, r) => `\u0001${docs.push(doc(k, r)) - 1}\u0001`);
   const sal = []; let tabla = [];
   const cierra = () => { if (!tabla.length) return; const fs = tabla.filter((x) => !/^\|[\s:|-]+\|$/.test(x)).map((x) => x.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
     sal.push(`<div class="scroll"><table>${fs.map((x, i) => `<tr>${x.map((c) => (i ? `<td>${c}</td>` : `<th>${c}</th>`)).join('')}</tr>`).join('')}</table></div>`); tabla = []; };
   for (const x of esc(t).split('\n')) { if (/^\s*\|.*\|\s*$/.test(x)) tabla.push(x.trim()); else { cierra(); sal.push(x); } }
   cierra();
-  return sal.join('\n').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=[\s).,;:]|$)/gm, '$1<i>$2</i>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>').replace(/<\/div>\n/g, '</div>');
+  return sal.join('\n').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=[\s).,;:]|$)/gm, '$1<i>$2</i>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>').replace(/<\/div>\n/g, '</div>').replace(/\u0001(\d+)\u0001/g, (_, i) => docs[+i] ?? '');
 }
 // Tarjeta de un cambio propuesto: qué cambia (antes → después) y los botones según en qué va.
 function tarjetaProp(p) {
@@ -393,7 +400,7 @@ function pintarAsis() {
   log.innerHTML = asis.turnos.length ? asis.turnos.map((t) => `<div class="asis-m ${t.de === 'yo' ? 'yo' : 'el'}${t.error ? ' mal' : ''}">${t.de === 'yo' ? esc(t.texto) + (t.adjunto ? `<br><small>${ICONO_CLIP} ${esc(t.adjunto)}</small>` : '') : textoAsis(t.texto) + (t.propuesta ? tarjetaProp(t.propuesta) : '')}</div>`).join('')
       + (asis.ocupado ? '<div class="asis-m el" role="status"><span class="asis-p" aria-hidden="true"><i></i><i></i><i></i></span> Trabajando en el CRM…</div>' : '')
     : `<div class="asis-vacio"><b>¿Qué necesitas?</b><p class="muted">Consulto y cambio el CRM contigo: clientes, pólizas, tareas, notas y archivos a OneDrive. Cada cambio te lo muestro antes y tú lo confirmas.</p>${['¿Qué pólizas vencen esta semana?', '¿Cuáles son mis tareas más urgentes?', 'Crea una tarea para mañana: revisar las renovaciones de enero'].map((q) => `<button type="button" class="s" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
-  log.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => preguntarAsis(b.dataset.q));
+  log.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => preguntarAsis(b.dataset.q)); enlazarPdf(log);
   log.querySelectorAll('[data-prop]').forEach((c) => { const id = c.dataset.prop;
     c.querySelector('[data-aplicar]')?.addEventListener('click', () => resolverProp(id, 'aplicar')); c.querySelector('[data-cancelar]')?.addEventListener('click', () => resolverProp(id, 'cancelar')); c.querySelector('[data-deshacer]')?.addEventListener('click', () => resolverProp(id, 'deshacer')); });
   log.scrollTop = log.scrollHeight;

@@ -116,7 +116,10 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
   const uv = G.gruposSeguros([pol('13', 'Cumplimiento', { renovacion: 'una_vigencia' }), pol('14', 'Autos', { renovacion: 'pendiente' })], {}, yoCli);
   assert(uv.includes('Termina en 100 días') && uv.includes('Vence en 100 días') && !/undefined|NaN/.test(uv), 'una sola vigencia termina, no vence'); }
 // Asistente: el texto del modelo se escapa completo y solo se arman negritas, código y tablas.
-{ const tx = new Function('esc', toma('\nfunction textoAsis(', '\n}\n') + '\n}\nreturn textoAsis;')((v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+{ const tx = new Function('esc', 'SP', 'I', toma('\nfunction textoAsis(', '\n}\n') + '\n}\nreturn textoAsis;')((v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), 'https://sp/', { archivo: '<svg></svg>' });
+  const od = tx('La carátula:\n[[onedrive:Ana Pérez/Autos/2027 01-Carátula (1) & <b>.pdf]]\ny el **PDF**: [[pdf:2026-12/abc_1.pdf]]');
+  assert(od.includes('href="https://sp/Ana%20P%C3%A9rez/Autos/2027%2001-Car%C3%A1tula%20(1)%20%26%20%3Cb%3E.pdf"') && od.includes('<span>2027 01-Carátula (1) &amp; &lt;b&gt;.pdf</span>') && od.includes('data-pdf="2026-12/abc_1.pdf"') && od.includes('<b>PDF</b>'), 'asistente: enlaces a documentos');
+  assert(!/<a /.test(tx('[[onedrive:../secreto.pdf]] [[onedrive:https://malo.com/x.pdf]] [[onedrive:/etc/x]] [[pdf:a" onmouseover="x.pdf]] [[pdf:../../x.pdf]]')), 'asistente: rutas no válidas no se enlazan');
   const h = tx('**Total:** $1.200\n<img src=x onerror=alert(1)>\n| Cliente | Prima |\n|---|---|\n| Ana | $900 |\nfin');
   assert(tx('*Nota: solo vigentes.*').includes('<i>Nota: solo vigentes.</i>') && tx('2 * 3 * 4') === '2 * 3 * 4', 'asistente: cursiva');
   assert(h.includes('<b>Total:</b>') && !h.includes('<img') && h.includes('&lt;img') && h.includes('<th>Cliente</th>') && h.includes('<td>$900</td>') && !h.includes('---') && h.endsWith('fin'), 'asistente: texto seguro');
