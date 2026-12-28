@@ -6,11 +6,13 @@
 // {accion:"nube"} busca en OneDrive (SharePoint) los archivos nuevos y saca el texto de las pólizas que falten, sin el Mac: usa el flujo de Azure verabot-archivos (config_interna.lectura_nube, solo lectura).
 // Cada PDF se procesa en una llamada aparte ({accion:"nube_doc"}) porque sacar el texto gasta procesador; los escaneados los lee Claude directamente del PDF. {accion:"nube", barrido:true} repasa de noche la biblioteca completa
 // para ver qué se movió o se borró, y {accion:"nube", dificiles:true} reintenta los escaneados y con clave. Después del cierre del crédito inicial el gasto se limita por mes (función lectura_cupo, config_interna.lectura_tope_mes).
-// Secreto: ANTHROPIC_API_KEY.
+// Quién lee: el conector de IA (_shared/ia.ts). Con config_interna.ia_proveedor = "nvidia" leen modelos abiertos, sin lotes: {accion:"enviar"} lee en directo unos pocos documentos por vuelta
+// y {accion:"probar", modelo:"proveedor/modelo"} mide cualquier modelo de NVIDIA contra carátulas ya leídas. Secretos: NVIDIA_API_KEY o ANTHROPIC_API_KEY.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
 import { getResolvedPDFJS } from "npm:unpdf@0.12.1";
-import { decodeBase64, encodeBase64 } from "jsr:@std/encoding@1/base64";
+import { decodeBase64 } from "jsr:@std/encoding@1/base64";
+import { conNvidia, ia, plan } from "../_shared/ia.ts";
 import { ESQUEMA, ESQUEMA_CLAUSULADO, ESQUEMA_CORREO, ESQUEMA_SABER, INSTRUCCION, INSTRUCCION_CLAUSULADO, INSTRUCCION_CORREO, INSTRUCCION_SABER, mensaje, TEMAS } from "./esquema.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 export const PRECIO: Record<string, { entra: number; sale: number }> = { "claude-haiku-5-5": { entra: 0.1, sale: 0.5 }, "claude-sonnet-5-6": { entra: 2, sale: 10 } }; // USD por millón de tokens; en lote (Batch API) es la mitad
@@ -104,25 +106,44 @@ async function leerPdf(base: { ruta: string; tipo: unknown; periodo: unknown }, 
   const t = await sacarTexto(bytes, [...CLAVES, ...cedulas].slice(0, 28)), ver = ensayo ? { paginas: t.paginas, cifrado: t.cifrado, letras: t.texto?.length, inicio: t.texto?.slice(0, 240) } : {};
   if (t.error) { await cargar({ ...meta, error: t.error }); return { ruta, estado: t.error }; }
   if (t.texto!.length >= 200) { await cargar({ ...meta, texto: t.texto }); return { ruta, estado: "texto", ...ver }; }
-  // Escaneado: Claude lee el PDF directamente (antes era OCR en el Mac). Solo documentos cortos y con cupo, para no gastar de más.
-  const modelo = String(base.periodo ?? "") >= ((await conf("lectura_precisa_desde")) || "999999") ? "claude-sonnet-5-6" : "claude-haiku-5-5", p = PRECIO[modelo];
-  if (t.cifrado || t.paginas! > 12 || bytes.length > 8e6 || (await cupoIA()).cupo < 0.5) { await cargar({ ...meta, texto: t.texto }); return { ruta, estado: "imagen", ...ver }; }
+  // Escaneado: la IA lo lee directamente (antes era OCR en el Mac). Solo documentos cortos y, con Claude, con cupo, para no gastar de más.
+  const nv = await conNvidia(), modelo = String(base.periodo ?? "") >= ((await conf("lectura_precisa_desde")) || "999999") ? "claude-sonnet-5-6" : "claude-haiku-5-5";
+  if (t.cifrado || t.paginas! > 12 || bytes.length > 8e6 || (!nv && (await cupoIA()).cupo < 0.5)) { await cargar({ ...meta, texto: t.texto }); return { ruta, estado: "imagen", ...ver }; }
   try {
-    const r = await leer(new Anthropic({ timeout: 100_000, maxRetries: 1 }), modelo, [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: encodeBase64(bytes) } },
-      { type: "text", text: `<archivo>${ruta}</archivo>\nEl documento está escaneado: léelo de las imágenes de sus páginas.` }]);
-    const usd = +((r.entra * p.entra + r.sale * p.sale) / 1e6).toFixed(4);
-    const { error } = ensayo ? await db.from("lectura_lote").insert({ id: `ensayo:${crypto.randomUUID()}`, modelo, docs: 1, estimado: usd, usd, estado: "terminado", terminado: new Date().toISOString() })
-      : await db.rpc("lectura_directa", { f: { ...base, ...meta, texto: "(Escaneado: Claude leyó el PDF directamente.)", modelo, datos: r.d, entra: r.entra, sale: r.sale, usd, error: r.d ? null : `se detuvo: ${r.fin}` } });
+    const r = await leer(modelo, `<archivo>${ruta}</archivo>\nEl documento está escaneado: léelo de las imágenes de sus páginas.`, bytes), usd = +r.usd.toFixed(4);
+    const { error } = ensayo ? await db.from("lectura_lote").insert({ id: `ensayo:${crypto.randomUUID()}`, modelo: r.modelo, docs: 1, estimado: usd, usd, estado: "terminado", terminado: new Date().toISOString() })
+      : await db.rpc("lectura_directa", { f: { ...base, ...meta, texto: "(Escaneado: Claude leyó el PDF directamente.)", modelo: r.modelo, datos: r.d, entra: r.entra, sale: r.sale, usd, error: r.d ? null : `se detuvo: ${r.fin}` } });
     if (error) throw error;
-    return { ruta, estado: r.d ? "leido" : "imagen", usd, ...(ensayo ? { ...ver, modelo, entra: r.entra, sale: r.sale, fin: r.fin, datos: r.d } : {}) };
+    return { ruta, estado: r.d ? "leido" : "imagen", usd, ...(ensayo ? { ...ver, modelo: r.modelo, entra: r.entra, sale: r.sale, fin: r.fin, datos: r.d } : {}) };
   } catch (e) { console.error("leerPdf", e); await cargar({ ...meta, texto: t.texto }); return { ruta, estado: "imagen", ...(ensayo ? { falla: String((e as any)?.message ?? e).slice(0, 200) } : {}) }; }
 }
 
-async function leer(claude: Anthropic, modelo: string, contenido: unknown) {
-  const r = await claude.messages.create({ model: modelo, max_tokens: 8000, system: INSTRUCCION, output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } }, messages: [{ role: "user", content: contenido }] } as any);
-  const t = r.content.find((b: any) => b.type === "text") as any;
-  let d = null; if (r.stop_reason === "end_turn") try { d = JSON.parse(t?.text ?? "null"); } catch { /* respuesta que no cumple el esquema: se cuenta como fallida */ }
-  return { d, entra: r.usage.input_tokens, sale: r.usage.output_tokens, fin: r.stop_reason };
+// Una lectura. modelo: uno de Claude (rige cuando el proveedor es Anthropic) o "proveedor/modelo" para obligar uno de NVIDIA. pdf: documento escaneado.
+async function leer(modelo: string, user: string, pdf?: Uint8Array, espera = 100_000) {
+  const r = await ia(pdf ? "vision" : "lectura", { modelo, claude: modelo, esfuerzo: "low", max: 8000, espera, system: INSTRUCCION, esquema: ESQUEMA, user, pdf });
+  return { ...r, d: r.fin === "ok" ? r.d : null }; // respuesta que no cumple el esquema: se cuenta como fallida
+}
+// Con modelos abiertos no hay lotes: cada vuelta aparta unos pocos documentos, los lee en directo y deja el resto en la fila para la siguiente.
+async function enviarAbierto(b: any) {
+  const t0 = Date.now(), marca = `nvidia:${t0}:${crypto.randomUUID()}`, modelo = (await plan()).modelos.lectura[0];
+  // Lo que una vuelta anterior apartó y no alcanzó a leer (la función se cortó) vuelve a la fila.
+  await db.from("lectura_doc").update({ estado: "texto", lote: null, modelo: null }).eq("estado", "enviado").like("lote", "nvidia:%").lt("lote", `nvidia:${t0 - 300_000}`);
+  const { data: xs, error } = await db.rpc("lectura_tomar", { p_n: Math.min(Number(b.n) || 12, 12), p_desde: String(b.desde ?? "000000"), p_hasta: String(b.hasta ?? "999999"), p_marca: marca, p_modelo: modelo, p_relectura: !!b.relectura, p_clave: typeof b.clave === "boolean" ? b.clave : null });
+  if (error) throw error;
+  if (!xs?.length) return { docs: 0 };
+  const filas: any[] = []; let i = 0, saturada = "";
+  try {
+    await Promise.all(Array.from({ length: 4 }, async () => { while (i < xs.length && !saturada && Date.now() - t0 < 85_000) { const x = xs[i++];
+      try { const r = await leer("", mensaje(x.ruta, x.texto), undefined, Math.max(10_000, 110_000 - (Date.now() - t0))); filas.push({ clave: x.clave, datos: r.d, entra: r.entra, sale: r.sale, error: r.d ? null : r.fin === "corte" ? "se detuvo: corte" : "no cumple el formato", modelo: r.modelo }); }
+      catch (e) { saturada = String((e as Error).message ?? e).slice(0, 200); } } })); // ningún modelo respondió: se deja de insistir en esta vuelta
+    if (filas.length) {
+      await db.from("lectura_lote").insert({ id: marca, modelo, docs: filas.length, estimado: 0, usd: 0, estado: "terminado", clase: "documento" });
+      const { error: e1 } = await db.rpc("lectura_guardar", { p_lote: marca, filas }); if (e1) throw e1;
+      for (const m of new Set(filas.map((f) => f.modelo))) if (m !== modelo) await db.from("lectura_doc").update({ modelo: m }).eq("lote", marca).in("clave", filas.filter((f) => f.modelo === m).map((f) => f.clave)); // lo leyó el modelo de respaldo
+      const { error: e2 } = await db.rpc("lectura_cerrar", { p_lote: marca, p_usd: 0, p_cuenta: { succeeded: filas.filter((f) => !f.error).length, errored: filas.filter((f) => f.error).length } }); if (e2) throw e2;
+    }
+  } finally { await db.from("lectura_doc").update({ estado: "texto", lote: null, modelo: null }).eq("lote", marca).eq("estado", "enviado"); } // lo que no se alcanzó a leer vuelve a la fila
+  return { docs: xs.length, leidos: filas.filter((f) => !f.error).length, fallidos: filas.filter((f) => f.error).length, devueltos: xs.length - filas.length, ...(saturada ? { saturada } : {}), ms: Date.now() - t0 };
 }
 
 Deno.serve(async (req) => {
@@ -169,6 +190,7 @@ Deno.serve(async (req) => {
       return res({ documentos: cuenta, lotes: ls, gastado: +(ls ?? []).reduce((a, l) => a + Number(l.usd ?? l.estimado), 0).toFixed(2), tope: Number(await conf("lectura_tope")) || 0 });
     }
     if (b.accion === "enviar") {
+      if (await conNvidia()) return res(await enviarAbierto(b));
       const modelo = COSTO[b.modelo] ? String(b.modelo) : null; if (!modelo) return res({ error: "Modelo desconocido" }, 400);
       const { tope, gastado } = await cupoIA();
       // El tope se revisa antes de apartar nada: el lote se achica a lo que cabe, y si no cabe ni un documento no sale.
@@ -322,12 +344,12 @@ Deno.serve(async (req) => {
       return res(await leerPdf({ ruta, tipo: b.tipo ?? null, periodo: b.periodo ?? null }, d.bytes, b.modificado ?? null, (b.cedulas as string[]) ?? []));
     }
     if (b.accion === "probar") {
-      const modelo = PRECIO[b.modelo] ? b.modelo : "claude-haiku-5-5", n = Math.min(Number(b.n) || 30, 80), salto = Number(b.salto) || 0, p = PRECIO[modelo];
+      const abierto = String(b.modelo ?? "").includes("/"), modelo = abierto || PRECIO[b.modelo] ? String(b.modelo) : "claude-haiku-5-5", n = Math.min(Number(b.n) || 30, abierto ? 12 : 80), salto = Number(b.salto) || 0, p = PRECIO[modelo] ?? { entra: 0, sale: 0 };
       const { data, error } = await db.from("caratula").select("id,nombre,texto,datos").eq("estado", "poliza").not("texto", "is", null).order("hash").range(salto, salto + n * 2);
       if (error) throw error;
-      const xs = (data ?? []).filter((x) => x.texto.length >= 800 && x.datos?.numero).slice(0, n), claude = new Anthropic({ timeout: 90_000, maxRetries: 1 });
+      const xs = (data ?? []).filter((x) => x.texto.length >= 800 && x.datos?.numero).slice(0, n), t0 = Date.now();
       const sal: any[] = []; let i = 0;
-      await Promise.all(Array.from({ length: 6 }, async () => { while (i < xs.length) { const x = xs[i++]; try { sal.push({ x, ...(await leer(claude, modelo, mensaje(x.nombre ?? "", x.texto))) }); } catch (e) { sal.push({ x, d: null, entra: 0, sale: 0, fin: String((e as Error).message ?? e).slice(0, 80) }); } } }));
+      await Promise.all(Array.from({ length: abierto ? 4 : 6 }, async () => { while (i < xs.length && Date.now() - t0 < 95_000) { const x = xs[i++]; try { sal.push({ x, ...(await leer(modelo, mensaje(x.nombre ?? "", x.texto), undefined, 45_000)) }); } catch (e) { sal.push({ x, d: null, entra: 0, sale: 0, fin: String((e as Error).message ?? e).slice(0, 80) }); } } }));
       const CAMPOS: Record<string, (v: any, d: any) => [unknown, unknown, boolean] | null> = {
         aseguradora: (v, d) => v.aseguradora ? [v.aseguradora, d.aseguradora, llano(v.aseguradora) === llano(d.aseguradora) || llano(d.aseguradora).includes(llano(v.aseguradora)) || llano(v.aseguradora).includes(llano(d.aseguradora) || "~")] : null,
         ramo: (v, d) => v.ramo ? [v.ramo, d.ramo, v.ramo === d.ramo] : null,
@@ -342,7 +364,7 @@ Deno.serve(async (req) => {
       for (const s of sal) { entra += s.entra; sale += s.sale; if (!s.d) continue; buenos++;
         for (const [k, f] of Object.entries(CAMPOS)) { const c = f(s.x.datos, s.d); if (!c) continue; (acuerdo[k] ??= [0, 0])[1]++; if (c[2]) acuerdo[k][0]++; else if (fallas.length < 14) fallas.push({ archivo: String(s.x.nombre ?? "").slice(0, 40), campo: k, antes: c[0], ahora: c[1] }); } }
       const usd = (entra * p.entra + sale * p.sale) / 1e6;
-      return res({ modelo, docs: sal.length, leidos: buenos, sin_respuesta: sal.filter((s) => !s.d).map((s) => s.fin), entra_prom: Math.round(entra / sal.length), sale_prom: Math.round(sale / sal.length), usd_total: +usd.toFixed(4), usd_doc: +(usd / sal.length).toFixed(5), usd_doc_lote: +(usd / sal.length / 2).toFixed(5), acuerdo, fallas,
+      return res({ modelo, docs: sal.length, leidos: buenos, seg_prom: +(sal.reduce((a, s) => a + (s.ms ?? 0), 0) / Math.max(sal.length, 1) / 1000).toFixed(1), sin_respuesta: sal.filter((s) => !s.d).map((s) => s.fin), entra_prom: Math.round(entra / sal.length), sale_prom: Math.round(sale / sal.length), usd_total: +usd.toFixed(4), usd_doc: +(usd / sal.length).toFixed(5), usd_doc_lote: +(usd / sal.length / 2).toFixed(5), acuerdo, fallas,
         extra: { con_asegurados: sal.filter((s) => s.d?.asegurados?.length).length, con_oneroso: sal.filter((s) => s.d?.beneficiario_oneroso).length, con_cuota: sal.filter((s) => s.d?.cuota_valor).length, con_dudas: sal.filter((s) => s.d?.dudas?.length).length, clases: sal.reduce((a: any, s) => (s.d && (a[s.d.clase] = (a[s.d.clase] ?? 0) + 1), a), {}) } });
     }
     return res({ error: "Acción desconocida" }, 400);

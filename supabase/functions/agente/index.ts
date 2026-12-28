@@ -155,6 +155,13 @@ Deno.serve(async (req) => {
       const xs = await dias(), { data: siniestros } = await db.rpc("agente_siniestros");
       return res({ ia: { ...JSON.parse(await conf("agente_ia_gasto") || "{}"), tope: await par("agente_ia_tope") }, lectura: JSON.parse(await conf("agente_lectura") || "{}"), siniestros, personas: xs.map((x) => ({ nombre: x.empleado.nombre, email: x.empleado.email, pendientes: x.items.length, prioritarios: x.items.filter((i) => i.puntos >= 65).length, ...armar(x, true) })) });
     }
+    if (b.accion === "probar") { // mide un modelo de NVIDIA contra correos que ya clasificó la IA; no guarda nada
+      const { data: xs, error } = await db.from("agente_correo").select("mid,de,asunto,texto,ia").not("ia", "is", null).order("recibido", { ascending: false }).range(Number(b.salto) || 0, (Number(b.salto) || 0) + Math.min(Number(b.n) || 24, 36) - 1);
+      if (error) throw error;
+      const t0 = Date.now(), r = await leerConIA(xs ?? [], String(b.modelo ?? "")), antes = new Map((xs ?? []).map((x) => [x.mid, x.ia])), igual: Record<string, number> = { accion: 0, urgente: 0, tipo: 0, area: 0 }, distintos: unknown[] = [];
+      for (const f of r.filas as any[]) { const a = antes.get(f.mid) ?? {}; for (const k of Object.keys(igual)) if (a[k] === f[k]) igual[k]++; else if (distintos.length < 10) distintos.push({ campo: k, antes: a[k], ahora: f[k], titulo_antes: a.titulo, titulo_ahora: f.titulo }); }
+      return res({ modelo: b.modelo, correos: xs?.length ?? 0, leidos: r.filas.length, seg: +((Date.now() - t0) / 1000).toFixed(1), igual, distintos, errores: r.errores, ejemplos: (r.filas as any[]).slice(0, 4).map((f) => ({ titulo: f.titulo, resumen: f.resumen })) });
+    }
     if (b.accion === "leer") {
       const url = await conf("correo_leer"), horas = Math.min(Number(b.horas) || 6, 24 * 21), buzones = b.buzon ? [b.buzon].filter((x: string) => x === FELIPE || EQUIPO.includes(x)) : [FELIPE, ...EQUIPO];
       const r = await Promise.all(buzones.map((x: string) => leer(x, horas, url))), { data: vinculados, error } = await db.rpc("agente_vincular");

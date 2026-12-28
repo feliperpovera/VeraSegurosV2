@@ -2,12 +2,14 @@
 // POST JSON { mensaje, de, asunto, recibido, nombre, contenido (base64) } con cabecera x-clave = config_interna.caratulas_key.
 // También desde el CRM ("Subir póliza"): sesión de un empleado activo en lugar de x-clave (origen manual).
 // La Logic App verabot-historial recorre el correo día por día (accion: ventana / avanza) y manda también los ZIP de facturas.
-// Secreto requerido: ANTHROPIC_API_KEY. Cada PDF se procesa una sola vez (sha256).
+// Quién lee: el conector de IA (_shared/ia.ts). Con ia_proveedor = "nvidia" lee un modelo abierto (texto del PDF, o las fotos de sus páginas si es escaneado); si no, Claude.
+// Secretos: NVIDIA_API_KEY o ANTHROPIC_API_KEY. Cada PDF se procesa una sola vez (sha256).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { unzipSync, strFromU8 } from "npm:fflate@0.8.2";
 import { getDocumentProxy, extractText } from "npm:unpdf@0.12.1";
 import { leerFactura, NIT_VERA } from "./factura.ts";
+import { conNvidia, ia } from "../_shared/ia.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const claude = new Anthropic(); // ANTHROPIC_API_KEY
 const txt = (v: unknown, n = 200) => (typeof v === "string" ? v.trim().slice(0, n) : "");
@@ -86,6 +88,20 @@ async function leer(pdf: string, texto?: string) {
   return JSON.parse(t?.text ?? "null");
 }
 
+// Lectura con modelos abiertos: no reciben el PDF, así que va el texto de sus primeras 15 páginas; si no trae texto (escaneado), las fotos de las páginas.
+async function leerAbierto(bytes: Uint8Array) {
+  let t = "";
+  try {
+    const { data } = await db.from("config_interna").select("v").eq("k", "pdf_clave").single(), doc = await getDocumentProxy(bytes.slice(), { password: data!.v }), partes: string[] = [];
+    for (let n = 1; n <= Math.min(doc.numPages, 15); n++) { const c = await (await doc.getPage(n)).getTextContent(); partes.push(c.items.map((x: any) => (x.str ?? "") + (x.hasEOL ? "\n" : "")).join("")); }
+    t = partes.join("\n\n").replace(/[ \t]+/g, " ").trim().slice(0, 90000);
+  } catch { /* con otra clave o dañado: se intenta por las fotos y, si tampoco, queda como con clave o error */ }
+  const r = t.length >= 200 ? await ia("lectura", { system: INSTRUCCION, user: `<documento>\n${t}\n</documento>`, esquema: ESQUEMA, max: 16000, espera: 110_000 })
+    : await ia("vision", { system: INSTRUCCION, user: "El documento está escaneado: léelo de las imágenes de sus páginas.", pdf: bytes, esquema: ESQUEMA, max: 16000, espera: 110_000 });
+  if (r.fin !== "ok" || !r.d) throw new Error(`La IA no leyó el documento (${r.fin})`);
+  return r.d;
+}
+
 // Une la póliza al cliente (por cédula) y cierra su oportunidad del mismo ramo como emitida.
 async function alCrm(d: any, polizaId: string, historial: boolean) {
   const doc = String(d.documento ?? "").replace(/\D/g, "");
@@ -147,7 +163,7 @@ async function zip(b: any, base64: string, json: (x: unknown, s?: number) => Res
 async function procesar(b: any, pdf: string, bytes: Uint8Array, hash: string, ruta: string, c: any, emp: any, historial: boolean, json: (x: unknown, s?: number) => Response) {
   try {
     const conClave = new TextDecoder("latin1").decode(bytes).includes("/Encrypt");
-    const d = b.datos ?? await leer(pdf).catch(async (e) => { if (conClave) return leer("", await textoConClave(bytes)); throw e; });
+    const d = b.datos ?? (await conNvidia() ? await leerAbierto(bytes) : await leer(pdf).catch(async (e) => { if (conClave) return leer("", await textoConClave(bytes)); throw e; }));
     if (!d?.es_poliza) {
       await db.from("caratula").update({ estado: d?.es_comisiones ? "comisiones" : "no_es_poliza", pdf_path: ruta, datos: d }).eq("id", c.id);
       if (d?.numero && /renovar[aá]n sus seguros|se acerca la renovaci/i.test(txt(b.asunto) ?? "")) await db.rpc("aviso_renovacion", { num: d.numero, aviso: txt(b.asunto) });
@@ -172,7 +188,7 @@ async function procesar(b: any, pdf: string, bytes: Uint8Array, hash: string, ru
     return json({ ok: true, poliza: true, revisar: !!dudosa, datos: { aseguradora: fila.aseguradora, ramo: fila.ramo, numero: fila.numero, tomador: d.tomador, vigencia_hasta: d.vigencia_hasta, prima_neta: d.prima_neta } });
   } catch (e) {
     console.error(`caratula ${c.id}: ${e}`);
-    if (/credit balance/i.test(String(e))) { // Sin crédito no es culpa del PDF: vuelve a la cola.
+    if (/credit balance|IA saturada/i.test(String(e))) { // Sin crédito o con los modelos saturados no es culpa del PDF: vuelve a la cola.
       await db.from("caratula").update({ estado: "en_cola", pdf_path: ruta, error: null }).eq("id", c.id);
       return json({ ok: false, error: "sin_credito" }, 503);
     }
@@ -218,8 +234,9 @@ Deno.serve(async (req) => {
     }
     return json({ ok: true, n: filas?.length ?? 0 });
   }
-  if (!emp && b.accion === "cola") { // Aplica al CRM lo que Claude Code ya leyó (datos en la fila); no usa la API.
-    const { data: filas } = await db.from("caratula").select("id,hash,asunto,recibido,creado,pdf_path,datos").eq("estado", "en_cola").not("datos", "is", null).order("recibido").limit(Math.min(Number(b.n) || 10, 20));
+  if (!emp && b.accion === "cola") { // Aplica al CRM lo que ya está leído (datos en la fila). Con modelos abiertos también lee lo que quedó en cola sin leer, de a 3 por vuelta.
+    const nv = await conNvidia(); let q = db.from("caratula").select("id,hash,asunto,recibido,creado,pdf_path,datos").eq("estado", "en_cola"); if (!nv) q = q.not("datos", "is", null);
+    const { data: filas } = await q.order("datos", { nullsFirst: false }).order("recibido").limit(nv ? 3 : Math.min(Number(b.n) || 10, 20));
     const estados = [];
     for (const f of filas ?? []) {
       const blob = (await db.storage.from("caratulas").download(f.pdf_path)).data;

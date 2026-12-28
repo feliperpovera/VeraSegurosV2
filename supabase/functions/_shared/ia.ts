@@ -1,0 +1,96 @@
+// Conector único de IA. Con config_interna.ia_proveedor = "nvidia" todo corre en modelos abiertos de NVIDIA (build.nvidia.com,
+// API compatible con OpenAI, secreto NVIDIA_API_KEY); con "anthropic" sigue en Claude (ANTHROPIC_API_KEY). Los chats (función asistente) siempre usan NVIDIA.
+// Qué modelo hace cada trabajo: config_interna.ia_modelos, JSON {trabajo: [modelos en orden]}. Si el primero falla, está saturado o lo retiran, sigue el siguiente.
+// Cada llamada se suma en ia_uso (día, trabajo, modelo, tokens) para ver el consumo en el CRM.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
+import { encodeBase64 } from "jsr:@std/encoding@1/base64";
+import { aJson, cumple, fotos } from "./ia_texto.ts";
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const URL_NVIDIA = "https://integrate.api.nvidia.com/v1/chat/completions";
+// Trabajos: lectura (texto de pólizas → datos), vision (pólizas escaneadas), agente (clasificar correos), redaccion (correos de respuesta),
+// chat (asistente del equipo, con consultas a la base) y cliente (asistente del portal). Medidos con casos reales: accion "probar" de lectura, agente y asistente.
+export const DEFECTO: Record<string, string[]> = {
+  lectura: ["thinkingmachines/inkling-2-small", "nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b"],
+  vision: ["thinkingmachines/inkling-2-small", "nvidia/nemotron-3.5-super-vl-120b-a12b"],
+  agente: ["thinkingmachines/inkling-2-small", "nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b"],
+  redaccion: ["thinkingmachines/inkling-2-small", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"],
+  chat: ["nvidia/nemotron-3-ultra-550b-a55b", "thinkingmachines/inkling-2-small", "nvidia/nemotron-3.5-super-vl-120b-a12b"],
+  cliente: ["thinkingmachines/inkling-2-small", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"],
+};
+const PRECIO: Record<string, [number, number]> = { "claude-haiku-5-5": [0.1, 0.5], "claude-sonnet-5-6": [2, 10] }; // USD por millón de tokens (entrada, salida)
+// Cada familia enciende el razonamiento a su manera (tomado de la ficha de cada modelo en build.nvidia.com).
+const pensar = (m: string) => /nemotron|qwen/.test(m) ? { chat_template_kwargs: { enable_thinking: true } } : /inkling/.test(m) ? { reasoning_effort: "high" } : {};
+
+export type Pedido = {
+  system?: string; user?: string; pdf?: Uint8Array; // pdf: documento escaneado; Claude lo recibe entero y NVIDIA las fotos de sus páginas
+  mensajes?: unknown[]; herramientas?: unknown[]; // conversación con herramientas (formato OpenAI), solo NVIDIA
+  esquema?: any; max?: number; espera?: number; // esquema JSON de la respuesta, tokens de salida y milisegundos en total
+  modelo?: string; // obliga un modelo de NVIDIA (para medirlo)
+  claude?: string; esfuerzo?: string; soloNvidia?: boolean;
+};
+export type Respuesta = { d: any; texto: string; mensaje: any; entra: number; sale: number; fin: string; usd: number; modelo: string; ms: number };
+
+let guardado: { t: number; nvidia: boolean; modelos: Record<string, string[]> } | null = null;
+export async function plan() {
+  if (guardado && Date.now() - guardado.t < 60_000) return guardado;
+  const { data } = await db.from("config_interna").select("k,v").in("k", ["ia_proveedor", "ia_modelos"]), c = Object.fromEntries((data ?? []).map((x) => [x.k, x.v]));
+  let m: Record<string, string[]> = {}; try { m = JSON.parse(c.ia_modelos || "{}"); } catch { /* configuración dañada: usa los modelos por defecto */ }
+  return guardado = { t: Date.now(), nvidia: c.ia_proveedor === "nvidia" && !!Deno.env.get("NVIDIA_API_KEY"), modelos: { ...DEFECTO, ...m } };
+}
+export const conNvidia = async () => (await plan()).nvidia;
+const anotar = (trabajo: string, modelo: string, entra: number, sale: number, ok: boolean) =>
+  db.rpc("ia_anotar", { p_trabajo: trabajo, p_modelo: modelo, p_entra: entra, p_sale: sale, p_ok: ok }).then(() => {}, () => {}); // el contador nunca tumba una lectura
+
+// fin: "ok" si el modelo terminó (y, con esquema, la respuesta lo cumple); "formato" si respondió otra cosa; "corte" si se quedó sin tokens.
+// Si ningún modelo responde lanza "IA saturada": quien llama deja el trabajo en la fila para la siguiente vuelta.
+export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
+  const p = await plan(), uno = o.modelo?.includes("/") ? o.modelo : null;
+  if (!uno && !o.soloNvidia && !p.nvidia) return claude(trabajo, o);
+  const llave = Deno.env.get("NVIDIA_API_KEY"); if (!llave) throw new Error("Falta la llave de NVIDIA (secreto NVIDIA_API_KEY)");
+  const modelos = uno ? [uno] : p.modelos[trabajo] ?? DEFECTO.lectura, t0 = Date.now(), espera = o.espera ?? 90_000, fallas: string[] = [];
+  let mensajes = o.mensajes as any[] | undefined;
+  if (!mensajes) {
+    const imgs = o.pdf ? fotos(o.pdf) : []; if (o.pdf && !imgs.length) throw new Error("Escaneado sin páginas legibles");
+    const sys = (o.system ?? "") + (o.esquema ? `\n\nResponde únicamente con un objeto JSON válido que cumpla este esquema, sin texto antes ni después y sin bloque de código:\n${JSON.stringify(o.esquema)}` : "");
+    mensajes = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: imgs.length ? [{ type: "text", text: o.user ?? "" }, ...imgs.map((x) => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${x}` } }))] : o.user ?? "" }];
+  }
+  for (let i = 0; i < modelos.length; i++) {
+    const m = modelos[i], queda = espera - (Date.now() - t0); if (queda < 5000) break;
+    const cuerpo: any = { model: m, messages: mensajes, max_tokens: (o.max ?? 8000) + 8000, temperature: 0.3, top_p: 0.95, stream: false, ...pensar(m) }; // el razonamiento también gasta de max_tokens
+    if (o.herramientas?.length) { cuerpo.tools = o.herramientas; cuerpo.tool_choice = "auto"; }
+    if (o.esquema && !sinFormato.has(m)) cuerpo.response_format = { type: "json_schema", json_schema: { name: "respuesta", strict: true, schema: o.esquema } };
+    try {
+      const pedir = () => fetch(URL_NVIDIA, { method: "POST", headers: { authorization: `Bearer ${llave}`, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(cuerpo),
+        signal: AbortSignal.timeout(Math.max(5000, i < modelos.length - 1 ? Math.min(queda, espera * 0.65) : queda)) });
+      let r = await pedir();
+      if (r.status === 400 && cuerpo.response_format) { sinFormato.add(m); delete cuerpo.response_format; r = await pedir(); } // este modelo no acepta salida con esquema: va solo con la instrucción
+      if (r.status === 401 || r.status === 403) throw Object.assign(new Error(`NVIDIA rechazó la llave (${r.status})`), { fatal: true });
+      if (!r.ok) { fallas.push(`${m}: ${r.status} ${(await r.text()).slice(0, 120)}`); continue; }
+      const j = await r.json(), c = j.choices?.[0], msg = c?.message ?? {}, texto = String(msg.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+      const entra = j.usage?.prompt_tokens ?? 0, sale = j.usage?.completion_tokens ?? 0, d = o.esquema ? aJson(texto) : null;
+      const fin = c?.finish_reason === "length" ? "corte" : o.esquema && !cumple(d, o.esquema) ? "formato" : msg.tool_calls?.length || texto ? "ok" : "vacio";
+      anotar(trabajo, m, entra, sale, fin === "ok");
+      if (fin !== "ok" && i < modelos.length - 1) { fallas.push(`${m}: ${fin}`); continue; } // respondió mal: prueba el siguiente antes de darlo por fallido
+      return { d: fin === "ok" ? d : null, texto, mensaje: msg, entra, sale, fin, usd: 0, modelo: m, ms: Date.now() - t0 };
+    } catch (e) {
+      if ((e as any)?.fatal) throw e;
+      fallas.push(`${m}: ${(e as any)?.name === "TimeoutError" ? "no respondió a tiempo" : String((e as any)?.message ?? e).slice(0, 100)}`); anotar(trabajo, m, 0, 0, false);
+    }
+  }
+  throw new Error(`IA saturada: ${fallas.join(" | ").slice(0, 260)}`);
+}
+const sinFormato = new Set<string>();
+
+async function claude(trabajo: string, o: Pedido): Promise<Respuesta> {
+  const modelo = o.claude ?? "claude-haiku-5-5", t0 = Date.now();
+  const r: any = await new Anthropic({ timeout: o.espera ?? 90_000, maxRetries: 1 }).messages.create({ model: modelo, max_tokens: o.max ?? 8000, system: o.system,
+    output_config: { effort: o.esfuerzo ?? "low", ...(o.esquema ? { format: { type: "json_schema", schema: o.esquema } } : {}) },
+    messages: [{ role: "user", content: o.pdf ? [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: encodeBase64(o.pdf) } }, { type: "text", text: o.user ?? "" }] : o.user ?? "" }] } as any);
+  const texto = r.content.find((b: any) => b.type === "text")?.text ?? "", entra = r.usage.input_tokens, sale = r.usage.output_tokens, pr = PRECIO[modelo] ?? [0, 0];
+  let d = null; if (o.esquema && r.stop_reason === "end_turn") d = aJson(texto);
+  const fin = r.stop_reason !== "end_turn" ? String(r.stop_reason) : o.esquema && !d ? "formato" : "ok";
+  anotar(trabajo, modelo, entra, sale, fin === "ok");
+  return { d, texto, mensaje: null, entra, sale, fin, usd: (entra * pr[0] + sale * pr[1]) / 1e6, modelo, ms: Date.now() - t0 };
+}

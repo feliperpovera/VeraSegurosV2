@@ -1,0 +1,79 @@
+-- IA con modelos abiertos de NVIDIA y asistentes de chat (pedido de Felipe, 2026-12-28).
+-- El conector vive en supabase/functions/_shared/ia.ts. Aquí queda lo de la base: el interruptor de proveedor, el contador de uso,
+-- la consulta de solo lectura que usa el chat del equipo y el registro de las conversaciones.
+
+-- 1. Interruptores (config_interna): ia_proveedor = anthropic | nvidia; asistente_cliente = off | on (chat del portal para los clientes).
+insert into public.config_interna (k, v) values ('ia_proveedor', 'anthropic'), ('asistente_cliente', 'off') on conflict (k) do nothing;
+
+-- 2. Uso por día, trabajo y modelo.
+create table if not exists public.ia_uso (
+  dia date not null, trabajo text not null, modelo text not null,
+  llamadas integer not null default 0, fallas integer not null default 0, entra bigint not null default 0, sale bigint not null default 0,
+  primary key (dia, trabajo, modelo));
+alter table public.ia_uso enable row level security;
+drop policy if exists leer on public.ia_uso;
+create policy leer on public.ia_uso for select to authenticated using ((select public.es_gerente()));
+create or replace function public.ia_anotar(p_trabajo text, p_modelo text, p_entra integer, p_sale integer, p_ok boolean) returns void
+language sql security definer set search_path to '' as $$
+  insert into public.ia_uso (dia, trabajo, modelo, llamadas, fallas, entra, sale)
+  values ((now() at time zone 'America/Bogota')::date, p_trabajo, p_modelo, 1, (not coalesce(p_ok, false))::int, coalesce(p_entra, 0), coalesce(p_sale, 0))
+  on conflict (dia, trabajo, modelo) do update set llamadas = public.ia_uso.llamadas + 1, fallas = public.ia_uso.fallas + excluded.fallas,
+    entra = public.ia_uso.entra + excluded.entra, sale = public.ia_uso.sale + excluded.sale $$;
+revoke execute on function public.ia_anotar(text, text, integer, integer, boolean) from public, anon, authenticated;
+
+-- 3. Conversaciones de los asistentes (equipo y clientes): las ve la gerencia.
+create table if not exists public.asistente_chat (
+  id bigint generated always as identity primary key, quien text not null check (quien in ('equipo', 'cliente')), ref text not null,
+  pregunta text not null, respuesta text, consultas jsonb, modelo text, entra integer, sale integer, ms integer, creado timestamptz not null default now());
+create index if not exists asistente_chat_ref on public.asistente_chat (ref, creado desc);
+alter table public.asistente_chat enable row level security;
+drop policy if exists leer on public.asistente_chat;
+create policy leer on public.asistente_chat for select to authenticated using ((select public.es_gerente()));
+
+-- 4. Consulta de solo lectura para el chat del equipo. Corre con los permisos de quien pregunta (security invoker): ve lo mismo que ve en el CRM.
+--    Una sola consulta SELECT, dentro de una transacción de solo lectura, máximo 200 filas.
+create or replace function public.asistente_consulta(q text) returns jsonb language plpgsql security invoker set search_path to public as $$
+declare r jsonb;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' and (select (public.mi_empleado()).id) is null then raise exception 'Sin acceso'; end if;
+  if q is null or q !~* '^\s*(select|with)\s' or position(';' in q) > 0 then raise exception 'Solo se permite un SELECT, sin punto y coma'; end if;
+  if q ~* '\m(pg_sleep|dblink|pg_read_file|pg_read_binary_file|pg_ls_dir|lo_import|lo_export|pg_terminate_backend|pg_cancel_backend|set_config|pg_notify|nextval|setval)\M'
+     or q ~* '\m(net|vault|cron|auth|storage|pgsodium|supabase_functions|extensions)\s*\.' then raise exception 'Esa consulta no está permitida'; end if;
+  perform set_config('transaction_read_only', 'on', true);
+  execute format('select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from (select * from (%s) x limit 200) t', q) into r;
+  return r;
+end $$;
+revoke execute on function public.asistente_consulta(text) from public, anon;
+grant execute on function public.asistente_consulta(text) to authenticated, service_role;
+
+-- Las fichas de clausulados (sin el texto completo) quedan a la vista del equipo; la regla de fila ya exige ser empleado.
+grant select (id, aseguradora, ramo, producto, titulo, codigo, fecha, verificado, ficha, estado) on public.clausulado to authenticated;
+
+-- 5. Guía de tablas y columnas que el chat del equipo puede consultar (solo las que el equipo puede leer).
+create or replace function public.asistente_guia() returns text language sql stable security definer set search_path to '' as $$
+  select string_agg(t.rel || '(' || t.cols || ')', E'\n' order by t.orden)
+  from (select c.table_name::text rel, array_position(l.lista, c.table_name::text) orden,
+          string_agg(c.column_name || ' ' || case c.data_type when 'timestamp with time zone' then 'timestamptz' when 'character varying' then 'text' when 'ARRAY' then 'array' else c.data_type end, ', ' order by c.ordinal_position) cols
+        from information_schema.columns c,
+          (select array['cliente_resumen','persona','produccion','poliza','poliza_asegurado','tarea','evento','oportunidad','empleado','cancelacion','comision_al_dia','clausulado','siniestro','recomendacion','venta_cruzada','vigia_hallazgo','reparto','agente_correo','cliente_estado'] lista) l
+        where c.table_schema = 'public' and c.table_name::text = any(l.lista)
+          and has_column_privilege('authenticated', format('public.%I', c.table_name)::regclass, c.column_name::text, 'select')
+        group by c.table_name, l.lista) t $$;
+revoke execute on function public.asistente_guia() from public, anon, authenticated;
+
+-- 6. Tarjeta de Gerencia: estado, uso de los últimos 7 días e interruptores.
+create or replace function public.ia_estado() returns jsonb language sql stable security definer set search_path to '' as $$
+  select case when public.es_gerente() then jsonb_build_object(
+    'proveedor', coalesce((select v from public.config_interna where k = 'ia_proveedor'), 'anthropic'),
+    'asistente_cliente', coalesce((select v from public.config_interna where k = 'asistente_cliente'), 'off'),
+    'uso', coalesce((select jsonb_agg(u order by u.dia desc, u.trabajo, u.modelo) from (select dia, trabajo, modelo, llamadas, fallas, entra, sale from public.ia_uso
+      where dia >= (now() at time zone 'America/Bogota')::date - 6) u), '[]'::jsonb),
+    'chats', (select jsonb_build_object('equipo', count(*) filter (where quien = 'equipo'), 'cliente', count(*) filter (where quien = 'cliente')) from public.asistente_chat where creado >= now() - interval '7 days')) end $$;
+revoke execute on function public.ia_estado() from public, anon;
+create or replace function public.ia_cambiar(p_k text, p_v text) returns void language plpgsql security definer set search_path to '' as $$
+begin
+  if not public.es_gerente() then raise exception 'Solo la gerencia puede cambiarlo'; end if;
+  if not ((p_k = 'ia_proveedor' and p_v in ('nvidia', 'anthropic')) or (p_k = 'asistente_cliente' and p_v in ('on', 'off'))) then raise exception 'Valor no permitido'; end if;
+  insert into public.config_interna (k, v) values (p_k, p_v) on conflict (k) do update set v = excluded.v;
+end $$;
+revoke execute on function public.ia_cambiar(text, text) from public, anon;
