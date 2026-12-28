@@ -97,7 +97,9 @@ async function leerAbierto(bytes: Uint8Array) {
     t = partes.join("\n\n").replace(/[ \t]+/g, " ").trim().slice(0, 90000);
   } catch { /* con otra clave o dañado: se intenta por las fotos y, si tampoco, queda como con clave o error */ }
   const r = t.length >= 200 ? await ia("lectura", { system: INSTRUCCION, user: `<documento>\n${t}\n</documento>`, esquema: ESQUEMA, max: 16000, espera: 110_000 })
-    : await ia("vision", { system: INSTRUCCION, user: "El documento está escaneado: léelo de las imágenes de sus páginas.", pdf: bytes, esquema: ESQUEMA, max: 16000, espera: 110_000 });
+    // Un escaneado se intenta una sola vez: si los modelos no lo leen queda como error a la vista (no vuelve a la cola a reintentarse cada minuto).
+    : await ia("vision", { system: INSTRUCCION, user: "El documento está escaneado: léelo de las imágenes de sus páginas.", pdf: bytes, esquema: ESQUEMA, max: 16000, espera: 50_000 })
+      .catch((e) => { throw new Error(`Escaneado sin leer: ${String(e?.message ?? e).replace("IA saturada", "los modelos no respondieron").slice(0, 200)}`); });
   if (r.fin !== "ok" || !r.d) throw new Error(`La IA no leyó el documento (${r.fin})`);
   // Control de lo que un modelo abierto puede confundir: un número de 16 o más dígitos (cotización o referencia de pago) o que no está escrito en el documento,
   // y todo lo leído de fotos. Queda como duda, así la póliza entra a Por revisar en vez de darse por buena.
@@ -239,9 +241,10 @@ Deno.serve(async (req) => {
     }
     return json({ ok: true, n: filas?.length ?? 0 });
   }
-  if (!emp && b.accion === "cola") { // Aplica al CRM lo que ya está leído (datos en la fila). Con modelos abiertos también lee lo que quedó en cola sin leer, de a 3 por vuelta.
-    const nv = await conNvidia(); let q = db.from("caratula").select("id,hash,asunto,recibido,creado,pdf_path,datos").eq("estado", "en_cola"); if (!nv) q = q.not("datos", "is", null);
-    const { data: filas } = await q.order("datos", { nullsFirst: false }).order("recibido").limit(nv ? 3 : Math.min(Number(b.n) || 10, 20));
+  if (!emp && b.accion === "cola") { // Aplica al CRM lo que ya está leído (datos en la fila). Con modelos abiertos también lee lo que quedó en cola sin leer:
+    // de a 2 por vuelta y lo más reciente primero, para que un documento que no se deja leer no le quite el turno a los nuevos.
+    const nv = await conNvidia(), q = db.from("caratula").select("id,hash,asunto,recibido,creado,pdf_path,datos").eq("estado", "en_cola");
+    const { data: filas } = await (nv ? q.order("datos", { nullsFirst: false }).order("recibido", { ascending: false }).limit(2) : q.not("datos", "is", null).order("recibido").limit(Math.min(Number(b.n) || 10, 20)));
     const estados = [];
     for (const f of filas ?? []) {
       const blob = (await db.storage.from("caratulas").download(f.pdf_path)).data;

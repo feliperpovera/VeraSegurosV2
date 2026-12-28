@@ -49,7 +49,7 @@ export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
   const modelos = uno ? [uno] : p.modelos[trabajo] ?? DEFECTO.lectura, t0 = Date.now(), espera = o.espera ?? 90_000, fallas: string[] = [];
   let mensajes = o.mensajes as any[] | undefined;
   if (!mensajes) {
-    const imgs = o.pdf ? fotos(o.pdf) : []; if (o.pdf && !imgs.length) throw new Error("Escaneado sin páginas legibles");
+    const imgs = o.pdf ? fotos(o.pdf, 4, 3e6) : []; if (o.pdf && !imgs.length) throw new Error("Escaneado sin páginas legibles"); // hasta 4 páginas y 3 MB: más pesa demasiado para una sola llamada
     const sys = (o.system ?? "") + (o.esquema ? `\n\nResponde únicamente con un objeto JSON válido que cumpla este esquema, sin texto antes ni después y sin bloque de código:\n${JSON.stringify(o.esquema)}` : "");
     mensajes = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: imgs.length ? [{ type: "text", text: o.user ?? "" }, ...imgs.map((x) => ({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${x}` } }))] : o.user ?? "" }];
   }
