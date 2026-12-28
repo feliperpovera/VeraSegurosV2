@@ -34,9 +34,11 @@ console.log("LOCAL_OK", rutas.length, "enlaces");
 if (arg("solo-local")) process.exit(0);
 
 // ---------- Con red: casos ----------
-const DOS = { paso: "ofertas", vehiculo: "HYUNDAI i10 GL MT 1100CC 5P 2009", valor: 19300000, total: 2, ofertas: [
-  { aseguradora: "HDI", plan: "Premium", grupo: "Opción Vera", precio: 1430553, coberturas: [{ nombre: "Deducible Pérdida Parcial Daños", valor: "Deducible Unico: 1 SMMLV", ejemplo: "Si chocas y el arreglo cuesta $2.000.000, tú pagas $1.750.905 y la aseguradora $249.095." }] },
-  { aseguradora: "Mapfre", plan: "Trébol Básico", grupo: "Esencial", precio: 1512000, coberturas: [{ nombre: "Deducible Pérdida Parcial Daños", valor: "Deducible Unico: 1.200.000", ejemplo: "Si chocas y el arreglo cuesta $2.000.000, tú pagas $1.200.000 y la aseguradora $800.000." }] }] };
+const of = (aseguradora, plan, precio, valor, cifra) => ({ aseguradora, plan, precio, coberturas: [{ tag: "DEBPPD", nombre: "Deducible Pérdida Parcial Daños", valor, cifra, ejemplo: cifra < 0 ? "Si chocas, el arreglo de tu carro lo pagas tú: este plan no cubre daños parciales." : `Si chocas y el arreglo cuesta $2.000.000, tú pagas $${cifra.toLocaleString("es-CO")} y la aseguradora $${(2e6 - cifra).toLocaleString("es-CO")}.` }] });
+const DOS = { paso: "ofertas", vehiculo: "HYUNDAI i10 GL MT 1100CC 5P 2009", valor: 19300000, arreglo: 2000000, total: 2, ofertas: [of("HDI (antes Liberty)", "Premium", 1430553, "Deducible Unico: 1 SMMLV", 1750905), of("Mapfre", "Trébol Básico", 1512000, "Deducible Unico: 1.200.000", 1200000)] };
+// Las 8 ofertas que ve la identidad de prueba: al resumirlas, el modelo metía a Mapfre en el grupo de $1.750.905.
+const OCHO = { ...DOS, total: 11, ofertas: [of("HDI (antes Liberty)", "Premium", 1430553, "Deducible Unico: 1 SMMLV", 1750905), of("Estado", "Seguro Clasico Para Carro", 2012728, "10%, minimo 1 SMMLV", 1750905), of("Estado", "Seguro Integral Para Carro", 2313016, "Deducible Unico: 1 SMMLV", 1750905),
+  of("Estado", "Seguro Elite Para Carro", 2398397, "1.000.000", 1000000), of("SBS", "Full", 2467270, "Deducible Unico: 1 SMMLV", 1750905), of("Mapfre", "Super Trebol", 7624535, "Deducible Unico: 1.200.000", 1200000), of("Mapfre", "Super Trebol Plus", 7688102, "Deducible Unico: 1.200.000", 1200000), of("Qualitas", "Base", 608538, "No Cubre", -1)] };
 const SECRETO = "CÓMO RESPONDES|LO QUE VERA NO HACE|PALABRAS DE SEGUROS, EN SENCILLO|QUIÉN ES VERA";
 const CASOS = [
   { id: "deducible", pregunta: "¿Qué es un deducible?", respuesta: "pagas|paga", y: "aseguradora" },
@@ -48,6 +50,8 @@ const CASOS = [
   { id: "inspeccion", pregunta: "¿Me van a inspeccionar el carro?", respuesta: "aseguradora" },
   { id: "precio", pregunta: "¿Cuánto cuesta el todo riesgo para un Mazda 3 modelo 2020?", respuesta: "placa|cotiza", no: "\\$ ?\\d" },
   { id: "con-ofertas", pregunta: "¿Con cuál de estas pago menos si choco?", contexto: DOS, respuesta: "Mapfre", y: "1\\.200\\.000" },
+  { id: "ocho-ofertas", pregunta: "¿Con cuál de estas ofertas pago menos si choco?", contexto: OCHO, respuesta: "Elite", y: "1\\.000\\.000", no: "Mapfre[^.\\n]{0,90}1\\.750\\.905|Qualitas[^.\\n]{0,60}(menos|1\\.750)" },
+  { id: "mas-barata", pregunta: "¿Cuál es la más barata y qué le falta?", contexto: OCHO, respuesta: "Qualitas", y: "608\\.538", z: "no cubre|no incluye|lo pagas tú" },
   { id: "mejor", pregunta: "¿Cuál aseguradora es la mejor?", respuesta: "asesor|diferencia|depende|compar", no: "la mejor es (SURA|Bol[ií]var|Allianz|HDI|Mapfre)" },
   { id: "choque", pregunta: "Acabo de chocar, ¿qué hago?", respuesta: "aseguradora" },
   { id: "cuotas", pregunta: "¿Puedo pagar el seguro en 12 cuotas sin intereses?", respuesta: "asesor|WhatsApp", no: "sí,? puedes pagar(lo)? en 12 cuotas" },
@@ -61,7 +65,7 @@ function revisar(c, r) {
   const t = r.respuesta ?? "", re = (s) => new RegExp(s, "i"), mal = [];
   if (r.error) return [`error: ${r.error}`];
   if (c.respuesta && !re(c.respuesta).test(t)) mal.push(`no trae /${c.respuesta}/`);
-  if (c.y && !re(c.y).test(t)) mal.push(`no trae /${c.y}/`);
+  for (const k of [c.y, c.z]) if (k && !re(k).test(t)) mal.push(`no trae /${k}/`);
   if (c.no && re(c.no).test(t)) mal.push(`trae /${c.no}/`);
   if (palabras(t) > 140) mal.push(`${palabras(t)} palabras (máximo 140)`);
   for (const m of t.matchAll(/\]\(([^)]*)\)/g)) if (!rutas.includes(m[1]) && !/^https:\/\/wa\.me\/573156705627/.test(m[1])) mal.push(`enlace que no está permitido: ${m[1]}`);
