@@ -118,7 +118,17 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 .nvd{font-size:14px;color:var(--ink-2);margin-top:-6px;line-height:1.45}
 .clave{grid-column:1/-1;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px}
 @media (max-width:520px){.clave{grid-template-columns:1fr}}
-.clave li b{text-align:right}.clave li span{flex:0 0 42%}.clave li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--parchment)}
+.clave li b{text-align:right}.clave li span{flex:0 0 42%}.clave li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding:6px 10px;border-radius:10px;background:var(--parchment)}
+  /* ejemplo en lenguaje sencillo bajo el texto exacto de la aseguradora */
+  .clave .ej{flex:0 0 100%;margin:0;font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+  .clave .ej strong{font-weight:600;color:var(--ink)}
+  .guia{margin:0 0 12px;padding:2px 14px;border:1px solid var(--hairline);border-radius:14px;background:#f1f8f5}
+  .guia summary{padding:10px 0;min-height:24px}
+  .guia dl{display:grid;gap:8px;margin:2px 0 10px;font-size:13.5px;line-height:1.45}
+  .guia dt{font-weight:600;color:var(--ink)}
+  .guia dd{margin:0;color:var(--ink-2)}
+  .guia p{margin:0 0 10px;font-size:12.5px;color:var(--ink-3)}
+  .guia:empty,.guia:has(~ .ofertas:empty){display:none}
 .clave li.si b{color:var(--accent)}
 .clave li.no{opacity:.75}
 .clave li.no b{color:var(--ink-3);font-weight:500}
@@ -357,8 +367,9 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     <p class="err" id="rt-err" role="alert"></p>
   </div>
   <div id="menor-aviso" class="menor oculto"></div>
+  <details class="guia" id="guia"></details>
   <div class="ofertas" id="ofertas"></div>
-  <style>.ofertas:empty ~ .siglas{display:none}.siglas{font-size:12px;color:#646a78;margin:10px 0 0}</style><p class="siglas">SMMLV o SMLMV: salario mínimo mensual legal vigente. SMDLV o SMLDV: salario mínimo diario legal vigente.</p>
+  <style>.ofertas:empty ~ .siglas{display:none}.siglas{font-size:12px;color:#646a78;margin:10px 0 0}</style><p class="siglas">SMMLV o SMLMV: salario mínimo mensual legal vigente. SMDLV o SMLDV: salario mínimo diario legal vigente.</p><p class="siglas" id="nota-ej"></p>
   <div id="sin" class="sin oculto"></div>
   <button type="button" class="pdf oculto" id="pdf">Descargar mi comparativo en PDF</button>
   <button type="button" class="tabla oculto" id="tabla">Ver todas las condiciones (PDF)</button>
@@ -954,9 +965,83 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
     var cob = o.coberturas || [];
     return '<ul class="clave">' + CLAVE.map(function(c){
       var x = cob.filter(function(y){ return y.tag === c[0]; })[0]; if (!x) return '';
-      return '<li class="' + (cubre(x.valor) ? 'si' : 'no') + '"><span>' + COBERTURA[c[0]] + '</span><b>' + esc(textual(x.valor)) + '</b></li>'; // lo que dice la aseguradora, nunca una regla fija
+      return '<li class="' + (cubre(x.valor) ? 'si' : 'no') + '"><span>' + COBERTURA[c[0]] + '</span><b>' + esc(textual(x.valor)) + '</b><p class="ej">' + ejemplo(c[0], x.valor, valAse(o) || (FAC ? +FAC.valor : FICHA ? +FICHA.valor : 0) || 0) + '</p></li>'; // arriba lo que dice la aseguradora, nunca una regla fija; abajo el ejemplo
     }).join('') + '</ul>';
   }
+  // ---------- Ejemplos en lenguaje sencillo ----------
+  // Pedido de Felipe (2026-12-28): el texto exacto de la aseguradora se sigue mostrando; debajo va un ejemplo con las cifras del propio carro.
+  // Solo se calcula cuando el texto se entiende sin duda; si no, queda la explicación sin cifras. Prueba: node tools/prueba-coberturas.mjs
+  var SMMLV = { 2026: 1750905, 2027: 1927746 }[new Date().getFullYear()] || 0; // Decretos 1469 de 2025 y 1985 de 2026. ponytail: una cifra por año; sin cifra, los ejemplos con salarios mínimos salen sin pesos
+  var EN = /[?&]lang=en(&|$)/.test(location.search);
+  function num(x){ return +String(x).replace(',', '.'); }
+  // Lo que dice la aseguradora → { no:1 } | { pct, min (pesos) } | { franquicia (pesos) } | null si no se entiende sin duda.
+  function deducible(v){
+    var t = textual(v), m;
+    if (!cubre(t)) return { no: 1 };
+    if (/sin deducible/i.test(t)) return { pct: 0, min: 0 };
+    if ((m = t.match(/franquicia.*?menos de (\d+(?:[.,]\d+)?)\s*SM[ML]{2}V/i))) return SMMLV ? { franquicia: num(m[1]) * SMMLV } : null;
+    if ((m = t.match(/^(\d+(?:[.,]\d+)?)\s*%\s*[,-]?\s*m[ií]nimo\s*(\d+(?:[.,]\d+)?)\s*SM[ML]{2}V$/i))) return SMMLV || !num(m[2]) ? { pct: num(m[1]), min: num(m[2]) * SMMLV } : null;
+    if ((m = t.match(/^(\d+(?:[.,]\d+)?)\s*%$/))) return { pct: num(m[1]), min: 0 };
+    if ((m = t.match(/^(?:Deducible Unico:\s*)?(\d+(?:[.,]\d+)?)\s*SM[ML]{2}V$/i))) return SMMLV || !num(m[1]) ? { pct: 0, min: num(m[1]) * SMMLV } : null;
+    if ((m = t.match(/^(?:Deducible Unico:\s*)?\$?\s*(\d{1,3}(?:\.\d{3})+)$/i))) return { pct: 0, min: +m[1].replace(/\./g, '') };
+    return null;
+  }
+  // Lo que paga el cliente de un daño que cuesta `costo`.
+  function tuParte(d, costo){ return d.franquicia ? (costo < d.franquicia ? costo : 0) : Math.min(costo, Math.max(costo * d.pct / 100, d.min)); }
+  function millones(n){ return peso(n / 1e6) + (EN ? ' million' : n === 1e6 ? ' millón' : ' millones'); }
+  // Arreglo de ejemplo: cerca del 10% del valor del carro, entre 1 y 6 millones.
+  function arregloDe(V){ return V ? Math.min(6e6, Math.max(1e6, Math.round(V * 0.1 / 5e5) * 5e5)) : 6e6; }
+  function ejemplo(tag, valor, V){
+    var t = textual(valor), si = cubre(t), d, A, p, m, ini, S = function(x){ return '<strong>' + peso(x) + '</strong>'; };
+    if (tag === 'RESEXT') { m = +t.replace(/\D/g, '');
+      return !si ? (EN ? 'Does not cover damage you cause to other people.' : 'No cubre los daños que le causes a otras personas.')
+        : (EN ? 'If you injure someone or damage their car or property, the insurer pays' : 'Si le causas daños a otra persona, a su carro o a sus cosas, la aseguradora paga') + (m >= 1e6 ? (EN ? ' up to ' : ' hasta ') + '<strong>' + millones(m) + '</strong>.' : '.'); }
+    if (tag === 'VEHRPT') return si ? (EN ? 'You get a loaner car while a total loss is settled.' : 'Te prestan un carro mientras se resuelve una pérdida total.') : (EN ? 'No replacement car.' : 'No incluye carro de reemplazo.');
+    if (tag === 'SERGRU') return si ? (EN ? 'A tow truck comes if you break down or crash.' : 'Te mandan una grúa si te varas o tienes un accidente.') : (EN ? 'No towing.' : 'No incluye grúa.');
+    d = deducible(t);
+    if (tag === 'DEBPPD') {
+      if (!si) return EN ? 'If you crash, you pay for your own repair: this plan does not cover partial damage.' : 'Si chocas, el arreglo de tu carro lo pagas tú: este plan no cubre daños parciales.';
+      if (!d) return EN ? 'This is your share when you crash and the car can be repaired.' : 'Es tu parte cuando chocas y el carro se puede arreglar.';
+      A = arregloDe(V); ini = (EN ? 'If you crash and the repair costs ' : 'Si chocas y el arreglo cuesta ') + S(A) + ', ';
+      if (d.franquicia) return ini + (A < d.franquicia ? (EN ? 'you pay it all, because it is under ' : 'lo pagas tú, porque cuesta menos de ') + S(d.franquicia) + (EN ? '. Above that, the insurer pays everything.' : '. Si cuesta más, la aseguradora paga todo.')
+        : (EN ? 'the insurer pays everything. You only pay repairs under ' : 'la aseguradora paga todo. Solo pagas tú los arreglos de menos de ') + S(d.franquicia) + '.');
+      p = tuParte(d, A);
+      return ini + (!p ? (EN ? 'the insurer pays everything.' : 'la aseguradora paga todo.')
+        : p >= A ? (EN ? 'you pay it all: the insurance starts paying above ' : 'lo pagas tú completo: el seguro empieza a pagar cuando el arreglo cuesta más de ') + S(d.min) + '.'
+        : (EN ? 'you pay ' : 'tú pagas ') + S(p) + (EN ? ' and the insurer pays ' : ' y la aseguradora ') + S(A - p) + '.');
+    }
+    // Pérdida total por daños o por hurto: tu parte se descuenta del valor asegurado.
+    ini = tag === 'DEBPTH' ? (EN ? 'If your car is stolen and not recovered, ' : 'Si te roban el carro y no aparece, ') : (EN ? 'If your car is destroyed in an accident, ' : 'Si el carro queda destruido en un accidente, ');
+    if (!si) return ini + (EN ? 'this plan pays nothing.' : 'este plan no te paga.');
+    if (!d || d.franquicia) return EN ? 'This is what is subtracted from your payout in that case.' : 'Es lo que se descuenta de tu pago en ese caso.';
+    if (!V) return ini + (d.pct || d.min ? (EN ? 'you get the insured value minus your share' : 'te pagan el valor asegurado menos tu parte') + (d.pct ? ' (' + d.pct + '%).' : '.') : (EN ? 'you get the full insured value.' : 'te pagan el valor asegurado completo.'));
+    p = tuParte(d, V);
+    return ini + (!p ? (EN ? 'you get the full insured value: about ' : 'te pagan el valor asegurado completo: cerca de ') + S(V) + '.'
+      : (EN ? 'you get about ' : 'te pagan cerca de ') + S(V - p) + (EN ? ': the insured value (' : ': el valor asegurado (') + peso(V) + (EN ? ') minus your share (' : ') menos tu parte (') + peso(p) + ').');
+  }
+  // ---------- fin de los ejemplos ----------
+  // Guía corta antes de las ofertas y nota al pie. Se escriben aquí (no en el HTML) para salir en el idioma de la página.
+  (function(){
+    var s = SMMLV ? peso(SMMLV) : '', a = new Date().getFullYear(), A = 6e6;
+    $('guia').innerHTML = EN ? '<summary>What is a deductible? A 1-minute guide to reading the offers</summary><dl>' +
+      '<dt>Deductible</dt><dd>The part you pay when you use the insurance; the insurer pays the rest.' + (s ? ' Example: if the repair costs ' + peso(A) + ' and your deductible is 1 minimum monthly wage (' + s + '), you pay ' + s + ' and the insurer pays ' + peso(A - SMMLV) + '.' : '') + '</dd>' +
+      '<dt>“10%, minimo 1 SMMLV”</dt><dd>You pay 10% of the damage, but never less than 1 minimum monthly wage' + (s ? ' (' + s + ' in ' + a + ')' : '') + '.</dd>' +
+      '<dt>“Sin deducible” (no deductible)</dt><dd>The insurer pays everything; you pay nothing.</dd>' +
+      '<dt>Partial damage</dt><dd>Damage that can be repaired, such as a crash.</dd>' +
+      '<dt>Total loss</dt><dd>When the damage is so severe that the insurer pays you the value of the car instead of repairing it, or when it is stolen and not recovered.</dd>' +
+      '<dt>Third-party liability</dt><dd>Damage you cause to other people, their car or their property. The insurer pays up to the limit shown in the offer.</dd></dl>' +
+      '<p>Under each coverage you will see an example with the value of your car.</p>'
+      : '<summary>¿Qué es un deducible? Guía de 1 minuto para leer las ofertas</summary><dl>' +
+      '<dt>Deducible</dt><dd>Es la parte que pagas tú cuando usas el seguro; lo demás lo paga la aseguradora.' + (s ? ' Ejemplo: si el arreglo cuesta ' + peso(A) + ' y tu deducible es de 1 salario mínimo (' + s + '), tú pagas ' + s + ' y la aseguradora ' + peso(A - SMMLV) + '.' : '') + '</dd>' +
+      '<dt>“10%, mínimo 1 SMMLV”</dt><dd>Pagas el 10% del daño, pero nunca menos de 1 salario mínimo mensual' + (s ? ' (' + s + ' en ' + a + ')' : '') + '.</dd>' +
+      '<dt>Sin deducible</dt><dd>La aseguradora paga todo; tú no pones nada.</dd>' +
+      '<dt>Daños parciales (pérdida parcial)</dt><dd>Un daño que se puede arreglar, como un choque.</dd>' +
+      '<dt>Pérdida total</dt><dd>Cuando el daño es tan grande que la aseguradora te paga el valor del carro en vez de arreglarlo, o cuando te lo roban y no aparece.</dd>' +
+      '<dt>Responsabilidad civil</dt><dd>Los daños que tú le causes a otras personas, a su carro o a sus cosas. La aseguradora paga hasta el límite que dice la oferta.</dd></dl>' +
+      '<p>Debajo de cada cobertura verás un ejemplo con el valor de tu carro.</p>';
+    $('nota-ej').textContent = (EN ? 'The examples under each coverage are approximate and use the value of your car; the insurer sets the final amount when it reviews each case.' : 'Los ejemplos bajo cada cobertura son aproximados y usan el valor de tu carro; el valor final lo define la aseguradora al revisar cada caso.') +
+      (s ? (EN ? ' Minimum monthly wage (SMMLV) in ' + a + ': ' + s + '.' : ' Salario mínimo mensual (SMMLV) de ' + a + ': ' + s + '.') : '');
+  })();
   // Ficha del vehículo cotizado (guía Fasecolda): marca, línea, modelo, código y valor asegurado.
   var FICHA = null;
   // Cotización directa de la aseguradora (PDF de Agentemotor). Solo las que entregan un documento real:
