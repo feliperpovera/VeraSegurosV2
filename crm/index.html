@@ -3410,7 +3410,7 @@ async function saludPolizas(caja) {
     return `<tr><td>${nom}</td><td class="n">${v == null ? '—' : v.toLocaleString('es-CO') + u}</td><td class="n ${d == null || d === 0 ? '' : (d * mejor > 0 ? 'up' : 'down')}">${d == null || d === 0 ? '' : (d > 0 ? '+' : '') + d.toLocaleString('es-CO')}</td></tr>`; };
   const ctrl = Object.entries(CONTROL).map(([k, nom]) => `<tr><td>${nom}</td><td class="n">${(hoy['coherencia_' + k] ?? 0).toLocaleString('es-CO')}</td></tr>`).join('');
   const malos = (casos ?? []).filter((c) => !c.pasa);
-  caja.innerHTML = `<h2>Salud de las pólizas</h2><p class="muted">Se mide cada hora. Si algo empeora o falla, llega un correo de alerta.</p><div class="grid2">
+  caja.innerHTML = `<h2>Salud de las pólizas</h2><p class="muted">Se mide cada media hora. Ya no llegan correos de alerta: lo que tiene evidencia se corrige solo y lo demás entra como tarea a quien le toca, máximo 3 nuevas por persona al día.</p><div class="grid2">
     <table><tr><th>Indicador</th><th class="n">Hoy</th><th class="n">vs. ayer</th></tr>${Object.entries(SALUD).map(fila).join('')}</table>
     <table><tr><th>Control de coherencia</th><th class="n">Pólizas</th></tr>${ctrl}</table></div>
     <p style="margin-top:12px"><b>Casos de prueba:</b> ${(casos ?? []).length - malos.length} de ${(casos ?? []).length} se cumplen.${malos.map((c) => `<br><span class="down">✗ ${esc(c.descripcion)}</span>`).join('')}</p>

@@ -1,0 +1,18 @@
+-- Resumen de lo aplicado en vivo el 2026-12-28 (SQL completo en las migraciones de Supabase hallazgos_a_tareas_sin_correos,
+-- validador_sin_doble_conteo_y_arl y hallazgos_nit_y_programacion).
+--
+-- Felipe: "No quiero más estas alertas, quiero que todo lo que se solucione solo o que le genere a la persona encargada una tarea."
+--
+-- · El cron alertas (correo "Alertas CRM Vera") queda apagado. La función alertas y alertas_nuevas() siguen ahí, sin uso.
+-- · hallazgos_resolver(): une pólizas sin cliente por el documento del tomador, pasa las pólizas de un NIT sin dígito de verificación a la
+--   ficha con el NIT completo, y pone fecha de fin (la del documento leído; si no, un año desde el inicio, marcada fin_vigencia_estimado).
+-- · validar_polizas(): la prima que reporta la aseguradora ya no cuenta el pago de la renovación siguiente (ventana de 330 días) ni suma dos
+--   veces informe de comisiones + cierre de producción (toma la mayor). Eran falsas alarmas de "prima al doble".
+-- · vigia_revisar(): no pide como póliza lo que paga una ARL (crear_desde_maestro la omite a propósito).
+-- · hallazgo_tareas(): las tareas que deberían existir. Una por hallazgo, con dueño (operativo de la póliza, reparto por ramo, o María Isabel);
+--   comisiones que no cuadran, agrupadas por compañía (reparto 'comisiones'); fallas del sistema (reparto 'sistema').
+--   Las pólizas por vencer no generan tarea aquí: ya tienen su "Renovar …".
+-- · hallazgos_a_tareas(p_todo): cierra la tarea cuando el hallazgo se resuelve ("Se resolvió solo"), la reabre si vuelve, y crea las nuevas.
+--   Urgentes y del sistema entran siempre; del resto, parametro vigia_tareas_dia (3) por persona al día, primero lo más importante.
+--   Si una persona cierra la tarea y el hallazgo sigue, no se vuelve a crear (tarea.clave es única).
+-- · Crons: hallazgos-tareas (6:10 a. m. lunes a viernes: resolver + vigía + tareas) y hallazgos-sistema (cada 30 min: sistema, urgentes y cierres).
