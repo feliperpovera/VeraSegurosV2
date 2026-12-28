@@ -2596,11 +2596,12 @@ const SP = 'https://veraseguroscom.sharepoint.com/sites/VeraSeguros/Documentos%2
 // SharePoint guarda los nombres con las tildes compuestas (NFC); una ruta que venga del Mac puede traerlas descompuestas.
 const enlaceDoc = (ruta, html) => `<a href="${SP}${String(ruta).normalize('NFC').split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener">${html}</a>`;
 const TIPOS_DOC = ['Carátula', 'Renovación', 'Póliza', 'Certificado', 'Endoso', 'Recibo', 'Cotización', 'Reclamación', 'Identificación', 'Contrato', 'Formato', 'Factura', 'Sarlaft', 'RUT', 'Carta', 'Otro'];
-function tarjetaBiblioteca(docs, ant, lecturas) {
+function tarjetaBiblioteca(docs, ant, lecturas, guardar = false) {
   const H = hoy(), pasadas = lecturas.filter((x) => ['poliza', 'renovacion'].includes(x.clase) && x.hasta && x.hasta < H);
-  if (!docs.length && !ant.length && !pasadas.length) return '';
+  const cab = `<div class="cab" style="margin:0"><h2>Biblioteca</h2>${guardar ? `<button class="b" id="guardarOD">${I.mas} Guardar archivo en OneDrive</button>` : ''}</div>`;
+  if (!docs.length && !ant.length && !pasadas.length) return guardar ? `<div class="card">${cab}<p class="vacio">Todavía no hay documentos de este cliente en OneDrive.</p></div>` : '';
   const g = docs.reduce((a, d) => ((a[d.producto ?? 'Carpeta principal'] ??= []).push(d), a), {});
-  return `<div class="card"><h2>Biblioteca</h2><p class="muted" style="margin:-4px 0 10px">Vigencias anteriores y todos los documentos del cliente. Los archivos están en OneDrive.</p>
+  return `<div class="card">${cab}<p class="muted" style="margin:4px 0 10px">Vigencias anteriores y todos los documentos del cliente. Los archivos están en OneDrive.</p>
     ${pasadas.length ? `<details><summary><b>Vigencias anteriores</b> <span class="muted">${pasadas.length}</span></summary><div class="scroll"><table><tr><th>Seguro</th><th>Póliza</th><th>Vigencia</th><th class="n">Prima</th><th></th></tr>${pasadas.map((x) => `<tr><td>${esc([x.ramo, x.aseguradora].filter(Boolean).join(' · '))}${x.producto ? `<br><span class="muted">${esc(x.producto)}</span>` : ''}</td>
       <td>${esc(x.numero ?? '')}</td><td>${x.desde ? fechaLarga(x.desde) : '—'} a ${fechaLarga(x.hasta)}</td><td class="n">${x.prima_neta ? cop(x.prima_neta) : '—'}</td><td>${enlaceDoc(x.ruta, 'Abrir')}</td></tr>`).join('')}</table></div></details>` : ''}
     ${ant.length ? `<details><summary><b>Pólizas anteriores en el CRM</b> <span class="muted">${ant.length}</span></summary><div class="seguros" style="margin-top:12px">${ant.map((x) => tarjetaSeguro(x, true)).join('')}</div></details>` : ''}
@@ -2649,6 +2650,49 @@ async function equipoTiempos(m, ver) {
       (v) => { const pregunta = v.querySelector('#sPre').value.trim(), plantilla = v.querySelector('#sPla').value.trim(); return pregunta && plantilla ? { pregunta, plantilla, cuando: v.querySelector('#sCua').value.trim() || null, de_donde: v.querySelector('#sDon').value.trim() || null, estado: 'aprobada' } : undefined; });
     if (d) cambiar(x.id, d, 'Respuesta corregida y aprobada.'); });
 }
+// Guardar un archivo del cliente en OneDrive. El nombre lo arma el servidor (función onedrive) con los lineamientos: AAAAMM-Tipo-Movimiento-Detalle-Quien.ext.
+// Nunca reemplaza un archivo: si el nombre ya existe en la carpeta, queda con -2, -3…
+async function guardarEnOneDrive(m, p) {
+  const o = await llamar('onedrive', { accion: 'opciones', persona_id: p.id });
+  if (o.error) return aviso(o.error === 'error de conexión' ? 'No se pudo abrir el guardado en OneDrive.' : o.error, { error: true });
+  if (!o.listo) return aviso('El guardado en OneDrive todavía no está conectado.', { error: true });
+  const opcion = (v, t = v) => `<option value="${esc(v)}">${esc(t)}</option>`;
+  const destinos = o.carpetas.flatMap((c) => [[c, '', `${c} · carpeta principal`], ...o.subcarpetas.filter((x) => x.carpeta === c).map((x) => [c, x.subcarpeta, `${c} › ${x.subcarpeta}`])]);
+  const campos = (v) => { const d = destinos[+v.querySelector('#odDest')?.value || 0], sub = v.querySelector('#odSub').value.trim();
+    return { periodo: v.querySelector('#odMes').value, tipo: v.querySelector('#odTipo').value, movimiento: v.querySelector('#odMov').value, detalle: v.querySelector('#odDet').value, quien: v.querySelector('#odQuien').value,
+      carpeta: d ? d[0] : v.querySelector('#odNueva').value.trim(), subcarpeta: sub || (d ? d[1] : '') }; };
+  const r = await ventana(`<div class="ancha"><h2>Guardar archivo en OneDrive</h2><p class="muted" style="margin:-6px 0 12px">Queda en la carpeta del cliente con el nombre según los lineamientos. Nunca reemplaza un archivo que ya esté.</p>
+    <label class="campo">Archivo (máximo ${o.max_mb} MB)<input type="file" id="odArch" accept="${o.extensiones.map((e) => '.' + e).join(',')}"></label>
+    <div class="grid2" style="margin-top:12px;gap:12px">
+      <label class="campo">Tipo de documento<input id="odTipo" list="odTipos" value="Caratula" maxlength="40"><datalist id="odTipos">${o.tipos.map((t) => opcion(t)).join('')}</datalist></label>
+      <label class="campo">Movimiento<select id="odMov">${opcion('', 'Ninguno')}${o.movimientos.map((t) => opcion(t)).join('')}</select></label>
+      <label class="campo">Mes del documento<input type="month" id="odMes" value="${hoy().slice(0, 7)}"></label>
+      <label class="campo">Detalle: placa, póliza o cuota<input id="odDet" maxlength="60" placeholder="Opcional"></label>
+      <label class="campo">Cliente o asegurado, nombre corto<input id="odQuien" maxlength="60" value="${esc(o.quien)}"></label>
+      ${destinos.length ? `<label class="campo">Carpeta<select id="odDest">${destinos.map((d, i) => opcion(i, d[2])).join('')}</select></label>` : `<label class="campo">Carpeta nueva del cliente<input id="odNueva" maxlength="60" value="${esc(o.carpeta_nueva ?? '')}"></label>`}
+      <label class="campo">Subcarpeta nueva<input id="odSub" maxlength="60" placeholder="Opcional: Autos, Salud, Hogar"></label>
+    </div>
+    <p style="margin:14px 0 4px" class="muted">Se guardará como</p><p style="margin:0;overflow-wrap:anywhere"><b id="odNombre">…</b><br><span class="muted" id="odRuta"></span></p>
+    <p class="vencida" id="odMsg" role="alert"></p>
+    <div class="fila der"><button class="s" data-no>Cancelar</button><button class="b" data-si>Guardar en OneDrive</button></div></div>`,
+    (v) => { let turno = 0, reloj;
+      const ver = async () => { const c = campos(v), n = ++turno, ext = (v.querySelector('#odArch').files[0]?.name.split('.').pop() ?? 'pdf');
+        v.querySelector('#odRuta').textContent = `OneDrive › _Comercial › Clientes › ${[c.carpeta, c.subcarpeta].filter(Boolean).join(' › ')}`;
+        const x = await llamar('onedrive', { accion: 'nombre', ...c, ext }); if (n !== turno || !v.isConnected) return; // solo cuenta la última respuesta
+        v.querySelector('#odNombre').textContent = x.nombre ?? x.falta ?? x.error ?? '…'; };
+      v.addEventListener('input', () => { clearTimeout(reloj); reloj = setTimeout(ver, 350); }); ver(); },
+    (v) => { const archivo = v.querySelector('#odArch').files[0], c = campos(v), msg = v.querySelector('#odMsg');
+      const falta = !archivo ? 'Elige el archivo.' : archivo.size > o.max_mb * 1e6 ? `El archivo pesa más de ${o.max_mb} MB.` : !c.tipo.trim() ? 'Escribe el tipo de documento.' : !c.quien.trim() ? 'Escribe el nombre corto del cliente o asegurado.' : !c.carpeta ? 'Escribe la carpeta del cliente.' : '';
+      msg.textContent = falta; return falta ? undefined : { archivo, c }; });
+  if (!r) return;
+  aviso('Guardando en OneDrive…');
+  const contenido = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] ?? ''); fr.onerror = () => ok(''); fr.readAsDataURL(r.archivo); });
+  const g = await llamar('onedrive', { accion: 'guardar', persona_id: p.id, ...r.c, archivo: r.archivo.name, contenido });
+  if (!g.ok) return aviso(g.error === 'error de conexión' || !g.error ? 'No se pudo guardar en OneDrive. Intenta de nuevo.' : g.error, { error: true });
+  aviso(`Guardado como ${g.nombre}${g.cambio ? ' (ya había uno con ese nombre)' : ''}. En un minuto aparece en la Biblioteca.`, { accion: ['Abrir en OneDrive', () => window.open(g.enlace, '_blank', 'noopener')] });
+  ficha(m, p.id);
+}
+
 // ───────── Biblioteca: buscador de todos los documentos de las carpetas de clientes y catálogo de clausulados ─────────
 async function biblioteca(m, f) {
   f ??= recordado.biblioteca ?? { ver: 'docs', q: '', anio: '', tipo: '', cia: '', pagina: 0 }; recordado.biblioteca = f;
@@ -2824,7 +2868,7 @@ async function ficha(m, id) {
     ${enOtras}${casos.html}
     <div class="card"><div class="cab" style="margin:0"><h2>Seguros con Vera</h2>${yo.rol !== 'junta' ? `<button class="b" id="polNueva">${I.mas} Agregar seguro</button>` : ''}</div>${vig.length ? gruposSeguros(vig, aseg ?? {}, p) : '<p class="vacio">No tiene seguros vigentes.</p>'}
       ${quitadas.length && yo.rol === 'gerente' ? `<details><summary>Quitadas del CRM: repetidas o anuladas (${quitadas.length})</summary><div class="seguros" style="margin-top:12px">${quitadas.map((x) => tarjetaSeguro(x, true)).join('')}</div></details>` : ''}</div>
-    ${tarjetaBiblioteca(docs ?? [], ant, lecturas ?? [])}
+    ${tarjetaBiblioteca(docs ?? [], ant, lecturas ?? [], yo.rol !== 'junta')}
     <div id="chatWa"></div>
     <div class="grid2"><div class="card"><h2>Oportunidades</h2>
         ${faltan.length ? `<p class="muted">No tiene ${faltan.join(', ')}.</p><select id="nuevaOp" style="padding:4px 8px"><option value="">+ Abrir oportunidad…</option>${faltan.map((r) => `<option>${r}</option>`).join('')}</select>` : ''}
@@ -2834,6 +2878,7 @@ async function ficha(m, id) {
   m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ir('clientes'); };
   enlazarPdf(m); enlazar(m); enlazarGrupos(m, vig.length); chatWa(m.querySelector('#chatWa'), [p.telefono, p.telefono2].filter(Boolean));
   m.querySelector('#editar').onclick = () => formCliente(m, p);
+  m.querySelector('#guardarOD')?.addEventListener('click', () => guardarEnOneDrive(m, p));
   m.querySelector('#portal')?.addEventListener('click', () => verPortal(p.cedula));
   m.querySelector('#archivar')?.addEventListener('click', () => archivarCliente(m, p, vig));
   m.querySelector('#desarchivar')?.addEventListener('click', async () => {

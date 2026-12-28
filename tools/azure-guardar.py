@@ -4,7 +4,7 @@ y le entrega su dirección a la función onedrive sin mostrarla. Usa la conexió
 
 Uso (con la sesión de Azure CLI de info@): python3 tools/azure-guardar.py <ruta a lectura.token>
 El flujo recibe { carpeta, nombre, contenido (base64) }, rechaza rutas con ".." o que empiecen por "/", y nunca escribe fuera de Clientes."""
-import json, subprocess, sys, urllib.request
+import json, os, ssl, subprocess, sys, urllib.request
 
 RG, ORIGEN, NOMBRE, API = "rg-vera-bot", "verabot-archivos", "verabot-guardar", "api-version=2019-05-01"
 SITIO, FUNCION = "https://veraseguroscom.sharepoint.com/sites/VeraSeguros", "https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1/onedrive"
@@ -40,5 +40,6 @@ print("Flujo:", hecho.get("name"), hecho.get("properties", {}).get("state"))
 if len(sys.argv) > 1:  # la dirección va directo a la función, nunca a la pantalla
     url = az("rest", "--method", "post", "--url", f"{base}/{NOMBRE}/triggers/Pedido/listCallbackUrl?{API}")["value"]
     pedido = urllib.request.Request(FUNCION, data=json.dumps({"nube_url": url}).encode(), headers={"content-type": "application/json", "x-t": open(sys.argv[1]).read().strip()})
-    try: print("Función onedrive:", urllib.request.urlopen(pedido, timeout=30).read().decode()[:80])
+    certs = ssl.create_default_context(cafile="/etc/ssl/cert.pem") if os.path.exists("/etc/ssl/cert.pem") else None  # el Python del Mac no trae certificados propios
+    try: print("Función onedrive:", urllib.request.urlopen(pedido, timeout=30, context=certs).read().decode()[:80])
     except Exception as e: print("Función onedrive: no la recibió ·", str(getattr(e, "code", e))[:60])
