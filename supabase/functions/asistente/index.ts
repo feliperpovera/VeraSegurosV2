@@ -119,7 +119,14 @@ Deno.serve(async (req) => {
       if (b.accion === "sonda_lector") { // prueba del lector de documentos con un escaneado que está en la cola del correo. No guarda nada.
         const { data: c } = await db.from("caratula").select("nombre,pdf_path").eq("id", b.caratula).maybeSingle(), blob = c?.pdf_path ? (await db.storage.from("caratulas").download(c.pdf_path)).data : null;
         if (!blob) return res({ error: "No está el PDF" }, 404);
-        const bytes = new Uint8Array(await blob.arrayBuffer()), ps = fotos(bytes, 6, 12e6), t0 = Date.now(), texto = await textoDeFotos(bytes, 80_000);
+        const bytes = new Uint8Array(await blob.arrayBuffer()), ps = fotos(bytes, 6, 12e6), t0 = Date.now();
+        if (!ps.length) { // sin fotos JPEG: qué trae por dentro, para saber cómo leerlo
+          const crudo = new TextDecoder("latin1").decode(bytes), cuenta = (rx: RegExp) => (crudo.match(rx) ?? []).length, filtros: Record<string, number> = {};
+          for (const m of crudo.matchAll(/\/Filter\s*\[?\s*((?:\/\w+\s*)+)/g)) filtros[m[1].replace(/\s+/g, "")] = (filtros[m[1].replace(/\s+/g, "")] ?? 0) + 1;
+          return res({ archivo: c!.nombre, peso_kb: Math.round(bytes.length / 1024), cabecera: crudo.slice(0, 12), imagenes: cuenta(/\/Subtype\s*\/Image/g), paginas: cuenta(/\/Type\s*\/Page[^s]/g), cifrado: crudo.includes("/Encrypt"), fuentes: cuenta(/\/Type\s*\/Font/g), jpeg_inicio: cuenta(/\xff\xd8\xff/g), filtros,
+            imagen1: crudo.match(/<<[^>]{0,400}\/Subtype\s*\/Image[^>]{0,400}>>/)?.[0]?.replace(/\s+/g, " ").slice(0, 420) ?? null });
+        }
+        const texto = await textoDeFotos(bytes, 80_000);
         return res({ archivo: c!.nombre, peso_kb: Math.round(bytes.length / 1024), paginas: ps.length, fotos_kb: ps.map((x) => Math.round(x.length * 0.75 / 1024)), seg: +((Date.now() - t0) / 1000).toFixed(1), letras: texto.length, inicio: texto.slice(0, Number(b.ver) || 400) });
       }
       if (b.accion === "probar") {
