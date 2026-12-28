@@ -31,7 +31,7 @@ const ESQUEMA = {
         cliente: { type: "string" }, documento: { type: "string" }, base: { type: "number" }, tasa: { type: "number", description: "Porcentaje de comisión: 10 para 10%; 0 si no aparece" }, comision: { type: "number" } } } },
     aseguradora: { ...nulo("string"), description: "Nombre corto: SURA, Bolívar, Allianz, AXA Colpatria, Mapfre, HDI, SBS, Equidad, Previsora, Qualitas, Mundial, Solidaria, Zurich, Coomeva…" },
     ramo: { anyOf: [{ type: "string", enum: RAMOS }, { type: "null" }] },
-    numero: { ...nulo("string"), description: "Número de póliza" },
+    numero: { ...nulo("string"), description: "Número de póliza. No es el número de cotización ni la referencia de pago (18 o más dígitos), ni el recibo. En SURA es el de 12 dígitos que sigue al de cotización; si aparece «Número de la póliza principal», es ese" },
     anexo: { ...nulo("string"), description: "Número de anexo/certificado/endoso; null si no tiene" },
     tipo: { anyOf: [{ type: "string", enum: ["nueva", "renovacion", "modificacion"] }, { type: "null" }] },
     tomador: { ...nulo("string"), description: "Nombre completo del tomador" },
