@@ -413,11 +413,11 @@ function vistaPrincipal(c) {
   const d = datos;
   const vigentes = d.polizas.filter((p) => p.vigente);
   const proximos = vigentes.filter((p) => p.proximo_pago).sort((a, b) => a.proximo_pago.fecha.localeCompare(b.proximo_pago.fecha));
-  const nombre = d.cliente.pila || d.cliente.nombre;
+  const cl = d.cliente || {}, nombre = cl.pila || cl.nombre; // sin ficha de cliente (la identidad de prueba): el portal abre igual, vacío
 
   c.append(h("section", { class: "saludo" },
     h("h1", {}, nombre ? `Hola, ${nombre}` : "Tus seguros"),
-    h("p", {}, `${d.cliente.tipo} ${d.cliente.documento}${d.cliente.pila && d.cliente.nombre ? ` · ${d.cliente.nombre}` : ""}`)));
+    h("p", {}, `${cl.tipo || ""} ${cl.documento || ""}${cl.pila && cl.nombre ? ` · ${cl.nombre}` : ""}`.trim())));
 
   // Resumen: las tres cifras que más se consultan, como en el CRM.
   const porRamo = {}; for (const p of vigentes) (porRamo[p.ramo] = porRamo[p.ramo] || []).push(p);
