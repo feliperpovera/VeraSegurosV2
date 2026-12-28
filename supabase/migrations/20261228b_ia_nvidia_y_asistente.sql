@@ -77,3 +77,8 @@ begin
   insert into public.config_interna (k, v) values (p_k, p_v) on conflict (k) do update set v = excluded.v;
 end $$;
 revoke execute on function public.ia_cambiar(text, text) from public, anon;
+
+-- 7. Cola de carátulas del correo con modelos abiertos (aplicado el 2026-12-28 con cron.alter_job y cron.schedule):
+--    la tarea de cada minuto también se dispara con documentos sin leer que traen texto, y los escaneados van aparte, una vez por hora.
+-- select cron.alter_job(<id de caratulas-cola>, command := $c$select net.http_post(url:='https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1/caratulas', headers:=jsonb_build_object('content-type','application/json','x-clave',(select v from config_interna where k='caratulas_key')), body:='{"accion":"cola","n":20}'::jsonb, timeout_milliseconds:=120000) where exists (select 1 from caratula where estado='en_cola' and (datos is not null or ((select v from config_interna where k='ia_proveedor') = 'nvidia' and length(btrim(texto)) >= 200)))$c$);
+-- select cron.schedule('caratulas-escaneados', '20 * * * *', $c$select net.http_post(url:='https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1/caratulas', headers:=jsonb_build_object('content-type','application/json','x-clave',(select v from config_interna where k='caratulas_key')), body:='{"accion":"cola","escaneados":true}'::jsonb, timeout_milliseconds:=140000) where (select v from config_interna where k='ia_proveedor') = 'nvidia' and exists (select 1 from caratula where estado='en_cola' and datos is null and texto is not null and length(btrim(texto)) < 200)$c$);
