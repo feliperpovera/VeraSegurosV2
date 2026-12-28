@@ -124,6 +124,22 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
   assert(tx('*Nota: solo vigentes.*').includes('<i>Nota: solo vigentes.</i>') && tx('2 * 3 * 4') === '2 * 3 * 4', 'asistente: cursiva');
   assert(h.includes('<b>Total:</b>') && !h.includes('<img') && h.includes('&lt;img') && h.includes('<th>Cliente</th>') && h.includes('<td>$900</td>') && !h.includes('---') && h.endsWith('fin'), 'asistente: texto seguro');
   console.log('ok asistente'); }
+// Tickets (prueba beta): tablero con estados calculados, filtros, escape de HTML y la prueba apagada.
+{ const escT = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
+  const filasTk = [{ numero: 100001, canal: 'correo', tipo: 'cancelacion', estado: 'nuevo', espera: null, asunto: 'Cancelar póliza <b>', solicitante: 'ana@x.co', solicitante_nombre: 'Ana', persona_id: 'p1', cliente: 'Ana Pérez', asignada_a: 'e1', abierto: '2026-12-27T15:00:00+00:00', primera_respuesta: null, respuesta_por: null },
+    { numero: 100002, canal: 'correo', tipo: 'expedicion', estado: 'esperando', espera: 'cliente', asunto: 'Luis · placa ABC123', solicitante: 'cotizaciones@veraseguros.com', solicitante_nombre: null, persona_id: null, cliente: null, asignada_a: 'e1', abierto: '2026-12-28T15:00:00+00:00', primera_respuesta: '2026-12-28T15:20:00+00:00', respuesta_por: 'whatsapp' },
+    { numero: 100003, canal: 'crm', tipo: 'asesoria', estado: 'resuelto', espera: null, asunto: 'Cotizar hogar', persona_id: null, cliente: null, asignada_a: null, abierto: '2026-12-20T15:00:00+00:00', primera_respuesta: '2026-12-22T15:00:00+00:00', respuesta_por: 'correo', resuelto: '2026-12-23T15:00:00+00:00' },
+    { numero: 100004, canal: 'correo', tipo: 'pago', estado: 'anulado', espera: null, asunto: 'Publicidad', persona_id: null, asignada_a: 'e1', abierto: '2026-12-21T15:00:00+00:00', anulado: '2026-12-22T15:00:00+00:00' }];
+  const sbT = { rpc: async (fn) => ({ data: fn === 'tickets_tablero' ? filasTk : null, error: null }) }, mT = { innerHTML: '', querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [] }, rec = {};
+  const hacer = (ver) => new Function('sb', 'recordado', 'verTickets', 'esc', 'plural', 'nombreDe', 'delEquipo', 'yo', 'sugerencias', 'enlazar', 'aviso', 'verTicket',
+    toma('\nconst TK_TIPO', '\nasync function tickets(') + toma('\nasync function tickets(', '\n}\n') + '\n}\nreturn tickets;')(sbT, rec, ver, escT, (n, a, b) => `${n} ${n === 1 ? a : b}`, (id) => id === 'e1' ? 'Asesor Uno' : '—', () => [{ id: 'e1', nombre: 'Asesor Uno' }], { id: 'e1' }, () => {}, () => {}, () => {}, () => {});
+  await hacer(true)(mT);
+  assert(mT.innerHTML.includes('V-100001') && mT.innerHTML.includes('Cancelar póliza &lt;b&gt;') && mT.innerHTML.includes('Esperando al cliente') && mT.innerHTML.includes('20 min <span class="muted">por WhatsApp') && !mT.innerHTML.includes('V-100003') && !mT.innerHTML.includes('Publicidad')
+    && /Abiertos <span class="muted">2</.test(mT.innerHTML) && /Resueltos <span class="muted">1</.test(mT.innerHTML) && /Anulados <span class="muted">1</.test(mT.innerHTML) && /Nuevos<\/small><strong>1</.test(mT.innerHTML) && mT.innerHTML.includes('Mediana de 2 tickets') && !/undefined|NaN/.test(mT.innerHTML), 'tickets: abiertos');
+  rec.tickets.estado = 'resuelto'; await hacer(true)(mT); assert(mT.innerHTML.includes('V-100003') && mT.innerHTML.includes('Sin responsable') && mT.innerHTML.includes('2 días <span class="muted">por correo') && !mT.innerHTML.includes('V-100001'), 'tickets: resueltos');
+  rec.tickets.estado = 'anulado'; await hacer(true)(mT); assert(mT.innerHTML.includes('Publicidad') && !mT.innerHTML.includes('V-100001'), 'tickets: anulados');
+  await hacer(false)(mT); assert(mT.innerHTML.includes('está apagada') && !mT.innerHTML.includes('V-1000'), 'tickets: prueba apagada');
+  console.log('ok tickets'); }
 console.log('HUMO_OK');
 // Embudo de autos: 5 personas, una por paso (la 5 compró sin marcar interés y cuenta en todos los pasos).
 { const dia = (d) => new Date(Date.now() - d * 864e5).toISOString(), caso = (tel, x) => ({ tel, nombre: 'C' + tel, origen: 'Orgánico', canal: 'Cotizador web', producto: 'Autos', estado: 'cotizado', inicio: dia(5), ultima: dia(1), ...x });

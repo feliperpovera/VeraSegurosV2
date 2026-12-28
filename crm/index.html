@@ -321,7 +321,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const cop = (n) => '$' + Math.round(n || 0).toLocaleString('es-CO');
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); // YYYY-MM-DD
 const fecha = (d) => d ? new Date(d).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', timeZone: 'America/Bogota' }) : '';
-let yo = null, equipo = [], vista = null, saliendo = false, soyMaestro = false;
+let yo = null, equipo = [], vista = null, saliendo = false, soyMaestro = false, verTickets = false;
 // Íconos de línea, el mismo trazo del sitio.
 const trazo = (d, t = 18) => `<svg class="ico" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I = { buscar: trazo('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>', 21), campana: trazo('<path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15.500 6 9"/><path d="M10.300 20.200a2 2 0 0 0 3.400 0"/>', 21),
@@ -568,11 +568,12 @@ async function inicio() {
   // Primera entrada (o tras un cambio de gerencia): cada quien crea su propia contraseña. La junta es compartida y no la cambia.
   if (yo.rol !== 'junta' && session.user.user_metadata?.clave_propia !== true) return pantallaClave(false);
   equipo = (await sb.from('empleado').select('*').order('nombre')).data ?? [];
+  verTickets = yo.rol !== 'junta' && (await sb.rpc('tickets_visibles')).data === true; // prueba beta de tickets: interruptores en Agente diario
   // Acceso total (gerente) ve todo; limitado (asesor) solo su trabajo diario.
   document.body.classList.toggle('solo-lectura', yo.rol === 'junta');
   const tabs = yo.rol === 'junta' ? [['financiero', 'Financiero'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera']] // Hoy y Estrategia digital salieron del menú (Felipe, 2026-12-18); el código sigue
     : [['embudo', 'Panel comercial'], ['agenda', 'Tareas'], ['renovaciones', 'Renovaciones'], ['cartera', 'Cartera'], ['siniestros', 'Siniestros'], ['ventas', 'Ventas'], ['clientes', 'Clientes'], ['biblioteca', 'Biblioteca'], ['cruzada', 'Venta cruzada'], ['cotizaciones', 'Cotizaciones'],
-      ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(yo.rol === 'gerente' ? [['financiero', 'Financiero'], ['conciliacion', 'Conciliación']] : []), ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['agente', 'Agente diario'], ['equipo', 'Equipo y tiempos'], ['correos', 'Correos'], ['automatizaciones', 'Automatizaciones'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
+      ['cotizar', 'Cotizar autos'], ['endosos', 'Endosos'], ...(verTickets ? [['tickets', 'Tickets (beta)']] : []), ...(yo.rol === 'gerente' ? [['financiero', 'Financiero'], ['conciliacion', 'Conciliación']] : []), ['tareas', 'Todos los tableros'], ...(yo.rol === 'gerente' ? [['agente', 'Agente diario'], ['equipo', 'Equipo y tiempos'], ['correos', 'Correos'], ['automatizaciones', 'Automatizaciones'], ['revisar', 'Por revisar'], ['ajustes', 'Ajustes']] : [])];
   misTabs = tabs;
   const junta = yo.rol === 'junta', inicialesYo = yo.nombre.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   app.innerHTML = `<header><div class="bar"><button class="marca" data-v="inicio" aria-label="Ir al inicio"><img src="/assets/logo-vera-wordmark.png" alt="Vera Seguros"></button><nav aria-label="Principal">${menu(tabs)}</nav>
@@ -625,7 +626,7 @@ function menu(tabs) {
     return `<span class="grupo"><button type="button" class="abre" aria-expanded="false">${g} <i>▾</i></button><div class="sub" hidden>${b.map(boton).join('')}</div></span>`; };
   return [['inicio'], ['embudo'], ['agenda'], ['clientes'], ['cotizar', 'Cotizar']].filter(([k]) => puede(k)).map(boton).join('')
     + grupo('Pólizas', [['renovaciones'], ['cartera'], ['endosos'], ['siniestros'], ['biblioteca']])
-    + grupo('Gerencia', [['financiero'], ['ventas'], ['cruzada'], ['conciliacion'], ['estrategia'], ['agente'], ['equipo'], ['correos'], ['automatizaciones']]);
+    + grupo('Gerencia', [['tickets'], ['financiero'], ['ventas'], ['cruzada'], ['conciliacion'], ['estrategia'], ['agente'], ['equipo'], ['correos'], ['automatizaciones']]);
 }
 // Cada pilar tiene dos vistas del mismo dato: la lista de siempre y su tablero.
 const PILARES = { renovaciones: 'renovaciones', cartera: 'cartera', siniestros: 'siniestros', endosos: 'endosos' };
@@ -736,7 +737,7 @@ function marcarMenu(v) {
   app.querySelectorAll('nav .grupo').forEach((g) => g.querySelector('.abre').toggleAttribute('aria-current', !!g.querySelector('[aria-current]:not(.abre)')));
 }
 const permitida = (v) => misTabs.some(([k]) => k === v) || (v === 'cancelaciones' && misTabs.some(([k]) => k === 'financiero')) || (['cliente', 'siniestro'].includes(v) && yo.rol !== 'junta');
-const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, cotizaciones, cotizar, agente, correos, automatizaciones, revisar, ajustes, biblioteca, equipo: equipoTiempos, cliente: ficha, siniestro: fichaSiniestro });
+const VISTAS = () => ({ inicio: panelHoy, ventas: (m) => tareas(m, { tablero: 'ventas', resp: '', ramo: '' }), cancelaciones: (m) => financiero(m, { ...prefFin(), tab: 'cancelaciones' }), financiero, conciliacion, cruzada, embudo, estrategia, tareas, clientes, renovaciones, endosos, siniestros, cartera, agenda, tickets, cotizaciones, cotizar, agente, correos, automatizaciones, revisar, ajustes, biblioteca, equipo: equipoTiempos, cliente: ficha, siniestro: fichaSiniestro });
 // Conversación de un cliente, leída de Woztell (cliente, bot y asesor).
 async function chatWa(caja, tels) {
   if (!tels.length) return;
@@ -1826,7 +1827,7 @@ async function agenda(m) {
       // La fecha solo se muestra cuando dice algo: atrasada, programada para más adelante o vencimiento de la póliza.
       const chip = t.cerrada_at ? '' : parcial ? `<span class="chip curso">En curso${hace ? ` hace ${plural(hace, 'día', 'días')}` : ''}</span>` : auto(t) || d > 1 ? `<span class="chip">${fecha(t.vence + 'T12:00:00')}</span>` : d < 0 ? `<span class="chip mal">${plural(-d, 'día tarde', 'días tarde')}</span>` : '';
       return `<li class="acc${t.cerrada_at ? ' hecha' : ''}"><button class="check${t.cerrada_at ? ' si' : ''}" data-lista="${t.id}" aria-label="${t.cerrada_at ? 'Reabrir' : 'Marcar como hecha'}: ${esc(t.titulo)}"></button>
-      <div class="acc-t"><button class="tt" data-editar="${t.id}">${esc(t.titulo)}</button><span class="muted">${sub || (t.cerrada_at ? '' : 'Sin cliente')}</span></div>${chip}
+      <div class="acc-t"><button class="tt" data-editar="${t.id}">${esc(t.titulo)}</button><span class="muted">${sub || (t.cerrada_at ? '' : 'Sin cliente')}</span></div>${verTickets && t.ticket ? `<button type="button" class="chip" data-tk="${t.ticket}" aria-label="Ver el ticket V-${t.ticket}">V-${t.ticket}</button>` : ''}${chip}
       <div class="fila">${t.cerrada_at || auto(t) ? '' : `${r ? `<button class="s" data-resp="${t.id}">${r.falta ? 'Completar respuesta' : 'Respuesta lista'}</button>` : ''}<button class="s" data-parcial="${t.id}">${parcial ? 'Cambiar' : 'En curso'}</button>${botonWa(gente[t.persona_id])}`}</div></li>`; };
     const lista = (titulo, xs, vacio, quien = false, tope = 40) => `<section class="lista"><header>${titulo}<span class="cuenta">${xs.length}</span></header>${xs.length ? `<ul class="lt">${xs.slice(0, tope).map((t) => fila(t, quien)).join('')}</ul>${xs.length > tope ? `<p class="muted" style="padding:10px 20px">y ${xs.length - tope} más</p>` : ''}` : `<p class="vacio" style="padding:0 20px 18px">${vacio}</p>`}</section>`;
     const plegada = (titulo, xs, quien = false, abierta = false) => xs.length ? `<details class="lista"${abierta ? ' open' : ''}><summary style="margin:0;padding:16px 20px;color:var(--ink);font-weight:600">${titulo} <span class="cuenta">${xs.length}</span></summary><ul class="lt">${xs.slice(0, 80).map((t) => fila(t, quien)).join('')}</ul></details>` : '';
@@ -1854,6 +1855,7 @@ async function agenda(m) {
       if (await guardo(sb.from('tarea').update({ cerrada_at: null, resultado: null }).eq('id', t.id))) { pasa(hechas, abiertas, null); aviso('Tarea reabierta.'); }
     });
     m.querySelectorAll('[data-editar]').forEach((b) => b.onclick = async () => { const t = [...abiertas, ...hechas].find((x) => x.id === b.dataset.editar); if (await editarTarea(t)) pintar(); });
+    m.querySelectorAll('[data-tk]').forEach((b) => b.onclick = () => verTicket(+b.dataset.tk, () => agenda(m)));
     m.querySelectorAll('[data-parcial]').forEach((b) => b.onclick = async () => { const t = abiertas.find((x) => x.id === b.dataset.parcial), d = await pedirParcial(t);
       if (!d || !(await guardo(sb.from('tarea').update(d).eq('id', t.id)))) return;
       Object.assign(t, d); aviso(d.estado === 'parcial' ? 'Quedó en curso.' : 'Volvió a la lista.'); pintar(); });
@@ -1874,6 +1876,85 @@ async function agenda(m) {
     enlazar(m);
   };
   pintar();
+}
+// ───────── Tickets (prueba beta, Felipe 2026-12-28) ─────────
+// Un ticket es una solicitud con número: agrupa las tareas de un mismo hilo de correo a info@, o nace a mano aquí. El estado lo calcula la base
+// (tickets_tablero) con las respuestas por correo y por WhatsApp: nadie lo mueve a mano. Interruptores en Agente diario: tickets_beta y tickets_equipo.
+const TK_TIPO = { expedicion: 'Expedición', modificacion: 'Modificación', cancelacion: 'Cancelación', renovacion: 'Renovación', siniestro: 'Siniestro', pago: 'Pagos y cartera', documento: 'Documentos', queja: 'Queja', asesoria: 'Asesoría', aseguradora: 'Aseguradora' };
+const TK_ESTADO = { nuevo: ['Nuevo', 'alerta'], en_curso: ['En curso', 'curso'], esperando: ['Esperando', ''], resuelto: ['Resuelto', 'ok'], anulado: ['Anulado', ''] };
+const TK_CANAL = { correo: 'Correo a info@', crm: 'Creado en el CRM', portal: 'Portal de clientes' };
+const tkEstado = (t) => { const [n, c] = TK_ESTADO[t.estado] ?? [t.estado, '']; return `<span class="chip ${c}">${n}${t.estado === 'esperando' ? ` ${{ cliente: 'al cliente', compania: 'a la aseguradora' }[t.espera] ?? 'respuesta'}` : ''}</span>`; };
+const tkDura = (a, b) => { const min = Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)); return min < 60 ? `${min} min` : min < 1440 ? `${Math.round(min / 60)} h` : plural(Math.round(min / 1440), 'día', 'días'); };
+const tkCuando = (t) => new Date(t).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+async function tickets(m) {
+  if (!verTickets) { m.innerHTML = '<div class="card"><h2>Tickets</h2><p class="muted">La prueba de tickets está apagada. Se enciende en Gerencia, Agente diario.</p></div>'; return; }
+  const { data, error } = await sb.rpc('tickets_tablero', { p_dias: 30 }); if (error) throw error;
+  const todos = data ?? [], f = recordado.tickets ??= { estado: 'abiertos', tipo: '', quien: '', q: '' };
+  let cliente = null;
+  const pintar = () => {
+    const vivos = todos.filter((t) => t.estado !== 'anulado'), n = (e) => vivos.filter((t) => t.estado === e).length, anulados = todos.length - vivos.length;
+    const tiempos = vivos.filter((t) => t.primera_respuesta).map((t) => new Date(t.primera_respuesta) - new Date(t.abierto)).sort((a, b) => a - b), mediana = tiempos.length ? tiempos[Math.floor((tiempos.length - 1) / 2)] : null;
+    const q = f.q.toLowerCase(), pasa = (t) => (f.estado === 'anulado' ? t.estado === 'anulado' : t.estado !== 'anulado' && (f.estado === 'todos' || (f.estado === 'abiertos' ? t.estado !== 'resuelto' : t.estado === f.estado)))
+      && (!f.tipo || t.tipo === f.tipo) && (!f.quien || t.asignada_a === f.quien) && (!q || `v-${t.numero} ${t.asunto ?? ''} ${t.cliente ?? ''} ${t.solicitante_nombre ?? ''} ${t.solicitante ?? ''}`.toLowerCase().includes(q));
+    const xs = todos.filter(pasa), tipos = [...new Set(todos.map((t) => t.tipo))].sort((a, b) => (TK_TIPO[a] ?? a).localeCompare(TK_TIPO[b] ?? b, 'es'));
+    const filtros = [['abiertos', 'Abiertos', vivos.length - n('resuelto')], ['nuevo', 'Nuevos', n('nuevo')], ['en_curso', 'En curso', n('en_curso')], ['esperando', 'Esperando', n('esperando')], ['resuelto', 'Resueltos', n('resuelto')], ['todos', 'Todos', vivos.length], ...(anulados ? [['anulado', 'Anulados', anulados]] : [])];
+    m.innerHTML = `<div class="cab"><h1>Tickets <span class="chip alerta">Prueba beta</span></h1><div class="segmento" role="group" aria-label="Estado">${filtros.map(([k, t, c]) => `<button data-est="${k}" aria-pressed="${f.estado === k}">${t} <span class="muted">${c}</span></button>`).join('')}</div></div>
+      <p class="muted" style="margin:-8px 0 16px;max-width:78ch">Cada solicitud que llega a info@ recibe un número y queda aquí con su responsable. El estado cambia solo, según las respuestas por correo y por WhatsApp. Nada de esto le escribe al cliente.</p>
+      <div class="kpis"><div class="kpi"><small>Nuevos</small><strong>${n('nuevo')}</strong><small>Nadie ha respondido todavía</small></div><div class="kpi"><small>En curso</small><strong>${n('en_curso')}</strong><small>Ya se respondió y falta terminar</small></div>
+        <div class="kpi"><small>Esperando</small><strong>${n('esperando')}</strong><small>Al cliente o a la aseguradora</small></div><div class="kpi"><small>Resueltos en 30 días</small><strong>${n('resuelto')}</strong></div>
+        <div class="kpi"><small>Primera respuesta</small><strong>${mediana == null ? '—' : tkDura(0, mediana)}</strong><small>${mediana == null ? 'Sin respuestas todavía' : `Mediana de ${plural(tiempos.length, 'ticket', 'tickets')} con respuesta`}</small></div></div>
+      <form class="card nueva-tarea" id="nuevoTk"><input class="grande" id="kTit" required maxlength="300" placeholder="Nuevo ticket… ej: cambiar la placa de la póliza de autos" aria-label="Qué pide el cliente" autocomplete="off">
+        <select id="kTipo" aria-label="Tipo de solicitud">${Object.entries(TK_TIPO).map(([k, t]) => `<option value="${k}"${k === 'asesoria' ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        <select id="kQ" aria-label="Responsable">${delEquipo().map((e) => `<option value="${e.id}"${e.id === yo.id ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>
+        ${cliente ? `<button type="button" class="chip curso" id="kQuitar">${esc(cliente.nombre)} ×</button>` : `<div class="sugiere" style="flex:1 1 200px"><input id="kCli" placeholder="Cliente (opcional)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="kCliL"><ul id="kCliL" role="listbox" hidden></ul></div>`}
+        <button class="b">Crear ticket</button></form>
+      <div class="fila" style="justify-content:space-between;margin-bottom:14px;gap:8px"><span class="fila" style="gap:8px"><select id="kFT" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option>${tipos.map((k) => `<option value="${esc(k)}"${f.tipo === k ? ' selected' : ''}>${TK_TIPO[k] ?? esc(k)}</option>`).join('')}</select>
+        <select id="kFQ" aria-label="Filtrar por responsable"><option value="">Todo el equipo</option>${delEquipo().map((e) => `<option value="${e.id}"${f.quien === e.id ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select></span>
+        <input type="search" id="kBus" placeholder="Buscar número, cliente o asunto" value="${esc(f.q)}" aria-label="Buscar ticket"></div>
+      ${xs.length ? `<div class="card scroll"><table><tr><th>N.º</th><th>Tipo</th><th>Solicitud</th><th>Responsable</th><th>Estado</th><th>Llegó</th><th>Primera respuesta</th></tr>${xs.map((t) => `<tr><td data-v="${t.numero}"><button class="tt" data-tk="${t.numero}" aria-label="Abrir el ticket V-${t.numero}">V-${t.numero}</button></td><td>${TK_TIPO[t.tipo] ?? esc(t.tipo)}</td>
+        <td><b>${esc(t.asunto || 'Sin asunto')}</b><br><span class="muted">${t.persona_id ? `<a href="#" data-p="${t.persona_id}">${esc(t.cliente ?? 'Ver cliente')}</a>` : esc(t.solicitante_nombre || t.solicitante || 'Sin cliente')} · ${TK_CANAL[t.canal] ?? esc(t.canal)}</span></td>
+        <td>${t.asignada_a ? esc(nombreDe(t.asignada_a)) : '<span class="muted">Sin responsable</span>'}</td><td>${tkEstado(t)}</td><td data-v="${esc(t.abierto)}">${tkCuando(t.abierto)}</td>
+        <td data-v="${t.primera_respuesta ? new Date(t.primera_respuesta) - new Date(t.abierto) : ''}">${t.primera_respuesta ? `${tkDura(t.abierto, t.primera_respuesta)} <span class="muted">por ${t.respuesta_por === 'whatsapp' ? 'WhatsApp' : 'correo'}</span>` : '<span class="muted">—</span>'}</td></tr>`).join('')}</table></div>`
+        : `<div class="card"><p class="vacio">${todos.length ? 'Ningún ticket con ese filtro.' : 'Todavía no hay tickets. Aparecen solos cuando llega una solicitud a info@.'}</p></div>`}`;
+    m.querySelectorAll('[data-est]').forEach((b) => b.onclick = () => { f.estado = b.dataset.est; pintar(); });
+    m.querySelector('#kFT').onchange = (e) => { f.tipo = e.target.value; pintar(); };
+    m.querySelector('#kFQ').onchange = (e) => { f.quien = e.target.value; pintar(); };
+    const bus = m.querySelector('#kBus'); bus.oninput = () => { f.q = bus.value; const p = bus.selectionStart; pintar(); const b = m.querySelector('#kBus'); b.focus(); b.setSelectionRange(p, p); };
+    m.querySelectorAll('[data-tk]').forEach((b) => b.onclick = () => verTicket(+b.dataset.tk, () => tickets(m)));
+    const borrador = () => ({ t: m.querySelector('#kTit').value, tipo: m.querySelector('#kTipo').value, q: m.querySelector('#kQ').value }), poner = (d) => { m.querySelector('#kTit').value = d.t; m.querySelector('#kTipo').value = d.tipo; m.querySelector('#kQ').value = d.q; };
+    m.querySelector('#kQuitar')?.addEventListener('click', () => { const d = borrador(); cliente = null; pintar(); poner(d); });
+    if (!cliente) sugerencias(m.querySelector('#kCli'), m.querySelector('#kCliL'), async (t) => ((await sb.from('cliente_resumen').select('id,nombre,cedula').ilike('nombre', `%${t.split(/\s+/).join('%')}%`).order('nombre').limit(6)).data ?? [])
+      .map((x) => ({ texto: x.nombre, detalle: x.cedula ?? '', abrir: () => { const d = borrador(); cliente = x; pintar(); poner(d); } })));
+    m.querySelector('#nuevoTk').onsubmit = async (e) => {
+      e.preventDefault(); const d = borrador(), btn = e.target.querySelector('button.b'); btn.disabled = true;
+      const { data: num, error: mal } = await sb.rpc('ticket_crear', { p_tipo: d.tipo, p_titulo: d.t, p_persona: cliente?.id ?? null, p_asignada: d.q });
+      if (mal) { btn.disabled = false; return aviso('No se pudo crear el ticket.', { error: true }); }
+      aviso(`Ticket V-${num} creado para ${nombreDe(d.q)}.`); tickets(m);
+    };
+    enlazar(m);
+  };
+  pintar();
+}
+// La ficha de un ticket: sus datos, sus tareas y los correos del hilo. El texto de los correos solo lo entrega la base a gerencia o a quien lleva el ticket.
+async function verTicket(num, alCambiar) {
+  const [{ data: ts }, { data: hilo }, { data: suyas }] = await Promise.all([sb.rpc('tickets_tablero', { p_numero: num }), sb.rpc('ticket_hilo', { p_numero: num }), sb.from('tarea').select('id,titulo,asignada_a,creado,cerrada_at,estado').eq('ticket', num).order('creado')]);
+  const t = ts?.[0]; if (!t) return aviso('No se pudo abrir el ticket.', { error: true });
+  const dato = (k, v) => v ? `<div class="dato"><small>${k}</small><b>${v}</b></div>` : '', correos = hilo ?? []; let cambio = false;
+  await ventana(`<h2 class="ancha">V-${t.numero} · ${TK_TIPO[t.tipo] ?? esc(t.tipo)} ${tkEstado(t)}</h2><p style="margin:0"><b>${esc(t.asunto || 'Sin asunto')}</b></p>
+    <div class="datos">${dato('Cliente', t.persona_id ? `<a href="#" data-p="${t.persona_id}">${esc(t.cliente ?? 'Ver cliente')}</a>` : '')}${dato('Lo pidió', esc([t.solicitante_nombre, t.canal === 'correo' ? t.solicitante : ''].filter(Boolean).join(' · ')))}${dato('Entró por', TK_CANAL[t.canal] ?? esc(t.canal))}
+      ${dato('Responsable', t.asignada_a ? esc(nombreDe(t.asignada_a)) : 'Sin responsable')}${dato('Llegó', tkCuando(t.abierto))}${dato('Primera respuesta', t.primera_respuesta ? `${tkDura(t.abierto, t.primera_respuesta)} después, por ${t.respuesta_por === 'whatsapp' ? 'WhatsApp' : 'correo'}` : 'Todavía no')}
+      ${dato('Resuelto', t.resuelto ? tkCuando(t.resuelto) : '')}${dato('Falta', esc(t.nota ?? ''))}</div>
+    <p style="margin:0 0 4px"><b>Tareas del ticket</b></p>${suyas?.length ? `<ul class="lt">${suyas.map((x) => `<li>${esc(x.titulo)}<br><span class="muted">${esc(nombreDe(x.asignada_a))} · ${x.cerrada_at ? `hecha el ${fecha(x.cerrada_at)}` : x.estado === 'parcial' ? 'en curso' : 'pendiente'}</span></li>`).join('')}</ul>` : '<p class="vacio">No generó tarea: ya estaba respondido cuando se leyó el correo.</p>'}
+    ${t.canal === 'correo' ? `<p style="margin:14px 0 4px"><b>Correos del hilo</b> <span class="muted">${correos.length}</span></p>${correos.length ? correos.map((c) => `<details class="orig"><summary>${c.propio ? `Respondió ${esc(c.de_nombre || c.de.split('@')[0])}` : esc(c.de_nombre || c.de)} · ${tkCuando(c.recibido)}</summary><p>${esc(c.texto || c.asunto || '')}</p></details>`).join('') : '<p class="vacio">El texto de los correos solo lo ve gerencia o quien lleva el ticket.</p>'}` : ''}
+    <div class="fila der"><button class="s" id="tkAnular" type="button">${t.anulado ? 'Recuperar el ticket' : 'No era una solicitud'}</button><button class="b" data-no>Cerrar</button></div>`, (d) => {
+    d.querySelectorAll('[data-p]').forEach((a) => a.onclick = (e) => { e.preventDefault(); d.close(); ir('cliente/' + a.dataset.p); });
+    d.querySelector('#tkAnular').onclick = async () => {
+      if (!t.anulado && !(await preguntar('¿Sacar este ticket del tablero?', { texto: 'No se borra: queda como anulado y su tarea abierta se cierra. Se puede recuperar.', si: 'Sí, sacarlo' }))) return;
+      if (!(await guardo(sb.rpc('ticket_anular', { p_numero: t.numero, p_si: !t.anulado }), 'No se pudo cambiar el ticket.'))) return;
+      cambio = true; aviso(t.anulado ? 'Ticket recuperado.' : 'Ticket anulado.'); d.close();
+    };
+  });
+  if (cambio) alCambiar?.();
 }
 // ───────── Cotizaciones: todo lo que se cotizó en línea, con sus ofertas, por qué no cotizó y en qué va ─────────
 const CIA_COT = { SOLIDARIA: 'Solidaria', COLPATRIA: 'AXA Colpatria', BOLIVAR: 'Bolívar', LIBERTY: 'Liberty / HDI', ZURICH: 'Zurich', ALLIANZ: 'Allianz', MAPFRE: 'Mapfre', SURA: 'SURA', SBS: 'SBS', HDI: 'HDI', ESTADO: 'Seguros del Estado', EQUIDAD: 'La Equidad', QUALITAS: 'Qualitas', PREVISORA: 'Previsora' };
@@ -3604,7 +3685,7 @@ const IA_TRABAJO = { lectura: 'Leer pólizas', vision: 'Leer pólizas escaneadas
 // Agente diario: lo que encontró en el correo y la cartera, y el correo de las 6:30 de cada persona tal como saldría.
 async function agente(m, f = {}) {
   if (yo.rol !== 'gerente') { m.innerHTML = ''; return; }
-  const [d, { data: ps, error }, { data: L }, { data: I }] = await Promise.all([llamar('agente', { accion: 'vista' }), sb.from('parametro').select('clave,valor').in('clave', ['agente_tareas', 'agente_envio', 'agente_respuestas']), sb.rpc('lectura_resumen'), sb.rpc('ia_estado')]);
+  const [d, { data: ps, error }, { data: L }, { data: I }] = await Promise.all([llamar('agente', { accion: 'vista' }), sb.from('parametro').select('clave,valor').in('clave', ['agente_tareas', 'agente_envio', 'agente_respuestas', 'tickets_beta', 'tickets_equipo']), sb.rpc('lectura_resumen'), sb.rpc('ia_estado')]);
   const nv = I?.proveedor === 'nvidia', usoIA = Object.values((I?.uso ?? []).reduce((a, u) => { const x = a[u.trabajo] ??= { trabajo: u.trabajo, llamadas: 0, fallas: 0, tokens: 0, modelos: {} }; x.llamadas += u.llamadas; x.fallas += u.fallas; x.tokens += +u.entra + +u.sale; x.modelos[u.modelo] = (x.modelos[u.modelo] ?? 0) + u.llamadas; return a; }, {}));
   const intIA = (k, si, t, sub) => `<label class="fila" style="align-items:flex-start;flex-wrap:nowrap;gap:10px;margin:0 0 12px"><input type="checkbox" data-ia="${k}"${si ? ' checked' : ''} style="margin-top:4px"><span><b>${t}</b><br><span class="muted">${sub}</span></span></label>`;
   const num = (n) => Number(n ?? 0).toLocaleString('es-CO'), usd = (n) => `US$ ${Number(n ?? 0).toFixed(2).replace('.', ',')}`, desdeLectura = /^\d{6}$/.test(L?.desde ?? '') && L.desde > '200000' ? new Date(+L.desde.slice(0, 4), +L.desde.slice(4) - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) : '';
@@ -3612,7 +3693,7 @@ async function agente(m, f = {}) {
   const on = Object.fromEntries((ps ?? []).map((p) => [p.clave, +p.valor === 1])), p = d.personas.find((x) => x.email === f.quien) ?? d.personas[0], lect = Object.values(d.lectura);
   const interruptor = (k, t, sub) => `<label class="fila" style="align-items:flex-start;flex-wrap:nowrap;gap:10px;margin:0 0 12px"><input type="checkbox" data-int="${k}"${on[k] ? ' checked' : ''} style="margin-top:4px"><span><b>${t}</b><br><span class="muted">${sub}</span></span></label>`;
   m.innerHTML = `<div class="cab"><h1>Agente diario</h1><span class="chip ${on.agente_envio ? 'ok' : 'alerta'}">${on.agente_envio ? 'Encendido' : 'En prueba: no envía nada'}</span></div>
-    <div class="grid2"><div class="card"><h2>Qué puede hacer</h2>${interruptor('agente_tareas', 'Crear tareas y siniestros', 'Lo que encuentra en el correo y la cartera entra al CRM con su responsable. Se cierra solo cuando se responde o se paga.')}${interruptor('agente_respuestas', 'Escribir las respuestas', 'Deja redactado el correo de cada tarea. Nada sale hasta que la persona responsable lo apruebe en Tareas.')}${interruptor('agente_envio', 'Enviar el correo de las 6:30', 'A cada persona del equipo, de lunes a viernes, sin festivos.')}${d.ia ? `<p style="margin:0"><b>IA</b> <span class="chip ${d.ia.error ? 'mal' : d.ia.correos ? 'ok' : 'alerta'}">${d.ia.error ? (/401|x-api-key/.test(d.ia.error) ? 'La llave no sirve' : /credit/.test(d.ia.error) ? 'Sin saldo' : 'Con fallas') : d.ia.correos ? 'Bien' : 'Sin usar'}</span><br><span class="muted">${d.ia.correos ?? 0} correos leídos este mes · ${(d.ia.usd ?? 0).toFixed(2)} de ${d.ia.tope} USD. Si falla o llega al tope, sigue con reglas.</span></p>` : ''}</div>
+    <div class="grid2"><div class="card"><h2>Qué puede hacer</h2>${interruptor('agente_tareas', 'Crear tareas y siniestros', 'Lo que encuentra en el correo y la cartera entra al CRM con su responsable. Se cierra solo cuando se responde o se paga.')}${interruptor('agente_respuestas', 'Escribir las respuestas', 'Deja redactado el correo de cada tarea. Nada sale hasta que la persona responsable lo apruebe en Tareas.')}${interruptor('agente_envio', 'Enviar el correo de las 6:30', 'A cada persona del equipo, de lunes a viernes, sin festivos.')}${interruptor('tickets_beta', 'Tickets (prueba beta)', 'Cada solicitud que llega a info@ recibe un número y se sigue en Gerencia, Tickets. No le escribe nada al cliente. Apagado, no se crean ni se muestran.')}${on.tickets_beta ? interruptor('tickets_equipo', 'Mostrar los tickets a todo el equipo', 'Apagado, solo gerencia los ve.') : ''}${d.ia ? `<p style="margin:0"><b>IA</b> <span class="chip ${d.ia.error ? 'mal' : d.ia.correos ? 'ok' : 'alerta'}">${d.ia.error ? (/401|x-api-key/.test(d.ia.error) ? 'La llave no sirve' : /credit/.test(d.ia.error) ? 'Sin saldo' : 'Con fallas') : d.ia.correos ? 'Bien' : 'Sin usar'}</span><br><span class="muted">${d.ia.correos ?? 0} correos leídos este mes · ${(d.ia.usd ?? 0).toFixed(2)} de ${d.ia.tope} USD. Si falla o llega al tope, sigue con reglas.</span></p>` : ''}</div>
       <div class="card scroll"><h2>Buzones</h2>${lect.length ? `<table><tr><th>Buzón</th><th>Última lectura</th><th>Estado</th></tr>${lect.map((b) => `<tr><td>${esc(b.buzon.split('@')[0])}</td><td>${cuandoFue(b.cuando)}</td><td>${b.ok ? '<span class="chip ok">Bien</span>' : `<span class="chip mal">${esc(b.error)}</span>`}</td></tr>`).join('')}</table>` : '<p class="vacio">Todavía no ha leído ningún buzón.</p>'}</div></div>
     ${I ? `<div class="card scroll"><h2>Inteligencia artificial <span class="chip ${nv ? 'ok' : ''}">${nv ? 'Modelos abiertos de NVIDIA' : 'Claude (Anthropic)'}</span></h2>${intIA('ia_proveedor', nv, 'Usar modelos abiertos de NVIDIA', 'El agente, las carátulas del correo y la lectura de pólizas corren en modelos abiertos, sin costo por uso. Apagado, vuelven a Claude.')}${intIA('asistente_cliente', I.asistente_cliente === 'on', 'Asistente para clientes en el portal', 'Los clientes pueden preguntar por sus seguros dentro del portal. Responde solo con los datos de cada cliente. Apagado, solo lo ves tú al abrir el portal de un cliente.')}${intIA('ia_imagenes', I.imagenes !== 'nvidia', 'Leer los documentos escaneados con Claude', 'NVIDIA no está leyendo imágenes. Encendido, los escaneados los lee Claude (centavos por documento, dentro del tope de la lectura). Apagado, esperan a que NVIDIA los pueda leer.')}
       ${usoIA.length ? `<table><tr><th>Trabajo (últimos 7 días)</th><th>Modelo más usado</th><th class="n">Llamadas</th><th class="n">Fallidas</th><th class="n">Tokens</th></tr>${usoIA.map((u) => `<tr><td>${esc(IA_TRABAJO[u.trabajo] ?? u.trabajo)}</td><td>${esc(Object.entries(u.modelos).sort((a, b) => b[1] - a[1])[0][0].split('/').pop())}</td><td class="n">${num(u.llamadas)}</td><td class="n">${num(u.fallas)}</td><td class="n">${num(u.tokens)}</td></tr>`).join('')}</table>` : '<p class="vacio">Todavía no hay uso registrado.</p>'}
@@ -3629,7 +3710,7 @@ async function agente(m, f = {}) {
   if (p) ver(p);
   m.querySelectorAll('[data-quien]').forEach((b) => b.onclick = () => ver(d.personas.find((x) => x.email === b.dataset.quien)));
   m.querySelectorAll('[data-ia]').forEach((c) => c.onchange = async () => { const k = c.dataset.ia; if (await guardo(sb.rpc('ia_cambiar', { p_k: k, p_v: k === 'ia_proveedor' ? (c.checked ? 'nvidia' : 'anthropic') : k === 'ia_imagenes' ? (c.checked ? 'claude' : 'nvidia') : (c.checked ? 'on' : 'off') }))) { aviso(c.checked ? 'Encendido.' : 'Apagado.'); agente(m, { quien: p?.email }); } else c.checked = !c.checked; });
-  m.querySelectorAll('[data-int]').forEach((c) => c.onchange = async () => { if (await guardo(sb.from('parametro').update({ valor: c.checked ? 1 : 0 }).eq('clave', c.dataset.int))) { aviso(c.checked ? 'Encendido.' : 'Apagado.'); agente(m, { quien: p?.email }); } else c.checked = !c.checked; });
+  m.querySelectorAll('[data-int]').forEach((c) => c.onchange = async () => { if (await guardo(sb.from('parametro').update({ valor: c.checked ? 1 : 0 }).eq('clave', c.dataset.int))) { aviso(c.checked ? 'Encendido.' : 'Apagado.'); if (c.dataset.int.startsWith('tickets_')) return inicio(); agente(m, { quien: p?.email }); } else c.checked = !c.checked; }); // los de tickets cambian el menú: se vuelve a armar
 }
 async function correos(m) {
   const [{ data: pasos, error }, { data: n }] = await Promise.all([sb.from('correo_paso').select('*').order('solucion').order('orden'), sb.rpc('correos_cuenta')]);
