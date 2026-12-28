@@ -99,7 +99,12 @@ async function leerAbierto(bytes: Uint8Array) {
   const r = t.length >= 200 ? await ia("lectura", { system: INSTRUCCION, user: `<documento>\n${t}\n</documento>`, esquema: ESQUEMA, max: 16000, espera: 110_000 })
     : await ia("vision", { system: INSTRUCCION, user: "El documento está escaneado: léelo de las imágenes de sus páginas.", pdf: bytes, esquema: ESQUEMA, max: 16000, espera: 110_000 });
   if (r.fin !== "ok" || !r.d) throw new Error(`La IA no leyó el documento (${r.fin})`);
-  return r.d;
+  // Control de lo que un modelo abierto puede confundir: un número de 16 o más dígitos (cotización o referencia de pago) o que no está escrito en el documento,
+  // y todo lo leído de fotos. Queda como duda, así la póliza entra a Por revisar en vez de darse por buena.
+  const d = r.d, n = String(d.numero ?? "").replace(/\D/g, ""), dudas = Array.isArray(d.dudas) ? d.dudas : [];
+  if (t.length < 200) dudas.push("Leído de un documento escaneado: confirmar los datos");
+  else if (d.es_poliza && n && (n.length >= 16 || !t.replace(/[\s.\-]/g, "").includes(n))) dudas.push("Confirmar el número de póliza");
+  return { ...d, dudas };
 }
 
 // Une la póliza al cliente (por cédula) y cierra su oportunidad del mismo ramo como emitida.
