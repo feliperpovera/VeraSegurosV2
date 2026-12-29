@@ -140,6 +140,24 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
   rec.tickets.estado = 'anulado'; await hacer(true)(mT); assert(mT.innerHTML.includes('Publicidad') && !mT.innerHTML.includes('V-100001'), 'tickets: anulados');
   await hacer(false)(mT); assert(mT.innerHTML.includes('está apagada') && !mT.innerHTML.includes('V-1000'), 'tickets: prueba apagada');
   console.log('ok tickets'); }
+// Siniestros: los casos de la identidad de prueba se marcan y no cuentan en las cifras; los enlaces sin llenar salen con su estado.
+{ const dia = (d) => new Date(Date.now() + d * 864e5).toISOString();
+  const sin = [{ id: 's1', persona_id: 'p1', estado: 'reportado', creado: dia(-2), descripcion: 'Choque <b>', poliza: { aseguradora: 'SURA', ramo: 'Autos', numero: '1' }, valor_pagado: 500 },
+    { id: 's2', persona_id: 'pp', estado: 'reportado', creado: dia(-1), descripcion: 'Caso de prueba', poliza: null, valor_pagado: 900 }];
+  const enl = [{ id: 'e1', token: 'a'.repeat(32), persona_id: 'p1', creado: dia(-1), abierto: null, vence: dia(6), creado_por: 'e1' }, { id: 'e2', token: 'b'.repeat(32), persona_id: 'pp', creado: dia(-9), abierto: dia(-8), vence: dia(-2), creado_por: null }];
+  const q = (data) => { const o = { then: (ok) => ok({ data, error: null }) }; for (const k of ['select', 'order', 'range', 'eq', 'is', 'gte']) o[k] = () => o; return o; };
+  const sbS = { from: (t) => q(t === 'siniestro' ? sin : t === 'enlace' ? enl : []) }, mS = { innerHTML: '', querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [] };
+  const gente = async () => ({ p1: { id: 'p1', nombre: 'Ana', cedula: '123' }, pp: { id: 'pp', nombre: 'Cliente de Prueba Vera', cedula: '1000000000' } });
+  const base = ['const esc = ', 'const cop = ', 'const hoy = ', 'const diasHasta = ', 'const diasEntre = '].map((k) => toma('\n' + k, '\n')).join('\n') + toma('\nasync function todas(', '\n}\n') + '\n}\n';
+  const hacer = (ver) => new Function('sb', 'recordado', 'verEnlaces', 'personas', 'masDias', 'nombreDe', 'sugerencias', 'ir', 'enlazar', 'aviso', 'preguntar', 'guardo', 'tiemposCompania', 'tkCuando', 'location',
+    base + toma('\nconst ESTADO_SIN', '\n// Enlaces de atención') + toma('\nconst URL_ENLACE', '\nasync function enlaceSiniestro(') + toma('\nasync function siniestros(', '\n}\n') + '\n}\nreturn siniestros;')(
+    sbS, {}, ver, gente, () => '2026-01-01', (id) => id === 'e1' ? 'Asesor Uno' : '—', () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => '', () => 'ayer', { origin: 'https://veraseguros.com' });
+  await hacer(true)(mS);
+  assert(mS.innerHTML.includes('Enlaces enviados sin llenar · 2') && mS.innerHTML.includes('Sin abrir') && mS.innerHTML.includes('Vencido') && mS.innerHTML.includes('por Asesor Uno') && mS.innerHTML.includes(`data-cop="${'a'.repeat(32)}"`)
+    && mS.innerHTML.includes('Mejor') === false && /Abiertos<\/small><strong>1</.test(mS.innerHTML) && mS.innerHTML.includes('$500') && !mS.innerHTML.includes('$1.400') && mS.innerHTML.includes('Choque &lt;b&gt;')
+    && (mS.innerHTML.match(/<span class="chip">Prueba<\/span>/g) ?? []).length === 2 && !/undefined|NaN/.test(mS.innerHTML), 'siniestros: enlaces y casos de prueba');
+  await hacer(false)(mS); assert(!mS.innerHTML.includes('Enlaces enviados') && /Abiertos<\/small><strong>1</.test(mS.innerHTML), 'siniestros: sin permiso de enlaces');
+  console.log('ok siniestros'); }
 console.log('HUMO_OK');
 // Embudo de autos: 5 personas, una por paso (la 5 compró sin marcar interés y cuenta en todos los pasos).
 { const dia = (d) => new Date(Date.now() - d * 864e5).toISOString(), caso = (tel, x) => ({ tel, nombre: 'C' + tel, origen: 'Orgánico', canal: 'Cotizador web', producto: 'Autos', estado: 'cotizado', inicio: dia(5), ultima: dia(1), ...x });

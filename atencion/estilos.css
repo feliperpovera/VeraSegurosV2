@@ -1,0 +1,110 @@
+/* Enlace de atención: lo propio de esta página. Variables, botones, barra, panel y etiquetas vienen de /portal-clientes/estilos.css
+   (el mismo lenguaje del CRM). Estructura tomada de la referencia «wise» de awesome-design-md, sin sus colores ni tipografías:
+   una sola acción sólida por pantalla, tarjetas claras sobre el lienzo, opciones grandes de tocar (54 px) y estados en píldora.
+   Pensada primero para el celular: una columna de 640 px como máximo. */
+.at { width: min(640px, 100%); margin: 0 auto; padding: 14px 0 0; }
+.at-cargando { padding: 48px 8px; color: var(--ink-2); text-align: center; }
+.at-caja { background: var(--canvas); border-radius: var(--radio); box-shadow: var(--sombra); padding: 22px 20px; margin: 0 0 16px; }
+.at-centro { text-align: center; }
+.at h1 { font-size: clamp(26px, 6.4vw, 32px); line-height: 1.12; margin: 2px 0 8px; }
+.at h1:focus { outline: none; }
+.at h2 { font-size: 19px; margin: 0 0 14px; }
+.at-saludo { padding: 8px 4px 12px; }
+.at-texto { color: var(--ink-2); margin: 0 0 16px; }
+.at-junto { margin-bottom: 0; }
+.at-ayuda { font-size: 14px; color: var(--ink-3); margin: 8px 0 0; }
+.at-fijo { margin: 0 0 20px; padding: 12px 16px; border-radius: 14px; background: var(--parchment); }
+.at-ico { display: inline-flex; flex: none; }
+.at-ico svg { width: 18px; height: 18px; display: block; }
+
+/* avance del formulario */
+.at-avance { display: flex; align-items: center; gap: 12px; margin: 0 4px 14px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.at progress { -webkit-appearance: none; appearance: none; flex: 1; width: 100%; height: 8px; border: 0; border-radius: 99px; overflow: hidden; background: var(--neu-f); color: var(--accent); }
+.at progress::-webkit-progress-bar { background: var(--neu-f); }
+.at progress::-webkit-progress-value { background: var(--accent); border-radius: 99px; }
+.at progress::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
+
+/* campos */
+.at fieldset { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; }
+.at legend, .at-campo > label { display: block; font-weight: 600; font-size: 16px; line-height: 1.3; margin: 0 0 10px; padding: 0; }
+.at-campo { margin: 0 0 22px; }
+.at fieldset .at-campo { margin: 12px 0 0; }
+.at input[type="text"], .at input[type="datetime-local"], .at textarea {
+  display: block; width: 100%; min-height: 54px; font: inherit; font-size: 17px; color: var(--ink); padding: 14px 16px;
+  border: 1px solid var(--borde-ctl); border-radius: 14px; background: #fff;
+}
+.at textarea { flex: none; min-height: 136px; max-height: none; resize: vertical; line-height: 1.45; }
+.at input::placeholder { font-size: 16px; }
+.at input[type="text"]:focus, .at input[type="datetime-local"]:focus, .at textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(33, 129, 102, .16); }
+.at-mal input[type="text"], .at-mal input[type="datetime-local"], .at-mal textarea { border-color: var(--rojo); }
+.at-err { color: var(--rojo); font-size: 14px; font-weight: 600; margin: 8px 0 0; }
+
+/* opciones: toda la fila se toca */
+.at-ops { display: grid; gap: 8px; }
+.at-ops.corta { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+.at-op { position: relative; display: flex; align-items: center; gap: 12px; min-height: 54px; margin: 0; padding: 12px 16px; border: 1px solid var(--hairline); border-radius: 14px; background: #fff; font-weight: 500; font-size: 16px; line-height: 1.3; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+.at-op input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.at-op::before { content: ""; flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--borde-ctl); background: #fff; }
+.at-op:hover { border-color: var(--borde-ctl); }
+.at-op:has(input:checked) { border-color: var(--navy); background: var(--sel); color: var(--sel-ink); font-weight: 600; }
+.at-op:has(input:checked)::before { border-color: var(--navy); background: radial-gradient(circle, var(--navy) 0 42%, #fff 48%); }
+.at-op:has(input:focus-visible) { outline: 3px solid rgba(33, 129, 102, .45); outline-offset: 2px; }
+.at-mal .at-op { border-color: var(--rojo); }
+
+/* acciones: una sola sólida */
+.at-acc { display: flex; gap: 10px; margin-top: 6px; }
+.at-acc .boton { flex: 1; min-height: 54px; font-size: 17px; }
+.at-acc .boton.secundario { flex: 0 0 auto; }
+
+/* fotos y documentos */
+.at-doc { border-top: 1px solid var(--hairline); padding: 14px 0; }
+.at-doc:first-of-type { border-top: 0; padding-top: 0; }
+.at-doc-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.at-doc-cab b { font-weight: 600; line-height: 1.3; }
+.at-sube { position: relative; overflow: hidden; flex: none; min-height: 44px; }
+.at-sube input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.at-sube:has(input:focus-visible) { outline: 3px solid rgba(33, 129, 102, .45); outline-offset: 2px; }
+.at-arch { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.at-arch:empty { display: none; }
+.at-arch li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--parchment); font-size: 14px; }
+.at-arch li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at-arch li small { flex: none; color: var(--ink-3); }
+.at-arch li:not(:has(button)) { padding-right: 14px; }
+.at-quita { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
+.at-quita:hover { background: var(--hover); }
+.at-check { display: flex; align-items: flex-start; gap: 12px; margin: 18px 0 4px; font-weight: 400; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.at-check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--navy); }
+.at-sub { margin: 14px 0 0; font-size: 15px; color: var(--ink-2); }
+.at-sub p { margin: 0 0 8px; }
+.at-sub:empty { display: none; }
+.at-caja > .at-sube { margin-top: 14px; }
+
+/* aviso recibido */
+.at-bien { display: grid; place-items: center; width: 64px; height: 64px; margin: 4px auto 14px; border-radius: 50%; background: var(--ok-f); color: var(--ok); }
+.at-bien svg { width: 32px; height: 32px; }
+.at-num { font: 600 clamp(36px, 10vw, 46px)/1.1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 2px 0 14px; }
+.at-centro .boton { margin-top: 14px; }
+
+/* en qué va: línea de etapas. El estado no depende solo del color: lo hecho lleva chulo y cada etapa dice su estado al lector de pantalla. */
+.at-linea { list-style: none; margin: 0; padding: 0; }
+.at-linea li { position: relative; padding: 0 0 20px 40px; }
+.at-linea li::before { content: ""; position: absolute; left: 11px; top: 28px; bottom: 2px; width: 2px; border-radius: 2px; background: var(--hairline); }
+.at-linea li:last-child { padding-bottom: 0; }
+.at-linea li:last-child::before { display: none; }
+.at-punto { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--borde-ctl); background: #fff; color: #fff; }
+.at-punto svg { width: 14px; height: 14px; display: block; stroke-width: 3; }
+.at-linea b { display: block; font-weight: 600; line-height: 24px; }
+.at-nota { display: block; font-size: 14px; line-height: 1.4; color: var(--ink-2); margin-top: 2px; }
+.at-linea .hecha .at-punto { background: var(--accent); border-color: var(--accent); }
+.at-linea .hecha::before { background: var(--accent); }
+.at-linea .curso .at-punto { border-color: var(--navy); background: radial-gradient(circle, var(--navy) 0 40%, #fff 46%); box-shadow: 0 0 0 4px var(--sel); }
+.at-linea .mal .at-punto { background: var(--rojo); border-color: var(--rojo); }
+.at-linea .falta b { color: var(--ink-3); font-weight: 500; }
+.at-datos { margin: 0; }
+.at-datos div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--hairline); font-size: 15px; }
+.at-datos div:first-child { border-top: 0; padding-top: 0; }
+.at-datos dt { color: var(--ink-3); flex: none; }
+.at-datos dd { margin: 0; font-weight: 600; text-align: right; }
+
+.at-pie { width: min(640px, 100%); margin: 0 auto; padding: 14px 4px 0; }
+@media (prefers-reduced-motion: reduce) { .at-op { transition: none; } }
