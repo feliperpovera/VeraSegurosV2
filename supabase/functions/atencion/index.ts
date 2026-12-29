@@ -25,12 +25,12 @@ function clase(b: Uint8Array): { mime: string; ext: string } | null {
 }
 const nombreSeguro = (n: string, ext: string) =>
   `${n.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\.[A-Za-z0-9]{1,5}$/, "").replace(/[^\w\- ]+/g, "_").replace(/_+/g, "_").trim().slice(0, 60) || "archivo"}.${ext}`;
-// Lee el cuerpo sin pasar del tope: un envío gigante se corta antes de ocupar memoria.
+// Lee el cuerpo sin guardar más del tope. Lo que no cabe se lee y se descarta (hasta 4 veces el tope) para poder contestarle a quien sube:
+// si se deja de leer, la subida se queda esperando y nunca recibe el rechazo. Pasado eso, se corta.
 async function cuerpo(req: Request, max: number): Promise<Uint8Array | null> {
-  // Si ya se sabe que no cabe, se corta la subida en vez de dejar al cliente esperando a que alguien la lea.
-  if (Number(req.headers.get("content-length") ?? 0) > max) { await req.body?.cancel().catch(() => null); return null; }
   const partes: Uint8Array[] = []; let n = 0;
-  if (req.body) for await (const p of req.body) { n += p.length; if (n > max) return null; partes.push(p); }
+  if (req.body) for await (const p of req.body) { n += p.length; if (n <= max) partes.push(p); else { partes.length = 0; if (n > 4 * max) break; } }
+  if (n > max) return null;
   const b = new Uint8Array(n); let o = 0; for (const p of partes) { b.set(p, o); o += p.length; }
   return b;
 }
