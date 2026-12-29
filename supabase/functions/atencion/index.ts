@@ -12,7 +12,8 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const MAX = 8 * 1024 * 1024, MAX_JSON = 64 * 1024, TOKEN = /^[0-9a-f]{32}$/;
 
-const linea = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+// Lo que escribe el cliente termina en la ficha, en tareas y en avisos del CRM: se le quitan los signos < > por si algún lugar no los escapa.
+const linea = (v: unknown, max: number) => String(v ?? "").replace(/[<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const asc = (b: Uint8Array, desde: number, n: number) => String.fromCharCode(...b.subarray(desde, desde + n));
 // El tipo sale de los primeros bytes del archivo, no de lo que diga quien lo manda: solo fotos y PDF.
 function clase(b: Uint8Array): { mime: string; ext: string } | null {
@@ -36,7 +37,7 @@ async function cuerpo(req: Request, max: number): Promise<Uint8Array | null> {
 }
 // Lo que contó el cliente, en texto para la ficha del siniestro («Lo que mandó el cliente»). Las etiquetas vienen de la página; todo se recorta.
 function armar(b: Record<string, unknown>, ahora = new Date()) {
-  const cuando = String(b.cuando ?? ""), lugar = linea(b.lugar, 300), relato = String(b.relato ?? "").replace(/[^\S\n]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 4000);
+  const cuando = String(b.cuando ?? ""), lugar = linea(b.lugar, 300), relato = String(b.relato ?? "").replace(/[<>]/g, " ").replace(/[^\S\n]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 4000);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(cuando) || isNaN(Date.parse(`${cuando}:00-05:00`))) return { error: "cuando" };
   if (lugar.length < 3) return { error: "lugar" };
   if (relato.length < 10) return { error: "relato" };

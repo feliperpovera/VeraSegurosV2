@@ -158,6 +158,39 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
     && (mS.innerHTML.match(/<span class="chip">Prueba<\/span>/g) ?? []).length === 2 && !/undefined|NaN/.test(mS.innerHTML), 'siniestros: enlaces y casos de prueba');
   await hacer(false)(mS); assert(!mS.innerHTML.includes('Enlaces enviados') && /Abiertos<\/small><strong>1</.test(mS.innerHTML), 'siniestros: sin permiso de enlaces');
   console.log('ok siniestros'); }
+// Enlaces de atención en el CRM: la ventana que crea el enlace, la ficha de un siniestro que entró por enlace y su ticket.
+{ const T = 'c'.repeat(32), ahora = Date.now(), dia = (h) => new Date(ahora + h * 3600e3).toISOString();
+  const fila = { id: 'e1', token: T, ticket: 100036, creado: dia(-3), abierto: dia(-2.5), enviado: dia(-2), vence: dia(160), siniestro_id: 's1', respuestas: { gps: { lat: 6.21, lon: -75.57, m: 18 } } };
+  const tablas = (con) => ({ siniestro: { id: 's1', persona_id: 'pp', estado: 'reportado', creado: dia(-2), fecha_siniestro: '2026-12-28', descripcion: 'Choque <b>', reporte_cliente: 'Qué pasó: Choque\n<script>', responsable_id: 'e1', poliza: null },
+    siniestro_evento: [{ id: 1, nota: 'Enlace de siniestro creado para el cliente', empleado_id: 'e1', creado: dia(-3) }, { id: 2, nota: 'El cliente abrió el enlace', empleado_id: null, creado: dia(-2.5) }, { id: 3, estado: 'reportado', empleado_id: null, creado: dia(-2) }],
+    siniestro_archivo: [{ id: 1, nombre: 'Fotos · foto <1>.jpg', ruta: 'enlace/s1/1-foto.jpg', creado: dia(-2), subido_por: null }], enlace: con ? fila : null, poliza: [],
+    tarea: [{ id: 't1', titulo: 'Siniestro nuevo de Cliente de Prueba Vera: revisar el aviso y radicar', asignada_a: 'e1', creado: dia(-2), cerrada_at: null, estado: 'pendiente' }] });
+  const cliente = (con, anota = {}) => { const d = tablas(con), q = (t) => { const o = { uno: false, then: (ok) => ok({ data: o.uno && Array.isArray(d[t]) ? d[t][0] ?? null : d[t], error: null }) };
+      for (const k of ['select', 'eq', 'neq', 'is', 'gt', 'order', 'limit']) o[k] = () => o; o.single = o.maybeSingle = () => (o.uno = true, o); o.insert = (x) => (anota.insert = x, d[t] = { ...fila, ...x, enviado: null, vence: dia(168) }, o); return o; };
+    return { from: q, rpc: async (f) => ({ data: f === 'tickets_tablero' ? [{ numero: 100036, canal: 'crm', tipo: 'siniestro', estado: 'nuevo', asunto: 'Siniestro: Choque', persona_id: 'pp', cliente: 'Cliente de Prueba Vera', asignada_a: 'e1', abierto: dia(-2) }] : [], error: null }) }; };
+  const base = ['const esc = ', 'const hoy = ', 'const fecha = ', 'const fechaLarga = ', 'const diasHasta = ', 'const diasEntre = ', 'const diasDesde = '].map((k) => toma('\n' + k, '\n')).join('\n') + toma('\nconst TK_TIPO', '\nasync function tickets(')
+    + toma('\nconst ESTADO_SIN', '\n// Enlaces de atención') + toma('\nconst URL_ENLACE', '\nasync function enlaceSiniestro(');
+  const nombre = (id) => id === 'e1' ? 'Asesor Uno' : '—', gente = async () => ({ pp: { id: 'pp', nombre: 'Cliente de Prueba Vera', cedula: '1000000000' } }), nada = () => {};
+  const mF = { innerHTML: '', querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [] };
+  const ficha = (con, tk) => new Function('sb', 'personas', 'opcionesEquipo', 'nombreDe', 'verTickets', 'ir', 'guardo', 'aviso', 'verTicket', 'enlazar', 'yo', 'location', 'plural',
+    base + toma('\nasync function fichaSiniestro(', '\n}\n') + '\n}\nreturn fichaSiniestro;')(cliente(con), gente, () => '', nombre, tk, nada, nada, nada, nada, nada, { id: 'e1', nombre: 'Felipe R' }, { origin: 'https://veraseguros.com' }, (n, a, b) => `${n} ${n === 1 ? a : b}`);
+  await ficha(true, true)(mF, 's1');
+  assert(mF.innerHTML.includes('Lo reportó el cliente por el enlace') && mF.innerHTML.includes('id="sinTk" type="button">V-100036<') && mF.innerHTML.includes('<span class="chip">Prueba</span>') && mF.innerHTML.includes('maps?q=6.21,-75.57')
+    && mF.innerHTML.includes('lo subió el cliente') && (mF.innerHTML.match(/el cliente, por el enlace/g) ?? []).length === 2 && mF.innerHTML.includes('· Asesor Uno<') && mF.innerHTML.includes('rows="14"') && mF.innerHTML.includes('1 h después de creado')
+    && mF.innerHTML.includes('foto &lt;1&gt;.jpg') && mF.innerHTML.includes('&lt;script&gt;') && !mF.innerHTML.includes('<script>') && !/undefined|NaN/.test(mF.innerHTML), 'ficha de siniestro: entró por enlace');
+  await ficha(true, false)(mF, 's1'); assert(!mF.innerHTML.includes('sinTk') && mF.innerHTML.includes('Lo reportó el cliente'), 'ficha de siniestro: sin acceso a tickets no muestra el número');
+  await ficha(false, true)(mF, 's1'); assert(!mF.innerHTML.includes('Lo reportó el cliente') && !mF.innerHTML.includes('sinTk') && mF.innerHTML.includes('rows="4"') && !mF.innerHTML.includes('lo subió el cliente') && !/undefined|NaN/.test(mF.innerHTML), 'ficha de siniestro: reportado a mano');
+  // La ventana del enlace y la del ticket (se captura lo que pintarían)
+  let html = ''; const ventana = async (h, alAbrir) => { html = h; alAbrir?.({ querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [], close() {} }); };
+  const otras = (con, anota) => new Function('sb', 'ventana', 'nombreDe', 'aviso', 'preguntar', 'guardo', 'ir', 'yo', 'equipo', 'location', 'plural',
+    base + toma('\nasync function enlaceSiniestro(', '\n}\n') + '\n}\n' + toma('\nasync function verTicket(', '\n}\n') + '\n}\nreturn { enlaceSiniestro, verTicket };')(cliente(con, anota), ventana, nombre, nada, nada, nada, nada, { id: 'e1', nombre: 'Felipe R' }, [], { origin: 'https://veraseguros.com' }, (n, a, b) => `${n} ${n === 1 ? a : b}`);
+  const anota = {}; await otras(false, anota).enlaceSiniestro({ id: 'pp', nombre: 'Ana María <b>' }, 'pol1');
+  assert(anota.insert?.persona_id === 'pp' && anota.insert.poliza_id === 'pol1' && anota.insert.creado_por === 'e1' && html.includes(`value="https://veraseguros.com/atencion/#${T}"`) && html.includes('Hola, Ana. Soy Felipe, de Vera Seguros.')
+    && html.includes('Ana María &lt;b&gt;') && html.includes('Listo.') && !/undefined|NaN/.test(html), 'enlace: crea uno nuevo y arma el mensaje');
+  const anota2 = {}; await otras(true, anota2).enlaceSiniestro({ id: 'pp', nombre: 'Ana' }); assert(!anota2.insert && html.includes('Ya tenía uno sin llenar'), 'enlace: reutiliza el que está sin llenar');
+  await otras(true).verTicket(100036); assert(html.includes('V-100036') && html.includes('Enlace de atención') && html.includes('Abrir el siniestro') && !html.includes('Creado en el CRM') && !/undefined|NaN/.test(html), 'ticket de un enlace');
+  await otras(false).verTicket(100036); assert(html.includes('Creado en el CRM') && !html.includes('Abrir el siniestro'), 'ticket creado a mano');
+  console.log('ok enlaces de atención'); }
 console.log('HUMO_OK');
 // Embudo de autos: 5 personas, una por paso (la 5 compró sin marcar interés y cuenta en todos los pasos).
 { const dia = (d) => new Date(Date.now() - d * 864e5).toISOString(), caso = (tel, x) => ({ tel, nombre: 'C' + tel, origen: 'Orgánico', canal: 'Cotizador web', producto: 'Autos', estado: 'cotizado', inicio: dia(5), ultima: dia(1), ...x });
