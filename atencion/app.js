@@ -335,7 +335,7 @@ function estado(d) {
       h("span", { class: "at-punto", "aria-hidden": "true", html: e.como === "hecha" ? I.ok : e.como === "mal" ? I.x : "" }), h("b", {}, e.t, h("span", { class: "sr" }, ` (${VOZ[e.como]})`)), e.nota ? h("span", { class: "at-nota" }, e.nota) : null)))),
     h("section", { class: "at-caja" }, h("h2", {}, "Tu caso"), h("dl", { class: "at-datos" }, dato("Qué pasó", c.que), dato("Seguro", c.poliza), dato("Te atiende", d.atiende))),
     h("section", { class: "at-caja" }, h("h2", {}, "Fotos y documentos"),
-      c.archivos.length ? h("ul", { class: "at-arch" }, c.archivos.map((a) => h("li", {}, h("span", {}, a.nombre)))) : h("p", { class: "at-texto" }, "Todavía no has subido archivos."), agregar, zona),
+      c.archivos.length ? h("ul", { class: "at-arch at-largo" }, c.archivos.map((a) => h("li", {}, h("span", {}, a.nombre)))) : h("p", { class: "at-texto" }, "Todavía no has subido archivos."), agregar, zona),
     h("section", { class: "at-caja at-centro" }, h("p", { class: "at-texto" }, "¿Tienes una duda sobre tu caso?"), botonWa("Escríbenos por WhatsApp", `Hola, escribo por mi caso${d.numero ? ` V-${d.numero}` : ""}.`),
       h("p", { class: "at-ayuda" }, "Guarda este enlace para volver a ver tu caso. No lo compartas.")));
 }

@@ -69,7 +69,8 @@
 .at-arch li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--parchment); font-size: 14px; }
 .at-arch li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .at-arch li small { flex: none; color: var(--ink-3); }
-.at-arch li:not(:has(button)) { padding-right: 14px; }
+.at-arch.at-largo li { padding: 10px 14px; }
+.at-arch.at-largo li span { white-space: normal; overflow-wrap: anywhere; } /* en el estado del caso el nombre se lee completo */
 .at-quita { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
 .at-quita:hover { background: var(--hover); }
 .at-check { display: flex; align-items: flex-start; gap: 12px; margin: 18px 0 4px; font-weight: 400; font-size: 15px; line-height: 1.4; cursor: pointer; }
@@ -107,4 +108,5 @@
 .at-datos dd { margin: 0; font-weight: 600; text-align: right; }
 
 .at-pie { width: min(640px, 100%); margin: 0 auto; padding: 14px 4px 0; }
+.at-cuerpo .barra-logo { margin-right: auto; } /* el botón de WhatsApp va a la derecha también en pantalla grande */
 @media (prefers-reduced-motion: reduce) { .at-op { transition: none; } }
