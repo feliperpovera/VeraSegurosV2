@@ -1,5 +1,5 @@
--- Segunda parte de los enlaces de atención. Pide aprobación en Supabase porque quita una regla de la tabla ticket (para volver a
--- ponerla con el canal nuevo) y porque la acción «limpiar» borra filas. Solo borra lo que la prueba automática creó para la identidad de prueba.
+-- Segunda parte de los enlaces de atención (aplicada el 2026-12-28). Va aparte porque quita una regla de la tabla ticket (para volver a ponerla
+-- con el canal nuevo) y porque la acción «limpiar» borra filas: solo lo que la prueba automática creó para la identidad de prueba (cédula 1000000000).
 
 -- 1. El ticket que nace de un enlace entra por el canal «enlace».
 alter table public.ticket drop constraint ticket_canal_check;
