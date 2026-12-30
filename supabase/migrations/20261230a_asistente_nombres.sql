@@ -1,12 +1,12 @@
 -- Asistente del CRM: entender de quién se habla con menos contexto (pedido de Felipe, 2026-12-30).
--- Caso real: «¿cuál es el deducible de Davinci en equipos electrónicos fijos?». El asistente tomó «Davinci» por una aseguradora,
+-- Caso real: preguntaron por el deducible de un cliente escribiendo solo una parte de su nombre. El asistente tomó ese nombre por una aseguradora,
 -- no lo buscó entre los clientes y, cuando por fin lo halló, no pudo leer la carátula. Dos piezas:
 --   1. cliente_parecido / buscar_cliente: ubican al cliente aunque el nombre venga incompleto, pegado, separado o con errores.
 --   2. documento_texto: el texto de los documentos ya leídos de OneDrive, para responder con lo que dice la carátula.
 create extension if not exists pg_trgm with schema extensions;
 
 -- Cómo suena un nombre en español: sin tildes, b = v, s = z = ce, y = i, la h muda, ge = je, qu = k y sin letras repetidas
--- (Isabella = Isabela, Wellneee = Welne). La ch se guarda aparte porque la h suelta no suena; gue y gui conservan la g fuerte.
+-- (Isabella = Isabela, Wellnes = Welnes). La ch se guarda aparte porque la h suelta no suena; gue y gui conservan la g fuerte.
 -- En plpgsql a propósito: como función SQL con search_path fijo costaba ~0,1 ms por persona y la búsqueda tardaba segundos.
 create or replace function public.suena(t text) returns text language plpgsql immutable parallel safe set search_path = '' as $$
 declare s text := regexp_replace(translate(lower(coalesce(t, '')), 'áéíóúüàèìòùâêîôûäëïöñ', 'aeiouuaeiouaeiouaeion'), '[^a-z0-9]+', ' ', 'g');  -- igual que sin_tildes()
@@ -17,7 +17,7 @@ begin
   return trim(replace(s, '#', 'ch'));
 end $$;
 
--- Texto en el que se busca a una persona: su nombre y su carpeta de OneDrive (así le dice el equipo: «DavinciWellnee»).
+-- Texto en el que se busca a una persona: su nombre y su carpeta de OneDrive (así le dice el equipo: «ClinicaDelLago»).
 create or replace function public.persona_suena(nombre text, carpeta text) returns text language plpgsql immutable parallel safe set search_path = '' as $$
 begin
   return public.suena(concat_ws(' ', nombre, regexp_replace(coalesce(carpeta, ''), '([a-z])([A-Z])', '\1 \2', 'g')));
@@ -51,7 +51,7 @@ create or replace function public.ruido_del_oficio() returns text[] language sql
     'sura suramericana mundial zurich allianz mapfre qualitas colpatria solidaria assistcard liberty previsora equidad chubb berkley colmena positiva estado', ' ')
 $$;
 
--- Clientes que se parecen a un texto. libre = false: el texto es un nombre («da vinci welness»).
+-- Clientes que se parecen a un texto. libre = false: el texto es un nombre («san pedro clinca»).
 -- libre = true: el texto es un mensaje cualquiera; solo salen los nombres que señalan a pocos clientes (una palabra que tienen 900 personas no señala a nadie).
 -- Cada palabra pesa según lo rara que es; con parecidos cercanos va primero quien tiene seguros o documentos con Vera.
 create or replace function public.cliente_parecido(texto text, libre boolean default false, tope int default 6)
@@ -62,7 +62,7 @@ with pal as (
 tok as (
   select ord, ord ord2, public.suena(t) q, 1.0 peso from pal
    where t !~ '^[0-9]+$' and case when libre then length(t) >= 4 and t <> all(public.ruido_del_oficio()) else length(t) >= 3 end
-  union all  -- dos palabras seguidas que pueden ser una sola: «da vinci» = «davinci»
+  union all  -- dos palabras seguidas que pueden ser una sola: «san pedro» = «sanpedro»
   select a.ord, b.ord, public.suena(a.t || b.t), 0.5 from pal a join pal b on b.ord = a.ord + 1
    where least(length(a.t), length(b.t)) <= 3 and length(a.t || b.t) >= 5 and (a.t || b.t) !~ '[0-9]'
      and (not libre or (a.t <> all(public.ruido_del_oficio()) and b.t <> all(public.ruido_del_oficio())))),
@@ -87,7 +87,7 @@ grp as (  -- cada candidato va con la mención más fuerte que toca sus palabras
 sel as (
   select c.id, c.calidad, c.ords, c.palabras, g.mejor, g.grupo from cand c join grp g using (id) cross join tot
   where c.calidad >= 0.6 * g.mejor
-    and (not libre or (c.puntaje >= ln(tot.n / 12.0) and c.ancla >= 0.7))  -- en un mensaje suelto, al menos una palabra debe sonar casi igual («interno» no es «Inter Group»)
+    and (not libre or (c.puntaje >= ln(tot.n / 12.0) and c.ancla >= 0.7))  -- en un mensaje suelto, al menos una palabra debe sonar casi igual (una palabra corriente no es la empresa que empieza parecido)
   order by c.calidad desc limit 80),
 dato as (
   select s.*, p.nombre, nullif(concat_ws(' ', nullif(p.tipo_doc, ''), p.cedula), '') documento, z.vigentes, z.polizas, z.ramos,
@@ -96,14 +96,14 @@ dato as (
   cross join lateral (select count(*) filter (where x.estado = 'vigente') vigentes, count(*) polizas, string_agg(distinct x.ramo, ', ') ramos from public.produccion x where x.persona_id = s.id and not coalesce(x.duplicado, false)) z),
 orden as (
   select d.*, row_number() over (partition by d.grupo order by (d.vigentes > 0) desc, (d.polizas > 0 or d.documentos > 0) desc, d.calidad desc, d.polizas desc, d.documentos desc, d.nombre) pos from dato d
-  -- en un mensaje suelto, alguien sin pólizas ni documentos solo sale si coinciden dos palabras distintas o más: «verde» no es el prospecto «Dinámica Verde»
+  -- en un mensaje suelto, alguien sin pólizas ni documentos solo sale si coinciden dos palabras distintas o más: «verde» no es el prospecto «Jardines Verdes»
   where not libre or d.polizas > 0 or d.documentos > 0 or d.palabras >= 2)
 select o.grupo, (select string_agg(p.t, ' ' order by p.ord) from pal p where p.ord = any(o.ords)), o.id, o.nombre, o.documento, o.vigentes, o.polizas, o.ramos, o.documentos, round(o.calidad / o.mejor, 2)
 from orden o where o.pos <= case when libre then 3 else tope end
 order by o.grupo, o.pos limit case when libre then 9 else tope end
 $$;
 
--- La que usa el asistente en sus consultas: select * from buscar_cliente('da vinci')
+-- La que usa el asistente en sus consultas: select * from buscar_cliente('san pedro')
 create or replace function public.buscar_cliente(texto text)
 returns table (id uuid, nombre text, documento text, seguros_vigentes bigint, polizas bigint, ramos text, documentos bigint, parecido numeric)
 language sql stable set search_path = public as $$

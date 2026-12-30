@@ -5,7 +5,7 @@
 //   node tools/prueba-asistente.mjs --grupo valida --veces 3 --modelo nvidia/nemotron-3.5-lightning-30b-a3b
 //   node tools/prueba-asistente.mjs --comparar antes.json despues.json
 // La ficha se lee de ~/vera-ia/.puente (no se imprime). Resultados en ~/vera-ia/asistente-eval/resultados/.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,6 +47,8 @@ function comparar(a, b) {
 
 async function correr() {
   const def = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "asistente-casos.json"), "utf8")), ficha = readFileSync(join(homedir(), "vera-ia/.puente"), "utf8").trim();
+  const privados = join(homedir(), "vera-ia/asistente-eval/casos-privados.json"); // casos que nombran clientes reales: viven en este Mac, no en el repo (es público)
+  if (existsSync(privados)) def.casos.push(...JSON.parse(readFileSync(privados, "utf8")).casos);
   const grupo = arg("grupo"), veces = Number(arg("veces", 1)), modelo = arg("modelo"), solo = arg("caso"), casos = def.casos.filter((c) => (!grupo || c.grupo === grupo) && (!solo || c.id === solo));
   const pedir = async (c) => { const t0 = Date.now();
     try { const r = await fetch(URL_ASIS, { method: "POST", headers: { "content-type": "application/json", "x-puente": ficha }, signal: AbortSignal.timeout(150_000),
