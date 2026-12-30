@@ -1,12 +1,16 @@
-// Enlaces de atención (veraseguros.com/atencion/#<token>): el cliente cuenta su siniestro en la página que le manda el equipo desde el CRM
-// y después ve ahí mismo en qué va su caso. Sin contraseñas: el token del enlace (122 bits al azar, creado por un empleado) es la llave.
-// POST JSON desde veraseguros.com: { accion: "ver", token } | { accion: "enviar", token, tipo, tipo_nombre, poliza_id?, cuando, lugar, gps?, relato, respuestas, autoriza }
-//    | { accion: "listo", token } (terminó de subir archivos).
+// Enlaces de atención (veraseguros.com/atencion/#<token>): el cliente cuenta su siniestro, o pide su cotización de salud o de vida
+// (veraseguros.com/atencion/cotizacion/#<token>), en la página que le manda el equipo desde el CRM y después ve ahí mismo en qué va.
+// Sin contraseñas: el token del enlace (122 bits al azar, creado por un empleado) es la llave.
+// POST JSON desde veraseguros.com: { accion: "ver", token } | { accion: "listo", token } (terminó de subir archivos)
+//    | siniestro: { accion: "enviar", token, tipo, tipo_nombre, poliza_id?, cuando, lugar, gps?, relato, respuestas, autoriza }
+//    | cotización: { accion: "enviar", token, clase: "cotizacion_salud", personas: [{ quien, edad, sexo }], ciudad, busca, respuestas, nota?, autoriza }
+//                  { accion: "enviar", token, clase: "cotizacion_vida", edad, ocupacion, valor?, respuestas, nota?, autoriza }
 // Archivos: POST con el archivo como cuerpo y las cabeceras x-enlace (token), x-nombre y x-etiqueta (codificadas). Fotos y PDF, máximo 8 MB cada uno.
-// La lógica vive en SQL (atencion_ver, atencion_enviar, atencion_cupo, atencion_archivo, atencion_documentos; solo service_role). Aquí no se envía
-// ningún mensaje: el aviso crea el siniestro, el ticket y la tarea, y quien lleva el caso lo ve en el CRM.
-// Prueba automática (tools/prueba-atencion.mjs): con la ficha del puente en x-puente, { accion: "probar" | "vencer" | "limpiar", token }
-// crea, vence o borra un enlace de la identidad de prueba (cédula 1000000000). No toca clientes.
+// La lógica vive en SQL (atencion_ver, atencion_enviar, atencion_cotizar, atencion_cupo, atencion_archivo, atencion_documentos; solo service_role).
+// Aquí no se envía ningún mensaje: el aviso crea el siniestro (o la oportunidad), el ticket y la tarea, y quien lo lleva lo ve en el CRM.
+// Las cotizaciones no reciben archivos ni preguntan datos médicos.
+// Prueba automática (tools/prueba-atencion.mjs): con la ficha del puente en x-puente, { accion: "probar", tipo?: "salud" | "vida" } crea un enlace
+// de la identidad de prueba (cédula 1000000000) y { accion: "vencer" | "limpiar", token } lo vence o lo borra. No toca clientes.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
@@ -55,6 +59,43 @@ function armar(b: Record<string, unknown>, ahora = new Date()) {
   return { datos: { tipo: linea(b.tipo, 40), tipo_nombre: tipoNombre, poliza_id: /^[0-9a-f-]{36}$/.test(pol) ? pol : null, cuando, lugar, gps, relato, respuestas, autoriza: true, autorizado: ahora.toISOString(), reporte } };
 }
 
+// Una solicitud de cotización: lo que importa (personas, ciudad, edad, ocupación) se valida aquí; las demás respuestas llegan como
+// pares pregunta-respuesta para poder cambiar las preguntas en la página sin tocar esta función. Todo se recorta y pierde los signos < >.
+const BUSCA: Record<string, string> = { poliza: "Póliza de salud", prepagada: "Medicina prepagada", complementario: "Plan complementario de la EPS", asesoria: "Quiere que lo asesoren" };
+function armarCotizacion(b: Record<string, unknown>, ahora = new Date()) {
+  const clase = String(b.clase ?? "");
+  if (clase !== "cotizacion_salud" && clase !== "cotizacion_vida") return { error: "clase" };
+  const anos = (n: number) => `${n} ${n === 1 ? "año" : "años"}`, lineas: string[] = [], extra: Record<string, unknown> = {};
+  let resumen = "";
+  if (clase === "cotizacion_salud") {
+    const personas = (Array.isArray(b.personas) ? b.personas : []).slice(0, 8).map((p) => { const o = (p ?? {}) as Record<string, unknown>;
+      return { quien: linea(o.quien, 40) || "Persona", edad: typeof o.edad === "number" ? o.edad : NaN, sexo: o.sexo === "F" || o.sexo === "M" ? o.sexo : "" }; });
+    if (!personas.length || personas.some((p) => !Number.isInteger(p.edad) || p.edad < 0 || p.edad > 99 || !p.sexo)) return { error: "personas" };
+    const ciudad = linea(b.ciudad, 80), busca = String(b.busca ?? "");
+    if (ciudad.length < 2) return { error: "ciudad" };
+    if (!BUSCA[busca]) return { error: "busca" };
+    const edades = personas.map((p) => p.edad), junto = edades.length > 1 ? `${edades.slice(0, -1).join(", ")} y ${anos(edades.at(-1)!)}` : anos(edades[0]);
+    resumen = `${personas.length === 1 ? "1 persona" : `${personas.length} personas`} (${junto}) · ${ciudad} · ${BUSCA[busca]}`;
+    lineas.push("Cotización de salud", `Personas: ${personas.length}`, ...personas.map((p, i) => `${i + 1}. ${p.quien} · ${p.sexo === "F" ? "mujer" : "hombre"} · ${anos(p.edad)}`), `Ciudad: ${ciudad}`, `Busca: ${BUSCA[busca]}`);
+    Object.assign(extra, { personas, ciudad, busca });
+  } else {
+    const edad = typeof b.edad === "number" ? b.edad : NaN, ocupacion = linea(b.ocupacion, 80), valor = linea(b.valor, 60);
+    if (!Number.isInteger(edad) || edad < 18 || edad > 85) return { error: "edad" };
+    if (ocupacion.length < 2) return { error: "ocupacion" };
+    resumen = [anos(edad), ocupacion, valor].filter(Boolean).join(" · ");
+    lineas.push("Cotización de vida", `Edad: ${anos(edad)}`, `Ocupación: ${ocupacion}`, ...(valor ? [`Valor asegurado que busca: ${valor}`] : []));
+    Object.assign(extra, { edad, ocupacion, valor });
+  }
+  if (b.autoriza !== true) return { error: "autoriza" };
+  const respuestas = (Array.isArray(b.respuestas) ? b.respuestas : []).slice(0, 30).map((p) => Array.isArray(p) ? [linea(p[0], 80), linea(p[1], 300)] : ["", ""]).filter(([k, v]) => k && v);
+  const nota = String(b.nota ?? "").replace(/[<>]/g, " ").replace(/[^\S\n]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 1500);
+  const hora = ahora.toLocaleString("es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" });
+  lineas.push(...respuestas.map(([k, v]) => k.endsWith("?") ? `${k} ${v}` : `${k.replace(/:$/, "")}: ${v}`), ...(nota ? ["", "Algo más que escribió:", nota] : []),
+    ...(clase === "cotizacion_salud" ? ["", "Al enviarla, la página le mostró precios de referencia de las tablas de la web (no es una cotización)."] : []),
+    "", `Autorizó el tratamiento de sus datos para esta cotización el ${hora}`);
+  return { datos: { clase, resumen: resumen.slice(0, 160), reporte: lineas.join("\n"), ...extra, respuestas, nota, autoriza: true, autorizado: ahora.toISOString() } };
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   const cors = { "Access-Control-Allow-Origin": ORIGENES.includes(origin) ? origin : ORIGENES[0], "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -96,7 +137,7 @@ Deno.serve(async (req) => {
       const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ficha)))].map((x) => x.toString(16).padStart(2, "0")).join("");
       const huella = (await db.from("config_interna").select("v").eq("k", "ia_puente_hash").maybeSingle()).data?.v;
       if (ficha.length < 32 || !huella || h !== huella) return res({ error: "Sin acceso" }, 403);
-      if (b.accion === "probar") return res(await rpc("atencion_prueba", { p_accion: "crear" }));
+      if (b.accion === "probar") return res(await rpc("atencion_prueba", { p_accion: b.tipo === "salud" ? "crear_salud" : b.tipo === "vida" ? "crear_vida" : "crear" }));
       if (b.accion !== "vencer" && b.accion !== "limpiar") return res({ error: "accion" }, 400);
       const r = await rpc("atencion_prueba", { p_accion: b.accion, p_token: token });
       const rutas = (r.rutas as string[] | undefined) ?? [];
@@ -108,7 +149,7 @@ Deno.serve(async (req) => {
     if (b.accion === "ver") return res(await rpc("atencion_ver", { p_token: token }));
     if (b.accion === "listo") return res(await rpc("atencion_documentos", { p_token: token }));
     if (b.accion === "enviar") {
-      const a = armar(b);
+      const a = "clase" in b ? armarCotizacion(b) : armar(b);
       if (a.error) return res({ error: a.error }, 400);
       const r = await rpc("atencion_enviar", { p_token: token, p_d: a.datos });
       if (!r.ok) return res({ error: r.error ?? "no" }, r.error === "no" ? 404 : r.error === "vencido" ? 410 : 400);

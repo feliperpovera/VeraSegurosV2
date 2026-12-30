@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { PRODUCTOS } from '../productos.js';
 import { guiasSalud, cargarCotizador } from './guias-salud.mjs';
+import { escribirTarifasSalud } from './tarifas-salud.mjs';
 import { guiasAuto, GUIAS_AUTO, estudioCSV } from './guias-auto.mjs';
 import { blog, blogEn } from './blog.mjs';
 import { datosMercados, paginasMercados } from './mercados.mjs';
@@ -775,6 +776,8 @@ for (const p of PRODUCTOS) {
 }
 
 const GUIAS = guiasSalud({ ROOT, SITE, HOY, esc, WA, ICON_WA, MSG_60, SELLO_SURA });
+// Precios de referencia del enlace de cotización de salud (atencion/): salen del mismo cotizador que las guías.
+try { escribirTarifasSalud(ROOT); } catch (e) { console.warn('tarifas de salud del enlace de atención: ' + e.message); }
 for (const g of GUIAS) {
   const dir = path.join(ROOT, 'seguros', 'salud', g.slug);
   fs.mkdirSync(dir, { recursive: true });
