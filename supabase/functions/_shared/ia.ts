@@ -70,8 +70,9 @@ export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
       const pedir = () => fetch(URL_NVIDIA, { method: "POST", headers: { authorization: `Bearer ${llave}`, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(cuerpo),
         signal: AbortSignal.timeout(Math.max(5000, i < modelos.length - 1 ? Math.min(queda, espera * 0.65) : queda)) });
       let r = await pedir();
-      // 429 = NVIDIA rechaza por cupo por segundo (el 30-dic, 3 de 8 llamadas simultáneas): se espera y se repite con el mismo modelo antes de bajar a uno más pequeño, que lee peor y propone menos
-      for (let n = 0; r.status === 429 && n < 3 && espera - (Date.now() - t0) > 12_000; n++) { await new Promise((ok) => setTimeout(ok, 1200 * (n + 1) + Math.random() * 600)); r = await pedir(); }
+      // 429 = NVIDIA rechaza por cupo. Si es una ráfaga (el 30-dic, 3 de 8 llamadas simultáneas), basta esperar un segundo y repetir con el mismo modelo, que lee y propone mejor que el de respaldo.
+      // Si el cupo está agotado de verdad, esperar solo vuelve lento el chat: tras un reintento fallido no se espera más por ese modelo durante 30 s.
+      if (r.status === 429 && Date.now() > (sinCupo.get(m) ?? 0) && espera - (Date.now() - t0) > 12_000) { await new Promise((ok) => setTimeout(ok, 1000 + Math.random() * 700)); r = await pedir(); if (r.status === 429) sinCupo.set(m, Date.now() + 30_000); }
       if (r.status === 400 && cuerpo.response_format) { sinFormato.add(m); delete cuerpo.response_format; r = await pedir(); } // este modelo no acepta salida con esquema: va solo con la instrucción
       if (r.status === 401 || r.status === 403) throw Object.assign(new Error(`NVIDIA rechazó la llave (${r.status})`), { fatal: true });
       if (!r.ok) { fallas.push(`${m}: ${r.status} ${(await r.text()).slice(0, 120)}`); anotar(trabajo, escrito, 0, 0, false); continue; }
@@ -89,6 +90,7 @@ export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
   throw new Error(`IA saturada: ${fallas.join(" | ").slice(0, 260)}`);
 }
 const sinFormato = new Set<string>();
+const sinCupo = new Map<string, number>(); // modelo → hasta cuándo no vale la pena esperarlo (cupo agotado)
 
 // Texto de un PDF escaneado con el lector de documentos de NVIDIA (nemotron-3.5-parse): recibe la foto de una página por llamada y devuelve su texto y sus tablas.
 // Va por una dirección distinta a la de los modelos de chat, así que sigue sirviendo cuando el filtro de imágenes de esos modelos está caído.
