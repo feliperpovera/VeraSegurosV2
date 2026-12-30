@@ -24,7 +24,7 @@ const pensar = (m: string, si: boolean) => /nemotron|qwen/.test(m) ? { chat_temp
 
 export type Pedido = {
   system?: string; user?: string; pdf?: Uint8Array; // pdf: documento escaneado; Claude lo recibe entero y con NVIDIA primero se saca el texto de sus páginas (textoDeFotos)
-  mensajes?: unknown[]; herramientas?: unknown[]; // conversación con herramientas (formato OpenAI), solo NVIDIA
+  mensajes?: unknown[]; herramientas?: unknown[]; obliga?: string; // conversación con herramientas (formato OpenAI), solo NVIDIA
   esquema?: any; max?: number; espera?: number; // esquema JSON de la respuesta, tokens de salida y milisegundos en total
   modelo?: string; // obliga un modelo de NVIDIA (para medirlo)
   claude?: string; esfuerzo?: string; soloNvidia?: boolean;
@@ -64,7 +64,7 @@ export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
     const escrito = modelos[i], razona = escrito.endsWith(":pensar"), m = escrito.replace(/:pensar$/, ""), queda = espera - (Date.now() - t0); if (queda < 5000) break;
     // ponytail: respuesta de una sola vez (sin transmisión); si un modelo empieza a cortar respuestas largas, pasar a stream como en la sonda de asistente.
     const cuerpo: any = { model: m, messages: mensajes, max_tokens: (o.max ?? 8000) + (razona ? 8000 : 0), temperature: 0.3, top_p: 0.95, stream: false, ...pensar(m, razona) }; // el razonamiento también gasta de max_tokens
-    if (o.herramientas?.length) { cuerpo.tools = o.herramientas; cuerpo.tool_choice = "auto"; }
+    if (o.herramientas?.length) { cuerpo.tools = o.herramientas; cuerpo.tool_choice = o.obliga && /nemotron/.test(m) ? { type: "function", function: { name: o.obliga } } : "auto"; } // obliga: esta vuelta tiene que llamar esa herramienta (medido en Nemotron el 30-dic-2026)
     if (o.esquema && !sinFormato.has(m)) cuerpo.response_format = { type: "json_schema", json_schema: { name: "respuesta", strict: true, schema: o.esquema } };
     try {
       const pedir = () => fetch(URL_NVIDIA, { method: "POST", headers: { authorization: `Bearer ${llave}`, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(cuerpo),
