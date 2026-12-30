@@ -38,7 +38,7 @@ $$;
 -- 4. Qué clientes lo tienen en sus pólizas: una fila por cliente, con cuántos documentos lo mencionan y el más reciente.
 --    Solo cuentan los documentos que sí son la póliza (una oferta de renovación o una cotización no lo es) y los de los últimos
 --    `meses` (15: la vigencia de hoy y un margen), para que una vigencia vieja no cuente como «tiene».
-create or replace function public.clientes_con(q text, meses int default 15, tope int default 15)
+create or replace function public.clientes_con(q text, meses int default 15, tope int default 10)
 returns table (cliente text, persona_id uuid, documentos bigint, documento text, tipo text, anio int, mes int, numero text, marca text, fragmento text, clientes bigint)
 language sql stable set search_path = public as $$
   with c as (select public.consulta_documentos(q) tq, (date_trunc('month', now()) - make_interval(months => least(greatest(coalesce(meses, 15), 1), 240)))::date desde),
@@ -50,7 +50,7 @@ language sql stable set search_path = public as $$
       and d.tipo in ('Carátula', 'Certificado', 'Póliza', 'Endoso') and make_date(d.anio, coalesce(d.mes, 1), 1) >= c.desde),
   uno as (
     select h.*, count(*) over () clientes from hallados h where h.pos = 1
-    order by h.anio desc, h.mes desc nulls last, h.documentos desc, h.id desc limit least(greatest(coalesce(tope, 15), 1), 40))
+    order by h.anio desc, h.mes desc nulls last, h.documentos desc, h.id desc limit least(greatest(coalesce(tope, 10), 1), 40))
   select p.nombre, u.persona_id, u.documentos, u.nombre, u.tipo, u.anio, u.mes, l.datos ->> 'numero', '[[doc:' || u.id || ']]',
     ts_headline('spanish'::regconfig, l.texto, c.tq, 'MaxFragments=1, MaxWords=26, MinWords=10, StartSel=«, StopSel=»'), u.clientes
   from uno u join public.lectura_doc l on l.ruta = u.ruta join public.persona p on p.id = u.persona_id cross join c
