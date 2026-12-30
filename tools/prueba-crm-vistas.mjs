@@ -123,6 +123,16 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
   const h = tx('**Total:** $1.200\n<img src=x onerror=alert(1)>\n| Cliente | Prima |\n|---|---|\n| Ana | $900 |\nfin');
   assert(tx('*Nota: solo vigentes.*').includes('<i>Nota: solo vigentes.</i>') && tx('2 * 3 * 4') === '2 * 3 * 4', 'asistente: cursiva');
   assert(h.includes('<b>Total:</b>') && !h.includes('<img') && h.includes('&lt;img') && h.includes('<th>Cliente</th>') && h.includes('<td>$900</td>') && !h.includes('---') && h.endsWith('fin'), 'asistente: texto seguro');
+  // Voz del navegador: se lee por frases, sin botones de archivo ni tablas, con los valores en pesos; lo largo se corta en una frase completa y nunca en mitad de una cifra.
+  const pv = new Function(toma('\nconst paraVoz = ', '\n') + '\nreturn paraVoz;')();
+  const fr = pv('**Hola**. **Ana** paga $51.817.500 al año.\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n- Deducible: 10% de la pérdida, mínimo 1.5 SMMLV\n[[onedrive:Ana/x.pdf]]');
+  assert(fr[0] === 'Hola.' && fr[1] === 'Ana paga 51.817.500 pesos al año.' && fr.some((x) => x.includes('mínimo 1.5 salarios mínimos')) && fr.at(-1) === 'La tabla queda en pantalla.' && !/onedrive|\||\*/.test(fr.join(' ')), `asistente: lo que se lee en voz alta (${JSON.stringify(fr)})`);
+  const largo = pv('La prima es de $1.234.567 al año. '.repeat(40)); assert(largo.at(-1) === 'El resto está en pantalla.' && largo.slice(0, -1).every((x) => x === 'La prima es de 1.234.567 pesos al año.') && largo.join(' ').length < 800, 'asistente: la lectura larga se corta por frases completas');
+  // Encendida, lee la respuesta frase por frase con una voz en español; apagada, no dice nada.
+  { const dichas = [], sint = { cancel: () => dichas.push('(calla)'), speak: (u) => dichas.push(`${u.lang}|${u.text}`), getVoices: () => [{ lang: 'en-US', name: 'Inglés' }, { lang: 'es-MX', name: 'Eddy (español (México))' }, { lang: 'es-ES', name: 'Mónica' }, { lang: 'es_MX', name: 'Paulina' }] }, estado = { voz: false };
+    const hablar = new Function('sintesis', 'asis', 'SpeechSynthesisUtterance', toma('\nconst paraVoz = ', '\n') + toma('\nconst callarAsis = ', '\n') + toma('\nfunction hablarAsis(', '\n}\n') + '\n}\nreturn hablarAsis;')(sint, estado, function (t) { this.text = t; });
+    hablar('Hola. Tienes 3 tareas.'); assert(dichas.length === 0, 'asistente: con la voz apagada no lee');
+    estado.voz = true; hablar('Hola. Tienes 3 tareas.'); assert(dichas.join(' ~ ') === '(calla) ~ es_MX|Hola. ~ es_MX|Tienes 3 tareas.', `asistente: lee por frases en español (${dichas.join(' ~ ')})`); }
   console.log('ok asistente'); }
 // Tickets (prueba beta): tablero con estados calculados, filtros, escape de HTML y la prueba apagada.
 { const escT = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));

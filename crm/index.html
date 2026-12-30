@@ -273,7 +273,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .asis-btn:hover{background:var(--navy-hover)}.asis-btn:focus-visible{outline:0;box-shadow:var(--aro),var(--sombra-alta)}
 .asis{position:fixed;right:20px;bottom:20px;z-index:71;display:flex;flex-direction:column;width:min(430px,calc(100vw - 24px));height:min(660px,calc(100dvh - 32px));background:var(--canvas-alto);color:var(--ink);border:1px solid var(--hairline);border-radius:16px;box-shadow:var(--sombra-alta);overflow:hidden}
 .asis-cab{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;background:var(--navy);color:#fff}.asis-cab>div{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.asis-cab small{color:var(--on-dark-2);font-size:12.5px}
-.asis-cab button{color:#fff;min-height:44px;min-width:44px;padding:0 8px}.asis-cab button:hover{background:rgba(255,255,255,.14);text-decoration:none}.asis-cab .enlace{border-radius:980px;padding:0 12px}
+.asis-cab button{color:#fff;min-height:44px;min-width:44px;padding:0 8px}.asis-cab button:hover{background:rgba(255,255,255,.14);text-decoration:none}.asis-cab .enlace{border-radius:980px;padding:0 12px}.asis-cab #asisVoz[aria-pressed=true]{background:rgba(255,255,255,.26)}
 .asis-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--canvas)}
 .asis-m{max-width:90%;padding:10px 12px;border-radius:12px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .asis-m.yo{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
@@ -383,8 +383,21 @@ const ICONO_ASIS = trazoAsis('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 
 const ICONO_MIC = trazoAsis('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7"/>');
 const ICONO_CLIP = trazoAsis('<path d="m20 11.500-8.300 8.300a5 5 0 0 1-7.100-7.100l8.700-8.700a3.300 3.300 0 0 1 4.700 4.700l-8.600 8.600a1.700 1.700 0 0 1-2.400-2.400l7.800-7.800"/>');
 const ICONO_AMPLIAR = trazoAsis('<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>');
-const asis = { turnos: [], ocupado: false, archivo: null, rec: null, conv: null, convs: [], grande: false };
+const ICONO_VOZ = trazoAsis('<path d="M4 9.500v5h3.500l5 4v-13l-5 4H4z"/><path d="M16 9a4.500 4.500 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/>');
+const asis = { turnos: [], ocupado: false, archivo: null, rec: null, conv: null, convs: [], grande: false, voz: false };
 const Voz = window.SpeechRecognition || window.webkitSpeechRecognition; // dictado del navegador (Chrome, Edge y Safari)
+const sintesis = window.speechSynthesis; // voz del navegador: lee las respuestas en voz alta, sin servicios externos (Chrome, Edge y Safari)
+// Lo que se lee, por frases: sin botones de archivo, sin tablas (quedan en pantalla) ni signos de formato, con los valores en pesos. Lo largo se corta en una frase completa, nunca en mitad de una cifra.
+const paraVoz = (t) => { const tabla = /^\s*\|.*\|\s*$/m.test(t ?? ''), sal = []; let n = 0; for (const f of String(t ?? '').replace(/\[\[[^\]\n]*\]\]/g, ' ').split('\n').filter((l) => !/^\s*\|.*\|\s*$/.test(l)).map((l) => l.replace(/^\s*[-•]\s+/, '')).join('. ').replace(/https?:\/\/\S+/g, ' ').replace(/\$\s?([\d.]+(?:,\d+)?)/g, '$1 pesos').replace(/\bSMMLV\b/g, 'salarios mínimos').replace(/N\.º/g, 'número').replace(/[*_`#>|]+/g, ' ').replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').replace(/(\s*[.:]\s*){2,}/g, '. ').match(/(?:[^.!?]|[.!?](?=\S))+[.!?]*/g) ?? []) { const x = f.trim(); if (!x) continue; if (n + x.length > 700 && sal.length) { sal.push('El resto está en pantalla.'); return sal; } sal.push(x); n += x.length; } if (tabla) sal.push('La tabla queda en pantalla.'); return sal; };
+const callarAsis = () => { try { sintesis?.cancel(); } catch { /* este navegador no tiene voz */ } };
+function hablarAsis(texto) {
+  if (!sintesis || !asis.voz) return;
+  callarAsis();
+  // la mejor voz en español que tenga el navegador: primero Colombia, luego Estados Unidos o México; las naturales antes que las de juguete del sistema
+  const nota = (v) => (/co$/i.test(v.lang) ? 8 : /(us|mx|419)$/i.test(v.lang) ? 6 : 3) + (/Google|Natural|Paulina|M[oó]nica|Salome|Dalia/i.test(v.name ?? '') ? 4 : 0) - (/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i.test(v.name ?? '') ? 5 : 0);
+  const voz = sintesis.getVoices().filter((v) => /^es([-_]|$)/i.test(v.lang)).sort((a, b) => nota(b) - nota(a))[0];
+  for (const frase of paraVoz(texto)) { const u = new SpeechSynthesisUtterance(frase); u.lang = voz?.lang ?? 'es-US'; if (voz) u.voice = voz; u.rate = 1.050; sintesis.speak(u); } // frase por frase: Chrome corta las lecturas largas cuando van en una sola pieza
+}
 const leerB64 = (archivo) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] ?? ''); fr.onerror = () => ok(''); fr.readAsDataURL(archivo); });
 // Texto del modelo → HTML seguro: se escapa todo y solo se arman negritas, cursivas, código y tablas.
 function textoAsis(t) {
@@ -421,12 +434,12 @@ async function cargarEstilos() {
 }
 // Las conversaciones se guardan en este navegador, por persona.
 const llaveAsis = () => `vera_asis_${yo?.id ?? ''}`;
-function leerConvs() { try { const g = JSON.parse(localStorage.getItem(llaveAsis()) ?? '{}'); asis.convs = Array.isArray(g.convs) ? g.convs : []; asis.grande = !!g.grande; } catch { asis.convs = []; } }
+function leerConvs() { try { const g = JSON.parse(localStorage.getItem(llaveAsis()) ?? '{}'); asis.convs = Array.isArray(g.convs) ? g.convs : []; asis.grande = !!g.grande; asis.voz = !!g.voz; } catch { asis.convs = []; } }
 function guardarConvs() {
   if (asis.turnos.length) { let c = asis.convs.find((x) => x.id === asis.conv); if (!c) { asis.conv = String(Date.now()); c = { id: asis.conv }; asis.convs.unshift(c); }
     c.titulo = (asis.turnos.find((t) => t.de === 'yo')?.texto ?? 'Conversación').slice(0, 70); c.t = Date.now(); c.turnos = asis.turnos.slice(-60); }
   asis.convs = asis.convs.sort((a, b) => b.t - a.t).slice(0, 25);
-  try { localStorage.setItem(llaveAsis(), JSON.stringify({ grande: asis.grande, convs: asis.convs })); } catch { /* sin espacio en el navegador: la conversación sigue en pantalla */ }
+  try { localStorage.setItem(llaveAsis(), JSON.stringify({ grande: asis.grande, voz: asis.voz, convs: asis.convs })); } catch { /* sin espacio en el navegador: la conversación sigue en pantalla */ }
 }
 function abrirConv(id) {
   if (asis.ocupado) return;
@@ -482,19 +495,21 @@ function pantallaAsis() {
 }
 async function preguntarAsis(texto) {
   texto = String(texto ?? '').trim(); if (!texto || asis.ocupado) return;
-  asis.rec?.stop();
+  asis.rec?.stop(); callarAsis();
   const historial = asis.turnos.filter((t) => !t.error).slice(-12).map((t) => ({ de: t.de, texto: t.texto + (t.adjunto ? `\n[Archivo adjunto: ${t.adjunto}]` : '') + (t.propuesta ? `\n[Propuesta ${t.propuesta.estado ?? 'sin confirmar todavía'}]` : '') }));
   const a = asis.archivo; asis.turnos.push({ de: 'yo', texto, adjunto: a && a.texto == null ? a.file.name : undefined }); asis.ocupado = true; pintarAsis(); // el nombre del archivo se muestra solo la primera vez que se envía
   const archivo = a ? { nombre: a.file.name, ...(a.texto != null ? { texto: a.texto } : { contenido: await leerB64(a.file) }) } : undefined;
   const r = await llamar('asistente', { accion: 'equipo', pregunta: texto, historial, archivo, pantalla: pantallaAsis() }).catch(() => ({ error: 'No hubo conexión. Intenta de nuevo.' }));
   if (a && r.archivo_texto !== undefined) a.texto = r.archivo_texto; // el archivo se sube una sola vez; después va solo el comienzo de su texto
   asis.ocupado = false; asis.turnos.push(r.respuesta ? { de: 'asistente', texto: r.respuesta, propuesta: r.propuesta ?? undefined } : { de: 'asistente', texto: r.error && r.error !== 'error de conexión' ? r.error : 'No pude responder. Intenta de nuevo.', error: true }); pintarAsis();
+  if (r.respuesta) hablarAsis(r.respuesta);
   document.getElementById('asisTxt')?.focus();
 }
 // Dictado: el micrófono escribe en la caja; al tocarlo otra vez se detiene y se envía.
 function dictarAsis() {
   const mic = document.getElementById('asisMic'), t = document.getElementById('asisTxt');
   if (asis.rec) return asis.rec.stop();
+  callarAsis();
   const rec = asis.rec = new Voz(), base = t.value.trim() ? t.value.trim() + ' ' : ''; let dicho = '';
   rec.lang = 'es-CO'; rec.interimResults = true; rec.continuous = true;
   rec.onresult = (e) => { let parcial = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i][0].transcript; if (e.results[i].isFinal) dicho += x; else parcial += x; } t.value = base + dicho + parcial; t.dispatchEvent(new Event('input')); };
@@ -503,14 +518,14 @@ function dictarAsis() {
   mic.setAttribute('aria-pressed', 'true'); mic.setAttribute('aria-label', 'Detener el dictado y enviar');
   try { rec.start(); } catch { asis.rec = null; mic.setAttribute('aria-pressed', 'false'); }
 }
-const quitarAsis = () => { asis.rec?.stop(); document.getElementById('asisBtn')?.remove(); document.getElementById('asis')?.remove(); document.getElementById('estiloCrm')?.remove(); document.getElementById('estiloPrueba')?.remove(); Object.assign(asis, { turnos: [], ocupado: false, archivo: null, conv: null, convs: [] }); };
+const quitarAsis = () => { asis.rec?.stop(); callarAsis(); document.getElementById('asisBtn')?.remove(); document.getElementById('asis')?.remove(); document.getElementById('estiloCrm')?.remove(); document.getElementById('estiloPrueba')?.remove(); Object.assign(asis, { turnos: [], ocupado: false, archivo: null, conv: null, convs: [] }); };
 function montarAsis() {
   if (yo?.rol === 'junta' || document.getElementById('asisBtn')) return;
   leerConvs(); cargarEstilos();
   const b = document.createElement('button'); b.id = 'asisBtn'; b.type = 'button'; b.className = 'asis-btn'; b.setAttribute('aria-haspopup', 'dialog'); b.innerHTML = `${ICONO_ASIS}<span>Asistente</span>`;
   const p = document.createElement('section'); p.id = 'asis'; p.className = 'asis'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Asistente de Vera');
   p.innerHTML = `<aside class="asis-lado" aria-label="Conversaciones"><button type="button" class="b" id="asisNueva">Nueva conversación</button><div id="asisConvs"></div></aside>
-    <div class="asis-cuerpo"><div class="asis-cab">${ICONO_ASIS}<div><b>Asistente</b><small>Consulta y cambia el CRM. Tú confirmas cada cambio.</small></div><button type="button" class="enlace" id="asisNuevo">Nueva</button><button type="button" class="icono" id="asisTam" aria-pressed="false" aria-label="Ampliar el asistente" title="Ampliar o reducir">${ICONO_AMPLIAR}</button><button type="button" class="icono" id="asisX" aria-label="Cerrar el asistente">${trazoAsis('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
+    <div class="asis-cuerpo"><div class="asis-cab">${ICONO_ASIS}<div><b>Asistente</b><small>Consulta y cambia el CRM. Tú confirmas cada cambio.</small></div><button type="button" class="enlace" id="asisNuevo">Nueva</button>${sintesis ? `<button type="button" class="icono" id="asisVoz" aria-pressed="false" aria-label="Leer las respuestas en voz alta" title="Leer las respuestas en voz alta">${ICONO_VOZ}</button>` : ''}<button type="button" class="icono" id="asisTam" aria-pressed="false" aria-label="Ampliar el asistente" title="Ampliar o reducir">${ICONO_AMPLIAR}</button><button type="button" class="icono" id="asisX" aria-label="Cerrar el asistente">${trazoAsis('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
     <div class="asis-log" id="asisLog" role="log" aria-live="polite"></div>
     <div class="asis-adj" id="asisAdj" hidden>${ICONO_CLIP}<span></span><button type="button" class="enlace" id="asisAdjX" aria-label="Quitar el archivo adjunto">Quitar</button></div>
     <form id="asisForm"><input type="file" id="asisArch" hidden accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.docx,.doc,.csv,.msg,.eml">
@@ -518,7 +533,10 @@ function montarAsis() {
       <label class="sr" for="asisTxt">Tu mensaje</label><textarea id="asisTxt" rows="1" maxlength="2000" placeholder="Escribe o dicta"></textarea><button class="b">Enviar</button></form></div>`;
   document.body.append(b, p);
   const tam = p.querySelector('#asisTam'), ponTam = () => { p.classList.toggle('grande', asis.grande); tam.setAttribute('aria-pressed', String(asis.grande)); tam.setAttribute('aria-label', asis.grande ? 'Reducir el asistente' : 'Ampliar el asistente'); };
-  const abrir = (si) => { p.hidden = !si; b.hidden = si; if (si) { ponTam(); pintarAsis(); p.querySelector('textarea').focus(); } else { asis.rec?.stop(); b.focus(); } };
+  const voz = p.querySelector('#asisVoz'), ponVoz = () => { if (!voz) return; const que = asis.voz ? 'Dejar de leer las respuestas en voz alta' : 'Leer las respuestas en voz alta'; voz.setAttribute('aria-pressed', String(asis.voz)); voz.setAttribute('aria-label', que); voz.title = que; };
+  // al encenderla lee la última respuesta (o avisa que va a leer): así se sabe de una vez que suena. Apagarla la calla.
+  if (voz) voz.onclick = () => { asis.voz = !asis.voz; ponVoz(); guardarConvs(); if (asis.voz) hablarAsis(asis.turnos.filter((x) => x.de === 'asistente' && !x.error).pop()?.texto ?? 'Voy a leerte las respuestas.'); else callarAsis(); };
+  const abrir = (si) => { p.hidden = !si; b.hidden = si; if (si) { ponTam(); ponVoz(); pintarAsis(); p.querySelector('textarea').focus(); } else { asis.rec?.stop(); callarAsis(); b.focus(); } };
   b.onclick = () => abrir(true); p.querySelector('#asisX').onclick = () => abrir(false);
   tam.onclick = () => { asis.grande = !asis.grande; ponTam(); pintarAsis(); };
   p.querySelectorAll('#asisNuevo, #asisNueva').forEach((x) => x.onclick = () => abrirConv(null));
