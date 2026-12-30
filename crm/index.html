@@ -1625,14 +1625,17 @@ async function tareas(m, f) {
       ? sb.from('produccion').select('*').neq('tipo', 'modificacion').neq('estado', 'no_vigente').gte('vigencia_hasta', masDias(-60)).lte('vigencia_hasta', masDias(90)).order('vigencia_hasta')
       : sb.from('produccion').select('*').neq('tipo', 'modificacion').eq('estado', 'vigente').gte('vigencia_hasta', hoy()).order('vigencia_hasta'));
   const filas = t.tabla ? crudas.map((x) => ({ ...x, ...x.poliza, id: x.id })) : crudas;
-  const gente = await personas(filas, 'id,nombre');
+  // Ventas: las cotizaciones que llegaron por enlace (cada tarjeta abre lo que contestó el cliente) y los enlaces enviados que nadie ha llenado.
+  const cots = ventas ? (await sb.from('enlace').select('id,token,tipo,persona_id,creado,abierto,enviado,vence,creado_por,oportunidad_id').neq('tipo', 'siniestro').is('anulado', null).gte('creado', masDias(-60)).order('creado', { ascending: false })).data ?? [] : [];
+  const solDe = Object.fromEntries(cots.filter((e) => e.oportunidad_id).map((e) => [e.oportunidad_id, e.id])), sinLlenar = verEnlaces ? cots.filter((e) => !e.enviado) : [];
+  const gente = await personas([...filas, ...sinLlenar], 'id,nombre');
   const dueno = (x) => t.tabla ? x.responsable_id : ventas ? x.asesor_id : x.operativo_id, ramoDe = (x) => ventas ? x.producto : x.ramo;
   const quien = f.resp === 'yo' ? yo.id : f.resp;
   const lista = filas.filter((x) => (!quien || dueno(x) === quien || x.asesor_id === quien) && (!f.ramo || ramoDe(x) === f.ramo));
   const col = (x) => ventas && x.etapa === 'contactado' ? 'nuevo' : x[t.campo], de = (k) => lista.filter((x) => col(x) === k);
   const estados = ventas ? [...t.cols, ['perdido', 'Descartar']] : t.cols;
-  const tarjeta = (x) => `<article class="lead mueve" draggable="true" data-id="${x.id}"><a href="#" ${f.tablero === 'siniestros' ? `data-sin="${x.id}"` : `data-p="${x.persona_id}"`}><b>${esc(gente[x.persona_id]?.nombre ?? 'Sin cliente')}</b></a>
-    <div class="muted">${ventas ? `${esc(x.producto)} · ${esc(x.origen)}` : `${esc(x.ramo)} · ${esc(x.aseguradora)} · ${esc(x.numero)}`}</div>
+  const tarjeta = (x) => `<article class="lead mueve" draggable="true" data-id="${x.id}"><a href="#" ${f.tablero === 'siniestros' ? `data-sin="${x.id}"` : `data-p="${x.persona_id}"`}><b>${esc(gente[x.persona_id]?.nombre ?? 'Sin cliente')}</b></a>${ventas && x.origen === 'prueba' ? ' <span class="chip">Prueba</span>' : ''}
+    <div class="muted">${ventas ? `${esc(x.producto)} · ${esc(x.origen)}${solDe[x.id] ? ` · <button type="button" class="enlace" data-sol="${solDe[x.id]}">Ver solicitud</button>` : ''}` : `${esc(x.ramo)} · ${esc(x.aseguradora)} · ${esc(x.numero)}`}</div>
     ${t.tabla ? `<div class="muted">${esc(x.tipo ?? x.descripcion?.slice(0, 60) ?? '')}</div><div class="muted">${diasDesde(x.actualizado) ? `${diasDesde(x.actualizado)} días aquí` : 'hoy'}</div>` : ventas ? `<div class="muted">${diasDesde(x.actualizado) ? `${diasDesde(x.actualizado)} días aquí` : 'hoy'}</div>` : `<div class="fila" style="justify-content:space-between"><span class="${x.vigencia_hasta < hoy() ? 'vencida' : 'muted'}">Vence ${fechaLarga(x.vigencia_hasta)}</span><span class="muted">${cop(x.prima_neta)}</span></div>`}
     <label class="muted">Responsable<select data-resp="${x.id}"><option value="">Sin asignar</option>${t.tabla || ventas ? opcionesEquipo(dueno(x)) : opcionesOperativo(x.operativo_id)}</select></label>
     <label class="muted">Estado<select data-est="${x.id}">${estados.map(([k, n]) => `<option value="${k}"${k === col(x) ? ' selected' : ''}>${n}</option>`).join('')}</select></label></article>`;
@@ -1643,6 +1646,8 @@ async function tareas(m, f) {
       <select id="tRamo"><option value="">${ventas ? 'Producto' : 'Ramo'}: todos</option>${ramos.map((r) => `<option${r === f.ramo ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>
       ${t.nota ? `<span class="muted">${t.nota}</span>` : ''}${ventas ? '' : `<button class="enlace" id="panel" style="margin-left:auto">Abrir panel de ${t.nombre} →</button>`}</div>
     <div class="card"><div class="flujo">${t.cols.map(([k, n], i) => `${i ? '<span class="flecha">→</span>' : ''}<div class="paso ${de(k).length ? 'curso' : ''}" style="cursor:default"><small>${n}</small><strong>${de(k).length}</strong></div>`).join('')}</div></div>
+    ${sinLlenar.length ? `<div class="card"><h2>Enlaces de cotización sin llenar · ${sinLlenar.length}</h2><ul class="lt">${sinLlenar.map((e) => { const vencido = new Date(e.vence) < new Date();
+      return `<li><a href="#" data-p="${e.persona_id}"><b>${esc(gente[e.persona_id]?.nombre ?? 'Cliente')}</b></a> · ${e.tipo === 'cotizacion_vida' ? 'Vida' : 'Salud'} · creado ${tkCuando(e.creado)}${e.creado_por ? ` por ${esc(nombreDe(e.creado_por))}` : ''} · <span class="chip ${vencido ? 'mal' : e.abierto ? 'curso' : 'alerta'}">${vencido ? 'Vencido' : e.abierto ? `Lo abrió ${tkCuando(e.abierto)}` : 'Sin abrir'}</span> <button type="button" class="enlace" data-cop="${esc(e.token)}" data-tipo="${esc(e.tipo)}">Copiar enlace</button> <button type="button" class="enlace" data-anu="${e.id}">Anular</button></li>`; }).join('')}</ul></div>` : ''}
     <p class="muted">Arrastra una tarjeta a otra columna o cambia su estado. El responsable recibe la notificación.</p>
     <div class="kanban">${t.cols.map(([k, n]) => `<section class="columna" data-col="${k}"><h2>${n} <span class="muted">${de(k).length}</span></h2>
       ${de(k).slice(0, 40).map(tarjeta).join('') || '<p class="vacio">Sin tareas.</p>'}${de(k).length > 40 ? `<p class="muted">y ${(de(k).length - 40).toLocaleString('es-CO')} más. Usa los filtros.</p>` : ''}</section>`).join('')}</div>`;
@@ -1672,6 +1677,11 @@ async function tareas(m, f) {
     c.ondrop = (e) => { e.preventDefault(); c.classList.remove('sobre'); mover(buscar(e.dataTransfer.getData('text/plain')), c.dataset.col); };
   });
   m.querySelectorAll('[data-sin]').forEach((a) => a.onclick = (e) => { e.preventDefault(); ir('siniestro/' + a.dataset.sin); });
+  m.querySelectorAll('[data-sol]').forEach((b) => b.onclick = () => verSolicitud(b.dataset.sol));
+  m.querySelectorAll('[data-cop]').forEach((b) => b.onclick = () => copiarTexto(URL_ENLACE(b.dataset.cop, b.dataset.tipo)));
+  m.querySelectorAll('[data-anu]').forEach((b) => b.onclick = async () => {
+    if (await preguntar('¿Anular este enlace?', { texto: 'El cliente ya no podrá usarlo. Si lo necesita, se le crea otro.', si: 'Sí, anularlo' }) && await guardo(sb.from('enlace').update({ anulado: new Date().toISOString() }).eq('id', b.dataset.anu), 'No se pudo anular el enlace.')) { aviso('Enlace anulado.'); otra({}); }
+  });
   enlazar(m);
 }
 
@@ -1717,7 +1727,7 @@ async function panelHoy(m) {
     const conTarea = new Set(tar.map((t) => t.oportunidad_id).filter(Boolean));
     for (const o of frescas) if (mio(o.asesor_id) && !conTarea.has(o.id)) pon(66, 'ven', { persona: o.persona_id, texto: `Cliente nuevo por ${o.origen} · ${o.producto}`, dato: diasDesde(o.actualizado) ? 'ayer' : 'hoy' });
     for (const t of tar) if (t.vence <= H && mio(t.asignada_a)) pon(t.vence < H ? 70 : 68, 'tar', { tarea: t, persona: t.persona_id, titulo: t.titulo, dato: t.vence < H ? plural(-diasHasta(t.vence), 'día tarde', 'días tarde') : 'hoy', tarde: t.vence < H });
-    const quietas = ops.filter((o) => mio(o.asesor_id) && diasDesde(o.actualizado) >= 3);
+    const quietas = ops.filter((o) => o.origen !== 'prueba' && mio(o.asesor_id) && diasDesde(o.actualizado) >= 3); // la identidad de prueba no cuenta
     if (quietas.length && !junta) pon(20, 'ven', { titulo: plural(quietas.length, 'oportunidad quieta', 'oportunidades quietas') + ' hace 3 días o más', texto: 'Muévelas o descártalas en el tablero de ventas', tablero: 'ventas', dato: '' });
     acc.sort((a, b) => b.p - a.p);
     const tarde = acc.filter((x) => x.tarde).length, porRenovar = ren.filter((x) => x.renovacion !== 'sin_confirmar' && x.vigencia_hasta >= H && mio(x.asesor_id, x.operativo_id)), vencida = car.filter((x) => x.cartera === 'vencida' && mio(x.asesor_id, x.operativo_id));
@@ -1939,7 +1949,7 @@ async function tickets(m) {
 // La ficha de un ticket: sus datos, sus tareas y los correos del hilo. El texto de los correos solo lo entrega la base a gerencia o a quien lleva el ticket.
 async function verTicket(num, alCambiar) {
   const [{ data: ts }, { data: hilo }, { data: suyas }, { data: en }] = await Promise.all([sb.rpc('tickets_tablero', { p_numero: num }), sb.rpc('ticket_hilo', { p_numero: num }), sb.from('tarea').select('id,titulo,asignada_a,creado,cerrada_at,estado').eq('ticket', num).order('creado'),
-    sb.from('enlace').select('siniestro_id').eq('ticket', num).maybeSingle()]); // en: nació de un enlace de atención
+    sb.from('enlace').select('id,siniestro_id,oportunidad_id').eq('ticket', num).maybeSingle()]); // en: nació de un enlace de atención
   const t = ts?.[0]; if (!t) return aviso('No se pudo abrir el ticket.', { error: true });
   const dato = (k, v) => v ? `<div class="dato"><small>${k}</small><b>${v}</b></div>` : '', correos = hilo ?? []; let cambio = false;
   await ventana(`<h2 class="ancha">V-${t.numero} · ${TK_TIPO[t.tipo] ?? esc(t.tipo)} ${tkEstado(t)}</h2><p style="margin:0"><b>${esc(t.asunto || 'Sin asunto')}</b></p>
@@ -1948,9 +1958,10 @@ async function verTicket(num, alCambiar) {
       ${dato('Resuelto', t.resuelto ? tkCuando(t.resuelto) : '')}${dato('Falta', esc(t.nota ?? ''))}</div>
     <p style="margin:0 0 4px"><b>Tareas del ticket</b></p>${suyas?.length ? `<ul class="lt">${suyas.map((x) => `<li>${esc(x.titulo)}<br><span class="muted">${esc(nombreDe(x.asignada_a))} · ${x.cerrada_at ? `hecha el ${fecha(x.cerrada_at)}` : x.estado === 'parcial' ? 'en curso' : 'pendiente'}</span></li>`).join('')}</ul>` : '<p class="vacio">No generó tarea: ya estaba respondido cuando se leyó el correo.</p>'}
     ${t.canal === 'correo' ? `<p style="margin:14px 0 4px"><b>Correos del hilo</b> <span class="muted">${correos.length}</span></p>${correos.length ? correos.map((c) => `<details class="orig"><summary>${c.propio ? `Vera · ${esc(equipo.find((e) => e.email?.toLowerCase() === c.de)?.nombre ?? c.de_nombre ?? c.de.split('@')[0])}` : esc(c.de_nombre || c.de)} · ${tkCuando(c.recibido)}</summary><p>${esc(c.texto || c.asunto || '')}</p></details>`).join('') : '<p class="vacio">El texto de los correos solo lo ve gerencia o quien lleva el ticket.</p>'}` : ''}
-    <div class="fila der">${en?.siniestro_id ? '<button class="s" id="tkSin" type="button">Abrir el siniestro</button>' : ''}<button class="s" id="tkAnular" type="button">${t.anulado ? 'Recuperar el ticket' : 'No era una solicitud'}</button><button class="b" data-no>Cerrar</button></div>`, (d) => {
+    <div class="fila der">${en?.siniestro_id ? '<button class="s" id="tkSin" type="button">Abrir el siniestro</button>' : en?.oportunidad_id ? '<button class="s" id="tkSol" type="button">Ver la solicitud</button>' : ''}<button class="s" id="tkAnular" type="button">${t.anulado ? 'Recuperar el ticket' : 'No era una solicitud'}</button><button class="b" data-no>Cerrar</button></div>`, (d) => {
     d.querySelectorAll('[data-p]').forEach((a) => a.onclick = (e) => { e.preventDefault(); d.close(); ir('cliente/' + a.dataset.p); });
     d.querySelector('#tkSin')?.addEventListener('click', () => { d.close(); ir('siniestro/' + en.siniestro_id); });
+    d.querySelector('#tkSol')?.addEventListener('click', () => { d.close(); verSolicitud(en.id); });
     d.querySelector('#tkAnular').onclick = async () => {
       if (!t.anulado && !(await preguntar('¿Sacar este ticket del tablero?', { texto: 'No se borra: queda como anulado y su tarea abierta se cierra. Se puede recuperar.', si: 'Sí, sacarlo' }))) return;
       if (!(await guardo(sb.rpc('ticket_anular', { p_numero: t.numero, p_si: !t.anulado }), 'No se pudo cambiar el ticket.'))) return;
@@ -2362,20 +2373,28 @@ async function endosos(m, f = {}) {
 const ESTADO_SIN = { reportado: 'Reportado', documentos: 'Documentos', compania: 'Radicado en la compañía', ajuste: 'Con ajustador', aprobado: 'Aprobado', pagado: 'Pagado', objetado: 'Objetado' };
 const sinAbierto = (x) => !['pagado', 'objetado'].includes(x.estado);
 const diasSiniestro = (x) => { const ini = x.fecha_radicado ?? x.fecha_siniestro ?? x.creado.slice(0, 10); return x.fecha_pago ? diasEntre(ini, x.fecha_pago) : -diasHasta(ini); };
-// Enlaces de atención (prueba): el equipo le manda al cliente una página para que cuente su siniestro (veraseguros.com/atencion/, función atencion).
-// Al enviarla nace el siniestro con su ticket y la tarea de quien lleva siniestros; el mismo enlace le muestra al cliente en qué va su caso.
-// Quién puede crearlos: gerencia, o todo el equipo con el interruptor enlaces_equipo (Agente diario). Nada se le envía solo al cliente.
-const URL_ENLACE = (t) => `${location.origin}/atencion/#${t}`;
+// Enlaces de atención (prueba): el equipo le manda al cliente una página para que cuente su siniestro o pida su cotización de salud o de vida
+// (veraseguros.com/atencion/, función atencion). Al enviarla nace el siniestro, o la oportunidad, con su ticket y la tarea de quien lo lleva;
+// el mismo enlace le muestra al cliente en qué va. Quién puede crearlos: gerencia, o todo el equipo con el interruptor enlaces_equipo (Agente diario).
+// Lo que contestó el cliente lo lee cualquiera del equipo. Nada se le envía solo al cliente.
+const URL_ENLACE = (t, tipo) => `${location.origin}/atencion/${tipo && tipo !== 'siniestro' ? 'cotizacion/' : ''}#${t}`;
 const ES_PRUEBA = '1000000000'; // cédula de la identidad de prueba: sus casos se marcan y no cuentan en las cifras
 const copiarTexto = async (texto, boton) => { try { await navigator.clipboard.writeText(texto); if (boton) boton.textContent = 'Copiado'; else aviso('Enlace copiado.'); } catch { aviso('No se pudo copiar. Selecciona el texto y cópialo a mano.', { error: true }); } };
-async function enlaceSiniestro(persona, polizaId = null) {
-  // Si ya tiene uno sin llenar y vigente, es ese mismo: un cliente no recibe dos enlaces distintos para lo mismo.
-  let { data: e } = await sb.from('enlace').select('*').eq('persona_id', persona.id).eq('tipo', 'siniestro').is('enviado', null).is('anulado', null).gt('vence', new Date().toISOString()).order('creado', { ascending: false }).limit(1).maybeSingle();
+// Cada tipo de enlace: cómo se llama, qué pasa cuando el cliente lo llena y qué le dice el mensaje sugerido.
+const ENLACE = {
+  siniestro: { de: 'siniestro', entra: 'el siniestro entra solo, con su tarea', pide: 'nos cuentas lo que pasó y subes las fotos; ahí mismo vas a ver en qué va tu caso' },
+  cotizacion_salud: { de: 'cotización de salud', entra: 'la solicitud entra sola, con la tarea para quien cotiza salud', pide: 'nos cuentas para quién es el seguro de salud y qué buscas. Toma un minuto; ahí mismo ves precios de referencia y en qué va tu cotización' },
+  cotizacion_vida: { de: 'cotización de vida', entra: 'la solicitud entra sola, con la tarea para quien cotiza vida', pide: 'nos cuentas lo básico para cotizar tu seguro de vida. Toma un minuto y ahí mismo ves en qué va tu cotización' },
+};
+async function enlaceAtencion(persona, tipo = 'siniestro', polizaId = null) {
+  const T = ENLACE[tipo], pila = persona.tipo_doc === 'NIT' || /^sin nombre/i.test(persona.nombre) ? '' : persona.nombre.split(' ')[0];
+  // Si ya tiene uno de ese tipo sin llenar y vigente, es ese mismo: un cliente no recibe dos enlaces distintos para lo mismo.
+  let { data: e } = await sb.from('enlace').select('*').eq('persona_id', persona.id).eq('tipo', tipo).is('enviado', null).is('anulado', null).gt('vence', new Date().toISOString()).order('creado', { ascending: false }).limit(1).maybeSingle();
   const nuevo = !e;
-  if (nuevo) { const r = await sb.from('enlace').insert({ tipo: 'siniestro', persona_id: persona.id, poliza_id: polizaId, creado_por: yo.id }).select('*').single(); if (r.error) return aviso('No se pudo crear el enlace.', { error: true }); e = r.data; }
-  const url = URL_ENLACE(e.token), texto = `Hola, ${persona.nombre.split(' ')[0]}. Soy ${yo.nombre.split(' ')[0]}, de Vera Seguros. En este enlace nos cuentas lo que pasó y subes las fotos; ahí mismo vas a ver en qué va tu caso:\n${url}`;
-  await ventana(`<h2>Enlace de siniestro para ${esc(persona.nombre)}</h2>
-    <p class="muted" style="margin-top:0">${nuevo ? 'Listo.' : `Ya tenía uno sin llenar, creado ${tkCuando(e.creado)}: es el mismo.`} Envíaselo por WhatsApp o por correo. Sirve hasta ${tkCuando(e.vence)}. Cuando lo llene, el siniestro entra solo, con su tarea.</p>
+  if (nuevo) { const r = await sb.from('enlace').insert({ tipo, persona_id: persona.id, poliza_id: polizaId, creado_por: yo.id }).select('*').single(); if (r.error) return aviso('No se pudo crear el enlace.', { error: true }); e = r.data; }
+  const url = URL_ENLACE(e.token, tipo), texto = `Hola${pila ? `, ${pila}` : ''}. Soy ${yo.nombre.split(' ')[0]}, de Vera Seguros. En este enlace ${T.pide}:\n${url}`;
+  await ventana(`<h2>Enlace de ${T.de} para ${esc(persona.nombre)}</h2>
+    <p class="muted" style="margin-top:0">${nuevo ? 'Listo.' : `Ya tenía uno sin llenar, creado ${tkCuando(e.creado)}: es el mismo.`} Envíaselo por WhatsApp o por correo. Sirve hasta ${tkCuando(e.vence)}. Cuando lo llene, ${T.entra}.</p>
     <label class="muted">Enlace<input id="enUrl" readonly value="${esc(url)}" style="width:100%"></label>
     <label class="muted" style="display:block;margin-top:10px">Mensaje sugerido (puedes cambiarlo)<textarea id="enMsg" rows="5" style="width:100%">${esc(texto)}</textarea></label>
     <div class="fila der"><button class="s" data-no>Cerrar</button><button class="s" id="enCopUrl" type="button">Copiar el enlace</button><button class="b" id="enCopMsg" type="button">Copiar el mensaje</button></div>`, (d) => {
@@ -2383,6 +2402,26 @@ async function enlaceSiniestro(persona, polizaId = null) {
     d.querySelector('#enCopMsg').onclick = (ev) => copiarTexto(d.querySelector('#enMsg').value, ev.target);
   });
   return e;
+}
+// La solicitud de cotización que el cliente llenó en su enlace: lo que contestó, cuánto tardó y en qué va. La etapa cambia sola: la tarea «en curso»
+// dice a quién se espera y, al marcarla hecha, la oportunidad pasa a Cotización (cotizacion_presentada) y el cliente ve «Cotización lista».
+async function verSolicitud(enlaceId) {
+  const [{ data: en }, { data: ts }] = await Promise.all([sb.from('enlace').select('*,oportunidad(etapa,producto,asesor_id)').eq('id', enlaceId).maybeSingle(),
+    sb.from('tarea').select('titulo,asignada_a,estado,espera,nota,cerrada_at').eq('clave', 'enlace:' + enlaceId).order('creado', { ascending: false }).limit(1)]);
+  if (!en?.enviado) return aviso('No se pudo abrir la solicitud.', { error: true });
+  const per = (await personas([en], 'id,nombre,cedula'))[en.persona_id], t = ts?.[0], op = en.oportunidad, dato = (k, v) => v ? `<div class="dato"><small>${k}</small><b>${v}</b></div>` : '';
+  const va = !op ? 'La oportunidad ya no existe' : !['nuevo', 'contactado'].includes(op.etapa) || !t || t.cerrada_at ? ETAPA_TXT[op.etapa] : t.estado === 'parcial' ? `En curso${t.espera ? `: espera ${ESPERA[t.espera]}` : ''}` : 'Sin empezar';
+  await ventana(`<h2 class="ancha">Cotización de ${en.tipo === 'cotizacion_vida' ? 'vida' : 'salud'} · ${esc(per?.nombre ?? 'Cliente')}${per?.cedula === ES_PRUEBA ? ' <span class="chip">Prueba</span>' : ''}${en.ticket && verTickets ? ` <button class="chip" id="solTk" type="button">V-${en.ticket}</button>` : ''}</h2>
+    <p style="margin:0"><b>${esc(en.respuestas?.resumen ?? '')}</b></p>
+    <div class="datos">${dato('En qué va', esc(va))}${dato('La tiene', esc(nombreDe(t?.asignada_a ?? op?.asesor_id)))}${dato('Enlace creado', `${tkCuando(en.creado)}${en.creado_por ? ` por ${esc(nombreDe(en.creado_por))}` : ''}`)}
+      ${dato('El cliente lo abrió', en.abierto ? tkCuando(en.abierto) : '')}${dato('Envió la solicitud', `${tkCuando(en.enviado)} · ${tkDura(en.creado, en.enviado)} después de creado`)}${dato('Falta', esc(t && !t.cerrada_at ? t.nota ?? '' : ''))}</div>
+    <p style="margin:0 0 4px"><b>Lo que contestó el cliente</b></p><div class="orig"><p style="max-height:340px;margin-top:0">${esc(en.respuestas?.reporte ?? 'Sin detalle.')}</p></div>
+    <p class="muted" style="margin:10px 0 0">La etapa cambia sola: deja la tarea «en curso» diciendo a quién esperas y, cuando le presentes la cotización, márcala hecha. La oportunidad pasa a Cotización y el cliente lo ve en su enlace.</p>
+    <div class="fila der"><button class="s" id="solCop" type="button">Copiar el enlace del cliente</button>${per ? '<button class="s" id="solCli" type="button">Ver cliente</button>' : ''}<button class="b" data-no>Cerrar</button></div>`, (d) => {
+    d.querySelector('#solCop').onclick = (ev) => copiarTexto(URL_ENLACE(en.token, en.tipo), ev.target);
+    d.querySelector('#solCli')?.addEventListener('click', () => { d.close(); ir('cliente/' + en.persona_id); });
+    d.querySelector('#solTk')?.addEventListener('click', () => { d.close(); verTicket(en.ticket); });
+  });
 }
 async function siniestros(m, f) {
   f ??= recordado.siniestros ?? {};
@@ -2418,7 +2457,7 @@ async function siniestros(m, f) {
   ['sCia', 'sRamo', 'sEstado'].forEach((id) => m.querySelector('#' + id).onchange = () => siniestros(m, { cia: m.querySelector('#sCia').value, ramo: m.querySelector('#sRamo').value, estado: m.querySelector('#sEstado').value }));
   if (f.cliente) {
     m.querySelector('#otroCli').onclick = () => siniestros(m, { ...f, cliente: null });
-    m.querySelector('#mejorEnlace')?.addEventListener('click', async () => { await enlaceSiniestro(f.cliente, m.querySelector('[name=poliza_id]').value || null); siniestros(m, f); });
+    m.querySelector('#mejorEnlace')?.addEventListener('click', async () => { await enlaceAtencion(f.cliente, 'siniestro', m.querySelector('[name=poliza_id]').value || null); siniestros(m, f); });
     m.querySelector('#nuevoSin').onsubmit = async (e) => {
       e.preventDefault(); const d = Object.fromEntries([...new FormData(e.target)].map(([k, x]) => [k, x === '' ? null : x]));
       const { data, error } = await sb.from('siniestro').insert({ ...d, persona_id: f.cliente.id, responsable_id: yo.id }).select('id').single();
@@ -3077,7 +3116,7 @@ function enlazarGrupos(m, total) {
   };
 }
 async function ficha(m, id) {
-  const [{ data: p }, { data: pol }, { data: ops }, { data: ev }, { data: docs }, { data: resumen }, { data: lecturas }, { data: aseg }] = await Promise.all([
+  const [{ data: p }, { data: pol }, { data: ops }, { data: ev }, { data: docs }, { data: resumen }, { data: lecturas }, { data: aseg }, { data: sols }] = await Promise.all([
     sb.from('persona').select('*').eq('id', id).single(),
     sb.from('produccion').select('*').eq('persona_id', id).neq('tipo', 'modificacion').order('vigencia_hasta'),
     sb.from('oportunidad').select('*').eq('persona_id', id).order('creado', { ascending: false }),
@@ -3086,6 +3125,7 @@ async function ficha(m, id) {
     sb.from('cliente_resumen').select('segmento,estado_cliente,estado_motivo,polizas_vigentes').eq('id', id).maybeSingle(),
     sb.from('biblioteca_vigencia').select('*').eq('persona_id', id).order('desde', { ascending: false, nullsFirst: false }).limit(300),
     sb.rpc('poliza_asegurados', { p_persona: id }),
+    sb.from('enlace').select('id,oportunidad_id').eq('persona_id', id).not('oportunidad_id', 'is', null), // solicitudes de cotización que llegaron por enlace
   ]);
   if (!p) { m.innerHTML = '<div class="card"><p class="vacio">Ese cliente no existe o no tienes acceso.</p><button class="b">Ir a clientes</button></div>'; m.querySelector('button').onclick = () => ir('clientes'); return; }
   const enOtras = await aseguradoEn(p), casos = await tarjetaCasos(pol ?? [], id);
@@ -3096,7 +3136,7 @@ async function ficha(m, id) {
   const ramos = ['Autos', 'Salud', 'Vida', 'Hogar', 'SOAT'];
   const tiene = new Set([...vig.map((x) => x.ramo), ...(ops ?? []).filter((o) => o.etapa !== 'perdido').map((o) => o.producto)]);
   const faltan = ramos.filter((r) => !tiene.has(r) && !enOtras.toLowerCase().includes(r.toLowerCase()));
-  const cel = p.telefono || p.telefono2;
+  const cel = p.telefono || p.telefono2, solDe = Object.fromEntries((sols ?? []).map((x) => [x.oportunidad_id, x.id]));
   const iniciales = p.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   m.innerHTML = `<p><a href="#" id="volver">← Clientes</a></p>
     <div class="card"><div class="perfil"><div class="avatar" aria-hidden="true">${esc(iniciales)}</div>
@@ -3120,8 +3160,9 @@ async function ficha(m, id) {
     ${tarjetaBiblioteca(docs ?? [], ant, lecturas ?? [], yo.rol !== 'junta')}
     <div id="chatWa"></div>
     <div class="grid2"><div class="card"><h2>Oportunidades</h2>
+        ${verEnlaces && yo.rol !== 'junta' ? '<p class="fila" style="gap:6px;margin:0 0 10px"><span class="muted">Enviar enlace de cotización:</span><button class="s" data-cot="cotizacion_salud">Salud</button><button class="s" data-cot="cotizacion_vida">Vida</button></p>' : ''}
         ${faltan.length ? `<p class="muted">No tiene ${faltan.join(', ')}.</p><select id="nuevaOp" style="padding:4px 8px"><option value="">+ Abrir oportunidad…</option>${faltan.map((r) => `<option>${r}</option>`).join('')}</select>` : ''}
-        ${ops?.length ? `<ul class="lt">${ops.map((o) => `<li><select data-op-prod="${o.id}" style="padding:4px 8px" aria-label="Producto">${[...new Set([o.producto, ...RAMOS_POL])].map((r) => `<option${r === o.producto ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select> · <select data-op="${o.id}" style="padding:4px 8px" aria-label="Etapa">${ETAPAS.map((e) => `<option value="${e}"${e === o.etapa ? ' selected' : ''}>${ETAPA_TXT[e]}</option>`).join('')}</select> <span class="muted">${esc(o.origen)} · ${fecha(o.creado)}</span> <button class="enlace" data-op-quitar="${o.id}" title="${yo.rol === 'gerente' ? 'Eliminar' : 'Marcar como perdida'}">Quitar</button></li>`).join('')}</ul>` : ''}</div>
+        ${ops?.length ? `<ul class="lt">${ops.map((o) => `<li><select data-op-prod="${o.id}" style="padding:4px 8px" aria-label="Producto">${[...new Set([o.producto, ...RAMOS_POL])].map((r) => `<option${r === o.producto ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select> · <select data-op="${o.id}" style="padding:4px 8px" aria-label="Etapa">${ETAPAS.map((e) => `<option value="${e}"${e === o.etapa ? ' selected' : ''}>${ETAPA_TXT[e]}</option>`).join('')}</select> <span class="muted">${esc(o.origen)} · ${fecha(o.creado)}</span> <button class="enlace" data-op-quitar="${o.id}" title="${yo.rol === 'gerente' ? 'Eliminar' : 'Marcar como perdida'}">Quitar</button>${solDe[o.id] ? ` <button class="enlace" data-sol="${solDe[o.id]}">Ver solicitud</button>` : ''}</li>`).join('')}</ul>` : ''}</div>
       <div class="card"><h2>Historial</h2><form class="fila" id="nota"><input name="t" required placeholder="Nota o resultado de llamada" style="flex:1"><button class="b">Guardar</button></form>
         <ul class="lt">${(ev ?? []).map((e) => `<li><span class="muted">${fecha(e.creado)} · ${esc(e.canal)}${e.empleado_id ? ' · ' + esc(nombreDe(e.empleado_id)) : ''}</span><br>${esc(e.texto)}${e.enlace ? (/^https:\/\//i.test(e.enlace) ? ` · <a href="${esc(e.enlace)}" target="_blank" rel="noopener">abrir</a>` : ` · ${esc(e.enlace)}`) : ''}</li>`).join('') || '<li class="vacio">Sin historial.</li>'}</ul></div></div>`;
   m.querySelector('#volver').onclick = (e) => { e.preventDefault(); ir('clientes'); };
@@ -3140,7 +3181,9 @@ async function ficha(m, id) {
     if (t && await guardo(sb.from('tarea').insert({ ...t, persona_id: id }), 'No se pudo crear la tarea.')) aviso(`Tarea para ${nombreDe(t.asignada_a)}.`, { accion: ['Ver tareas', () => ir('agenda')] });
   };
   m.querySelector('#repSin')?.addEventListener('click', () => siniestros(m, { cliente: { id: p.id, nombre: p.nombre } }));
-  m.querySelector('#envEnl')?.addEventListener('click', () => enlaceSiniestro({ id: p.id, nombre: p.nombre }));
+  m.querySelector('#envEnl')?.addEventListener('click', () => enlaceAtencion({ id: p.id, nombre: p.nombre, tipo_doc: p.tipo_doc }));
+  m.querySelectorAll('[data-cot]').forEach((b) => b.onclick = () => enlaceAtencion({ id: p.id, nombre: p.nombre, tipo_doc: p.tipo_doc }, b.dataset.cot));
+  m.querySelectorAll('[data-sol]').forEach((b) => b.onclick = () => verSolicitud(b.dataset.sol));
   m.querySelectorAll('[data-sin]').forEach((a) => a.onclick = (e) => { e.preventDefault(); ir('siniestro/' + a.dataset.sin); });
   m.querySelector('#nota').onsubmit = async (e) => {
     e.preventDefault();
@@ -3734,7 +3777,7 @@ async function agente(m, f = {}) {
   const on = Object.fromEntries((ps ?? []).map((p) => [p.clave, +p.valor === 1])), p = d.personas.find((x) => x.email === f.quien) ?? d.personas[0], lect = Object.values(d.lectura);
   const interruptor = (k, t, sub) => `<label class="fila" style="align-items:flex-start;flex-wrap:nowrap;gap:10px;margin:0 0 12px"><input type="checkbox" data-int="${k}"${on[k] ? ' checked' : ''} style="margin-top:4px"><span><b>${t}</b><br><span class="muted">${sub}</span></span></label>`;
   m.innerHTML = `<div class="cab"><h1>Agente diario</h1><span class="chip ${on.agente_envio ? 'ok' : 'alerta'}">${on.agente_envio ? 'Encendido' : 'En prueba: no envía nada'}</span></div>
-    <div class="grid2"><div class="card"><h2>Qué puede hacer</h2>${interruptor('agente_tareas', 'Crear tareas y siniestros', 'Lo que encuentra en el correo y la cartera entra al CRM con su responsable. Se cierra solo cuando se responde o se paga.')}${interruptor('agente_respuestas', 'Escribir las respuestas', 'Deja redactado el correo de cada tarea. Nada sale hasta que la persona responsable lo apruebe en Tareas.')}${interruptor('agente_envio', 'Enviar el correo de las 6:30', 'A cada persona del equipo, de lunes a viernes, sin festivos.')}${interruptor('tickets_beta', 'Tickets (prueba beta)', 'Cada solicitud que llega a info@ recibe un número y se sigue en Gerencia, Tickets. No le escribe nada al cliente. Apagado, no se crean ni se muestran.')}${on.tickets_beta ? interruptor('tickets_equipo', 'Mostrar los tickets a todo el equipo', 'Apagado, solo gerencia los ve.') : ''}${interruptor('enlaces_equipo', 'Enlace de siniestro (prueba): lo envía todo el equipo', 'La página que el cliente llena para reportar su siniestro. Apagado, solo gerencia puede enviarla.')}${d.ia ? `<p style="margin:0"><b>IA</b> <span class="chip ${d.ia.error ? 'mal' : d.ia.correos ? 'ok' : 'alerta'}">${d.ia.error ? (/401|x-api-key/.test(d.ia.error) ? 'La llave no sirve' : /credit/.test(d.ia.error) ? 'Sin saldo' : 'Con fallas') : d.ia.correos ? 'Bien' : 'Sin usar'}</span><br><span class="muted">${d.ia.correos ?? 0} correos leídos este mes · ${(d.ia.usd ?? 0).toFixed(2)} de ${d.ia.tope} USD. Si falla o llega al tope, sigue con reglas.</span></p>` : ''}</div>
+    <div class="grid2"><div class="card"><h2>Qué puede hacer</h2>${interruptor('agente_tareas', 'Crear tareas y siniestros', 'Lo que encuentra en el correo y la cartera entra al CRM con su responsable. Se cierra solo cuando se responde o se paga.')}${interruptor('agente_respuestas', 'Escribir las respuestas', 'Deja redactado el correo de cada tarea. Nada sale hasta que la persona responsable lo apruebe en Tareas.')}${interruptor('agente_envio', 'Enviar el correo de las 6:30', 'A cada persona del equipo, de lunes a viernes, sin festivos.')}${interruptor('tickets_beta', 'Tickets (prueba beta)', 'Cada solicitud que llega a info@ recibe un número y se sigue en Gerencia, Tickets. No le escribe nada al cliente. Apagado, no se crean ni se muestran.')}${on.tickets_beta ? interruptor('tickets_equipo', 'Mostrar los tickets a todo el equipo', 'Apagado, solo gerencia los ve.') : ''}${interruptor('enlaces_equipo', 'Enlaces de atención (prueba): los envía todo el equipo', 'La página que el cliente llena para reportar su siniestro o pedir su cotización de salud o de vida. Apagado, solo gerencia puede enviarla.')}${d.ia ? `<p style="margin:0"><b>IA</b> <span class="chip ${d.ia.error ? 'mal' : d.ia.correos ? 'ok' : 'alerta'}">${d.ia.error ? (/401|x-api-key/.test(d.ia.error) ? 'La llave no sirve' : /credit/.test(d.ia.error) ? 'Sin saldo' : 'Con fallas') : d.ia.correos ? 'Bien' : 'Sin usar'}</span><br><span class="muted">${d.ia.correos ?? 0} correos leídos este mes · ${(d.ia.usd ?? 0).toFixed(2)} de ${d.ia.tope} USD. Si falla o llega al tope, sigue con reglas.</span></p>` : ''}</div>
       <div class="card scroll"><h2>Buzones</h2>${lect.length ? `<table><tr><th>Buzón</th><th>Última lectura</th><th>Estado</th></tr>${lect.map((b) => `<tr><td>${esc(b.buzon.split('@')[0])}</td><td>${cuandoFue(b.cuando)}</td><td>${b.ok ? '<span class="chip ok">Bien</span>' : `<span class="chip mal">${esc(b.error)}</span>`}</td></tr>`).join('')}</table>` : '<p class="vacio">Todavía no ha leído ningún buzón.</p>'}</div></div>
     ${I ? `<div class="card scroll"><h2>Inteligencia artificial <span class="chip ${nv ? 'ok' : ''}">${nv ? 'Modelos abiertos de NVIDIA' : 'Claude (Anthropic)'}</span></h2>${intIA('ia_proveedor', nv, 'Usar modelos abiertos de NVIDIA', 'El agente, las carátulas del correo y la lectura de pólizas corren en modelos abiertos, sin costo por uso. Apagado, vuelven a Claude.')}${intIA('asistente_cliente', I.asistente_cliente === 'on', 'Asistente para clientes en el portal', 'Los clientes pueden preguntar por sus seguros dentro del portal. Responde solo con los datos de cada cliente. Apagado, solo lo ves tú al abrir el portal de un cliente.')}${intIA('ia_imagenes', I.imagenes !== 'nvidia', 'Leer los documentos escaneados con Claude', 'NVIDIA no está leyendo imágenes. Encendido, los escaneados los lee Claude (centavos por documento, dentro del tope de la lectura). Apagado, esperan a que NVIDIA los pueda leer.')}
       ${usoIA.length ? `<table><tr><th>Trabajo (últimos 7 días)</th><th>Modelo más usado</th><th class="n">Llamadas</th><th class="n">Fallidas</th><th class="n">Tokens</th></tr>${usoIA.map((u) => `<tr><td>${esc(IA_TRABAJO[u.trabajo] ?? u.trabajo)}</td><td>${esc(Object.entries(u.modelos).sort((a, b) => b[1] - a[1])[0][0].split('/').pop())}</td><td class="n">${num(u.llamadas)}</td><td class="n">${num(u.fallas)}</td><td class="n">${num(u.tokens)}</td></tr>`).join('')}</table>` : '<p class="vacio">Todavía no hay uso registrado.</p>'}

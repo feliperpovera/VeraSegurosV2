@@ -150,7 +150,7 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
   const gente = async () => ({ p1: { id: 'p1', nombre: 'Ana', cedula: '123' }, pp: { id: 'pp', nombre: 'Cliente de Prueba Vera', cedula: '1000000000' } });
   const base = ['const esc = ', 'const cop = ', 'const hoy = ', 'const diasHasta = ', 'const diasEntre = '].map((k) => toma('\n' + k, '\n')).join('\n') + toma('\nasync function todas(', '\n}\n') + '\n}\n';
   const hacer = (ver) => new Function('sb', 'recordado', 'verEnlaces', 'personas', 'masDias', 'nombreDe', 'sugerencias', 'ir', 'enlazar', 'aviso', 'preguntar', 'guardo', 'tiemposCompania', 'tkCuando', 'location',
-    base + toma('\nconst ESTADO_SIN', '\n// Enlaces de atención') + toma('\nconst URL_ENLACE', '\nasync function enlaceSiniestro(') + toma('\nasync function siniestros(', '\n}\n') + '\n}\nreturn siniestros;')(
+    base + toma('\nconst ESTADO_SIN', '\n// Enlaces de atención') + toma('\nconst URL_ENLACE', '\nasync function enlaceAtencion(') + toma('\nasync function siniestros(', '\n}\n') + '\n}\nreturn siniestros;')(
     sbS, {}, ver, gente, () => '2026-01-01', (id) => id === 'e1' ? 'Asesor Uno' : '—', () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => '', () => 'ayer', { origin: 'https://veraseguros.com' });
   await hacer(true)(mS);
   assert(mS.innerHTML.includes('Enlaces enviados sin llenar · 2') && mS.innerHTML.includes('Sin abrir') && mS.innerHTML.includes('Vencido') && mS.innerHTML.includes('por Asesor Uno') && mS.innerHTML.includes(`data-cop="${'a'.repeat(32)}"`)
@@ -169,7 +169,7 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
       for (const k of ['select', 'eq', 'neq', 'is', 'gt', 'order', 'limit']) o[k] = () => o; o.single = o.maybeSingle = () => (o.uno = true, o); o.insert = (x) => (anota.insert = x, d[t] = { ...fila, ...x, enviado: null, vence: dia(168) }, o); return o; };
     return { from: q, rpc: async (f) => ({ data: f === 'tickets_tablero' ? [{ numero: 100036, canal: 'crm', tipo: 'siniestro', estado: 'nuevo', asunto: 'Siniestro: Choque', persona_id: 'pp', cliente: 'Cliente de Prueba Vera', asignada_a: 'e1', abierto: dia(-2) }] : [], error: null }) }; };
   const base = ['const esc = ', 'const hoy = ', 'const fecha = ', 'const fechaLarga = ', 'const diasHasta = ', 'const diasEntre = ', 'const diasDesde = '].map((k) => toma('\n' + k, '\n')).join('\n') + toma('\nconst TK_TIPO', '\nasync function tickets(')
-    + toma('\nconst ESTADO_SIN', '\n// Enlaces de atención') + toma('\nconst URL_ENLACE', '\nasync function enlaceSiniestro(');
+    + toma('\nconst ESTADO_SIN', '\n// Enlaces de atención') + toma('\nconst URL_ENLACE', '\nasync function enlaceAtencion(');
   const nombre = (id) => id === 'e1' ? 'Asesor Uno' : '—', gente = async () => ({ pp: { id: 'pp', nombre: 'Cliente de Prueba Vera', cedula: '1000000000' } }), nada = () => {};
   const mF = { innerHTML: '', querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [] };
   const ficha = (con, tk) => new Function('sb', 'personas', 'opcionesEquipo', 'nombreDe', 'verTickets', 'ir', 'guardo', 'aviso', 'verTicket', 'enlazar', 'yo', 'location', 'plural',
@@ -183,14 +183,82 @@ h = await ver('resumen', { anio: 2025 }); assert(!h.includes('Retención de clie
   // La ventana del enlace y la del ticket (se captura lo que pintarían)
   let html = ''; const ventana = async (h, alAbrir) => { html = h; alAbrir?.({ querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [], close() {} }); };
   const otras = (con, anota) => new Function('sb', 'ventana', 'nombreDe', 'aviso', 'preguntar', 'guardo', 'ir', 'yo', 'equipo', 'location', 'plural',
-    base + toma('\nasync function enlaceSiniestro(', '\n}\n') + '\n}\n' + toma('\nasync function verTicket(', '\n}\n') + '\n}\nreturn { enlaceSiniestro, verTicket };')(cliente(con, anota), ventana, nombre, nada, nada, nada, nada, { id: 'e1', nombre: 'Felipe R' }, [], { origin: 'https://veraseguros.com' }, (n, a, b) => `${n} ${n === 1 ? a : b}`);
-  const anota = {}; await otras(false, anota).enlaceSiniestro({ id: 'pp', nombre: 'Ana María <b>' }, 'pol1');
-  assert(anota.insert?.persona_id === 'pp' && anota.insert.poliza_id === 'pol1' && anota.insert.creado_por === 'e1' && html.includes(`value="https://veraseguros.com/atencion/#${T}"`) && html.includes('Hola, Ana. Soy Felipe, de Vera Seguros.')
+    base + toma('\nasync function enlaceAtencion(', '\n}\n') + '\n}\n' + toma('\nasync function verTicket(', '\n}\n') + '\n}\nreturn { enlaceAtencion, verTicket };')(cliente(con, anota), ventana, nombre, nada, nada, nada, nada, { id: 'e1', nombre: 'Felipe R' }, [], { origin: 'https://veraseguros.com' }, (n, a, b) => `${n} ${n === 1 ? a : b}`);
+  const anota = {}; await otras(false, anota).enlaceAtencion({ id: 'pp', nombre: 'Ana María <b>' }, 'siniestro', 'pol1');
+  assert(anota.insert?.persona_id === 'pp' && anota.insert.tipo === 'siniestro' && anota.insert.poliza_id === 'pol1' && anota.insert.creado_por === 'e1' && html.includes(`value="https://veraseguros.com/atencion/#${T}"`) && html.includes('Hola, Ana. Soy Felipe, de Vera Seguros.')
     && html.includes('Ana María &lt;b&gt;') && html.includes('Listo.') && !/undefined|NaN/.test(html), 'enlace: crea uno nuevo y arma el mensaje');
-  const anota2 = {}; await otras(true, anota2).enlaceSiniestro({ id: 'pp', nombre: 'Ana' }); assert(!anota2.insert && html.includes('Ya tenía uno sin llenar'), 'enlace: reutiliza el que está sin llenar');
+  const anota2 = {}; await otras(true, anota2).enlaceAtencion({ id: 'pp', nombre: 'Ana' }); assert(!anota2.insert && html.includes('Ya tenía uno sin llenar'), 'enlace: reutiliza el que está sin llenar');
   await otras(true).verTicket(100036); assert(html.includes('V-100036') && html.includes('Enlace de atención') && html.includes('Abrir el siniestro') && !html.includes('Creado en el CRM') && !/undefined|NaN/.test(html), 'ticket de un enlace');
   await otras(false).verTicket(100036); assert(html.includes('Creado en el CRM') && !html.includes('Abrir el siniestro'), 'ticket creado a mano');
   console.log('ok enlaces de atención'); }
+// Cotizaciones por enlace en el CRM: la ventana del enlace de salud y de vida, la solicitud que llenó el cliente, su ticket,
+// el tablero de ventas (tarjetas con su solicitud y enlaces sin llenar) y la ficha del cliente.
+{ const T = 'd'.repeat(32), ahora = Date.now(), dia = (h) => new Date(ahora + h * 3600e3).toISOString(), nada = () => {};
+  const nombre = (id) => id === 'e1' ? 'Asesor Uno' : id === 'e2' ? 'Julián' : '—', plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  const gente = async () => ({ p1: { id: 'p1', nombre: 'Ana' }, pp: { id: 'pp', nombre: 'Cliente de Prueba Vera', cedula: '1000000000' } });
+  const enlace = { id: 'en1', token: T, tipo: 'cotizacion_salud', persona_id: 'pp', ticket: 100040, creado: dia(-5), abierto: dia(-4.5), enviado: dia(-4), vence: dia(160), creado_por: 'e1', oportunidad_id: 'o1',
+    respuestas: { resumen: '3 personas (34, 36 y 5 años) · Medellín · Póliza de salud', reporte: 'Cotización de salud\nPersonas: 3\n<script>alert(1)</script>' }, oportunidad: { etapa: 'nuevo', producto: 'Salud', asesor_id: 'e1' } };
+  const enCurso = [{ titulo: 'Cotización de salud', asignada_a: 'e2', estado: 'parcial', espera: 'compania', nota: 'que SURA mande <la tarifa>', cerrada_at: null }];
+  const cliente = (d, anota = {}) => { const q = (t) => { const o = { uno: false, then: (ok) => ok({ data: o.uno && Array.isArray(d[t]) ? d[t][0] ?? null : d[t] ?? null, error: null }) };
+      for (const k of ['select', 'eq', 'neq', 'is', 'gt', 'gte', 'not', 'order', 'limit', 'range']) o[k] = () => o; o.single = o.maybeSingle = () => (o.uno = true, o);
+      o.insert = (x) => (anota.insert = x, d[t] = { id: 'nuevo', token: T, ...x, creado: dia(0), enviado: null, vence: dia(168) }, o); return o; };
+    return { from: q, rpc: async (f) => ({ data: f === 'tickets_tablero' ? [{ numero: 100040, canal: 'enlace', tipo: 'expedicion', estado: 'nuevo', asunto: 'Cotización de salud: 3 personas', persona_id: 'pp', cliente: 'Cliente de Prueba Vera', asignada_a: 'e2', abierto: dia(-4) }] : f === 'poliza_asegurados' ? {} : [], error: null }) }; };
+  const base = ['const esc = ', 'const hoy = ', 'const fecha = ', 'const fechaLarga = ', 'const diasHasta = ', 'const diasEntre = ', 'const diasDesde = ', 'const ETAPA_TXT = ', 'const ESPERA = '].map((k) => toma('\n' + k, '\n')).join('\n')
+    + toma('\nconst TK_TIPO', '\nasync function tickets(') + toma('\nconst URL_ENLACE', '\nasync function enlaceAtencion(');
+  let html = ''; const avisos = [], ventana = async (h, alAbrir) => { html = h; alAbrir?.({ querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [], close() {} }); };
+  const crm = (d, tk, anota) => new Function('sb', 'ventana', 'personas', 'nombreDe', 'verTickets', 'aviso', 'preguntar', 'guardo', 'ir', 'yo', 'equipo', 'location', 'plural',
+    base + toma('\nasync function enlaceAtencion(', '\n}\n') + '\n}\n' + toma('\nasync function verSolicitud(', '\n}\n') + '\n}\n' + toma('\nasync function verTicket(', '\n}\n') + '\n}\nreturn { enlaceAtencion, verSolicitud, verTicket };')(
+    cliente(d, anota), ventana, gente, nombre, tk, (t) => avisos.push(t), nada, nada, nada, { id: 'e1', nombre: 'Felipe R' }, [], { origin: 'https://veraseguros.com' }, plural);
+  // La ventana del enlace: dirección propia de cotización, mensaje según el ramo y saludo sin nombre cuando no lo hay
+  const a1 = {}; await crm({ enlace: null }, true, a1).enlaceAtencion({ id: 'pp', nombre: 'Sin nombre 3001112233' }, 'cotizacion_salud');
+  assert(a1.insert?.tipo === 'cotizacion_salud' && a1.insert.poliza_id === null && a1.insert.creado_por === 'e1' && html.includes(`value="https://veraseguros.com/atencion/cotizacion/#${T}"`) && html.includes('Enlace de cotización de salud para Sin nombre')
+    && html.includes('Hola. Soy Felipe, de Vera Seguros. En este enlace nos cuentas para quién es el seguro de salud') && html.includes('precios de referencia') && html.includes('la tarea para quien cotiza salud') && html.includes('Listo.') && !/undefined|NaN/.test(html), 'enlace de cotización de salud');
+  const a2 = {}; await crm({ enlace: null }, true, a2).enlaceAtencion({ id: 'pp', nombre: 'Empresa <X> SAS', tipo_doc: 'NIT' }, 'cotizacion_vida');
+  assert(a2.insert?.tipo === 'cotizacion_vida' && html.includes('Enlace de cotización de vida para Empresa &lt;X&gt; SAS') && html.includes('Hola. Soy Felipe') && html.includes('cotizar tu seguro de vida') && html.includes('/atencion/cotizacion/#') && !html.includes('precios de referencia') && !/undefined|NaN/.test(html), 'enlace de cotización de vida');
+  const a3 = {}; await crm({ enlace: { ...enlace, enviado: null } }, true, a3).enlaceAtencion({ id: 'pp', nombre: 'Ana Gómez' }, 'cotizacion_salud'); assert(!a3.insert && html.includes('Ya tenía uno sin llenar') && html.includes('Hola, Ana. Soy'), 'enlace de cotización: reutiliza el que está sin llenar');
+  // La solicitud: lo que contestó el cliente (sin que su texto pinte etiquetas), en qué va y quién la tiene
+  await crm({ enlace, tarea: enCurso }, true).verSolicitud('en1');
+  assert(html.includes('Cotización de salud · Cliente de Prueba Vera') && html.includes('<span class="chip">Prueba</span>') && html.includes('id="solTk" type="button">V-100040<') && html.includes('En curso: espera a la compañía') && html.includes('<b>Julián</b>')
+    && html.includes('por Asesor Uno') && html.includes('1 h después de creado') && html.includes('que SURA mande &lt;la tarifa&gt;') && html.includes('&lt;script&gt;alert(1)') && !html.includes('<script>') && html.includes('<b>3 personas (34, 36 y 5 años) · Medellín · Póliza de salud</b>')
+    && html.includes('Copiar el enlace del cliente') && !/undefined|NaN/.test(html), 'solicitud de cotización en curso');
+  await crm({ enlace, tarea: [{ ...enCurso[0], estado: 'pendiente', espera: null, nota: null }] }, false).verSolicitud('en1'); assert(html.includes('<b>Sin empezar</b>') && !html.includes('solTk') && !html.includes('<small>Falta</small>') && !/undefined|NaN/.test(html), 'solicitud sin empezar y sin acceso a tickets');
+  await crm({ enlace: { ...enlace, tipo: 'cotizacion_vida', oportunidad: { ...enlace.oportunidad, etapa: 'cotizado' } }, tarea: [{ ...enCurso[0], cerrada_at: dia(-1) }] }, true).verSolicitud('en1');
+  assert(html.includes('Cotización de vida · ') && html.includes('<small>En qué va</small><b>Cotización</b>') && !html.includes('<small>Falta</small>') && !/undefined|NaN/.test(html), 'solicitud ya presentada');
+  await crm({ enlace: { ...enlace, oportunidad: null }, tarea: [] }, true).verSolicitud('en1'); assert(html.includes('La oportunidad ya no existe') && !/undefined|NaN/.test(html), 'solicitud sin oportunidad');
+  html = ''; await crm({ enlace: { ...enlace, enviado: null }, tarea: [] }, true).verSolicitud('en1'); assert(html === '' && avisos.at(-1) === 'No se pudo abrir la solicitud.', 'un enlace sin enviar no tiene solicitud');
+  await crm({ enlace: { id: 'en1', siniestro_id: null, oportunidad_id: 'o1' }, tarea: enCurso }, true).verTicket(100040);
+  assert(html.includes('V-100040') && html.includes('Expedición') && html.includes('Enlace de atención') && html.includes('Ver la solicitud') && !html.includes('Abrir el siniestro') && !/undefined|NaN/.test(html), 'ticket de una cotización por enlace');
+
+  // Tablero de ventas: cada tarjeta que nació de un enlace abre su solicitud; la de prueba va marcada; arriba, los enlaces sin llenar
+  const ops = [{ id: 'o1', persona_id: 'pp', producto: 'Salud', origen: 'prueba', etapa: 'nuevo', asesor_id: 'e1', actualizado: dia(-4) }, { id: 'o2', persona_id: 'p1', producto: 'Vida', origen: 'enlace', etapa: 'cotizado', asesor_id: 'e2', actualizado: dia(-30) },
+    { id: 'o3', persona_id: 'p1', producto: 'Autos', origen: 'whatsapp', etapa: 'nuevo', asesor_id: 'e2', actualizado: dia(-1) }];
+  const enls = [{ ...enlace, respuestas: undefined, oportunidad: undefined }, { id: 'en2', token: 'e'.repeat(32), tipo: 'cotizacion_vida', persona_id: 'p1', creado: dia(-40), abierto: dia(-39), enviado: dia(-38), vence: dia(100), creado_por: null, oportunidad_id: 'o2' },
+    { id: 'en3', token: 'f'.repeat(32), tipo: 'cotizacion_salud', persona_id: 'p1', creado: dia(-2), abierto: null, enviado: null, vence: dia(166), creado_por: 'e1', oportunidad_id: null },
+    { id: 'en4', token: '9'.repeat(32), tipo: 'cotizacion_vida', persona_id: 'pp', creado: dia(-300), abierto: dia(-299), enviado: null, vence: dia(-130), creado_por: null, oportunidad_id: null }];
+  const mV = { innerHTML: '', querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [] };
+  const tablero = (ver) => new Function('sb', 'recordado', 'verEnlaces', 'personas', 'masDias', 'nombreDe', 'opcionesEquipo', 'opcionesOperativo', 'pilarDe', 'marcarMenu', 'pintarPilar', 'ir', 'enlazar', 'aviso', 'preguntar', 'guardo', 'gestionar', 'pedirFecha', 'verSolicitud', 'copiarTexto', 'location', 'cop', 'ESTADO_REN', 'ESTADO_END', 'ESTADO_SIN', 'ESTADO_CAR', 'yo',
+    ['const esc = ', 'const hoy = ', 'const fechaLarga = ', 'const diasDesde = ', 'const ETAPA_TXT = ', 'const tkCuando = ', 'const URL_ENLACE = '].map((k) => toma('\n' + k, '\n')).join('\n') + toma('\nasync function todas(', '\n}\n') + '\n}\nlet tableroVisto = "ventas";'
+      + toma('\nfunction tableros(', '\n}\n') + '\n}\n' + toma('\nasync function tareas(', '\n}\n') + '\n}\nreturn tareas;')(
+    cliente({ oportunidad: ops, enlace: enls }), {}, ver, gente, () => '2026-01-01', nombre, () => '', () => '', () => '', nada, nada, nada, nada, nada, nada, nada, nada, nada, nada, nada, { origin: 'https://veraseguros.com' }, (v) => '$' + v, {}, {}, {}, {}, { id: 'e1', rol: 'gerente' });
+  await tablero(true)(mV, { tablero: 'ventas', resp: '', ramo: '' }); let hv = mV.innerHTML;
+  assert(hv.includes('Enlaces de cotización sin llenar · 2') && hv.includes('Sin abrir') && hv.includes('Vencido') && hv.includes(`data-cop="${'f'.repeat(32)}" data-tipo="cotizacion_salud"`) && hv.includes('· Vida · creado') && hv.includes('por Asesor Uno')
+    && (hv.match(/data-sol="en[12]"/g) ?? []).length === 2 && !hv.includes('data-sol="en3"') && (hv.match(/<span class="chip">Prueba<\/span>/g) ?? []).length === 1 && hv.includes('Salud · prueba · <button') && hv.includes('Autos · whatsapp</div>') && !/undefined|NaN/.test(hv), 'ventas: solicitudes y enlaces sin llenar');
+  await tablero(false)(mV, { tablero: 'ventas', resp: '', ramo: '' }); hv = mV.innerHTML; assert(!hv.includes('sin llenar') && (hv.match(/data-sol=/g) ?? []).length === 2 && !/undefined|NaN/.test(hv), 'ventas: quien no envía enlaces igual abre las solicitudes');
+
+  // Ficha del cliente: se ejecuta de verdad con lo demás simulado (cualquier ayudante que no esté aquí devuelve texto vacío)
+  const pedidos = [], mC = { innerHTML: '', querySelector: () => ({ addEventListener() {} }), querySelectorAll: (q) => (pedidos.push(q), []) };
+  const fichaCon = (ver) => { const propio = { sb: cliente({ persona: { id: 'pp', nombre: 'Cliente de Prueba Vera', cedula: '1000000000', tipo_doc: 'CC' }, produccion: [], evento: [], documento_cliente: [], cliente_resumen: null, biblioteca_vigencia: [],
+        oportunidad: [{ id: 'o1', producto: 'Salud', etapa: 'nuevo', origen: 'prueba', creado: dia(-4) }, { id: 'o9', producto: 'Autos', etapa: 'cotizado', origen: 'whatsapp', creado: dia(-90) }], enlace: [{ id: 'en1', oportunidad_id: 'o1' }] }),
+      verEnlaces: ver, soyMaestro: false, yo: { id: 'e1', rol: 'gerente', nombre: 'Felipe R' }, I: {}, tarjetaCasos: async () => ({ html: '', abiertos: 0 }), aseguradoEn: async () => '', segurosDe: (v) => v, hoy: () => '2026-12-30',
+      ETAPAS: ['nuevo', 'contactado', 'cotizado', 'expedicion', 'emitido', 'perdido'], RAMOS_POL: ['Autos', 'Salud', 'Vida'], nombreDe: nombre,
+      ...new Function(['const esc = ', 'const ETAPA_TXT = ', 'const fecha = '].map((k) => toma('\n' + k, '\n')).join('\n') + '\nreturn { esc, ETAPA_TXT, fecha };')() }; // lo real que usa la tarjeta de oportunidades
+    const mundo = new Proxy(propio, { has: () => true, get: (o, k) => k === Symbol.unscopables ? undefined : k in o ? o[k] : k in globalThis ? globalThis[k] : () => '' });
+    return new Function('mundo', 'with (mundo) { ' + toma('\nasync function ficha(', '\n}\n') + '\n}\nreturn ficha; }')(mundo); };
+  await fichaCon(true)(mC, 'pp'); let hc = mC.innerHTML, trozo = hc.slice(hc.indexOf('<h2>Oportunidades</h2>'), hc.indexOf('<h2>Historial</h2>'));
+  assert(trozo.includes('Enviar enlace de cotización:') && trozo.includes('data-cot="cotizacion_salud">Salud<') && trozo.includes('data-cot="cotizacion_vida">Vida<') && (trozo.match(/data-sol="en1">Ver solicitud</g) ?? []).length === 1
+    && trozo.includes('data-op-quitar="o9"') && trozo.includes('<option value="cotizado" selected>Cotización</option>') && trozo.includes('prueba · ') && pedidos.includes('[data-cot]') && pedidos.includes('[data-sol]') && !/undefined|NaN/.test(trozo), 'ficha del cliente: enlaces de cotización y solicitud');
+  await fichaCon(false)(mC, 'pp'); hc = mC.innerHTML; assert(!hc.includes('Enviar enlace de cotización') && hc.includes('data-sol="en1">Ver solicitud<'), 'ficha del cliente: sin permiso no envía enlaces, pero ve la solicitud');
+  console.log('ok cotizaciones por enlace'); }
 console.log('HUMO_OK');
 // Embudo de autos: 5 personas, una por paso (la 5 compró sin marcar interés y cuenta en todos los pasos).
 { const dia = (d) => new Date(Date.now() - d * 864e5).toISOString(), caso = (tel, x) => ({ tel, nombre: 'C' + tel, origen: 'Orgánico', canal: 'Cotizador web', producto: 'Autos', estado: 'cotizado', inicio: dia(5), ultima: dia(1), ...x });

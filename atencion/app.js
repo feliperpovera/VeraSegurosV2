@@ -1,11 +1,14 @@
 "use strict";
-// Enlace de atención de Vera Seguros: el cliente cuenta su siniestro en tres pasos y después ve aquí mismo en qué va su caso.
+// Enlace de atención de Vera Seguros. Según el enlace que le mandó el equipo, el cliente cuenta su siniestro (tres pasos)
+// o pide su cotización de salud o de vida (dos pasos), y después ve aquí mismo en qué va.
 // El token viaja en el fragmento de la dirección (#…): no llega al servidor de la página ni a ninguna estadística (esta página no carga ninguna).
-// Las preguntas son una propuesta para probar con quien lleva siniestros: se cambian en TIPOS (cada tipo trae sus preguntas y los documentos que pide).
-// No pide diagnósticos ni historia clínica. Lo que se escribe queda guardado en este celular hasta enviarlo, por si la persona se interrumpe.
+// Las preguntas son una propuesta para probar con quien lleva cada tema: las de siniestros están en TIPOS (cada tipo trae sus preguntas y los
+// documentos que pide) y las de cotización en la sección «cotizaciones». No se piden diagnósticos, enfermedades ni historia clínica.
+// Lo que se escribe queda guardado en este celular hasta enviarlo, por si la persona se interrumpe.
 const API = "https://cwfvqusyvfdohjmgefli.supabase.co/functions/v1/atencion";
 const WA = "573156705627";
 const MAX = 8 * 1024 * 1024;
+const BASE = document.currentScript ? document.currentScript.src : location.href; // de aquí cuelgan las tarifas de referencia de salud
 const token = (location.hash.slice(1).match(/^[0-9a-f]{32}$/) || [""])[0];
 const app = document.getElementById("app");
 
@@ -43,12 +46,26 @@ const TIPOS = [
     docs: ["Reclamación o demanda, si la recibiste", "Fotos o soportes de lo que pasó"] },
   { k: "otro", n: "Otra cosa", ramos: [], preguntas: [], docs: ["Fotos o documentos que ayuden a entender lo que pasó"] },
 ];
+// Cotizaciones: las opciones que se ofrecen. Propuesta para validar con quien cotiza salud y vida.
+const QUIEN = ["Yo", "Mi pareja", "Hijo o hija", "Papá o mamá", "Otra persona"];
+const SEXO = [["F", "Mujer"], ["M", "Hombre"]];
+const BUSCA = [["poliza", "Póliza de salud"], ["prepagada", "Medicina prepagada"], ["complementario", "Plan complementario de mi EPS"], ["asesoria", "No sé, quiero que me asesoren"]];
+const EPS = ["EPS Sura", "Nueva EPS", "Sanitas", "Salud Total", "Compensar", "Famisanar", "Coosalud", "Savia Salud", "Otra", "No tengo EPS"];
+const CIUDADES = ["Medellín", "Envigado", "Itagüí", "Bello", "Sabaneta", "Rionegro", "Bogotá", "Cali", "Barranquilla", "Cartagena", "Bucaramanga", "Pereira", "Manizales"];
+const FUMA = ["No", "Sí", "Prefiero decirlo después"];
+const VALOR = ["$100 millones", "$200 millones", "$300 millones", "$500 millones", "Otro valor", "No sé, asesórenme"];
+const PROTEGE = ["Mi pareja e hijos", "Mis hijos", "Mi pareja", "Mis papás", "Otra persona"];
+const MAX_PERSONAS = 8;
+
 const ERR = {
   cuando: "Revisa la fecha y la hora: no puede ser en el futuro.", lugar: "Dinos dónde pasó.", relato: "Cuéntanos un poco más: con una o dos frases basta.", tipo: "Elige qué pasó.",
   autoriza: "Para enviarlo necesitamos tu autorización.", tope: "ya subiste el máximo de archivos de este caso", cerrado: "este caso ya está cerrado", grande: "pesa más de 8 MB",
   tipo_archivo: "solo recibimos fotos o PDF", red: "No pudimos enviarlo: revisa tu conexión a internet e inténtalo de nuevo. Lo que escribiste sigue aquí.", fallo: "Algo falló de nuestro lado. Inténtalo de nuevo en un momento.",
+  personas: "Revisa la edad y el sexo de cada persona.", ciudad: "Dinos en qué ciudad viven.", busca: "Elige qué tipo de plan buscas.", edad: "Escribe tu edad en años: entre 18 y 85.", ocupacion: "Dinos a qué te dedicas.", elige: "Elige una opción.",
 };
 const CHIP = { reportado: ["En revisión", "gris"], documentos: ["Faltan documentos", "ambar"], compania: ["En la aseguradora", "gris"], ajuste: ["En ajuste", "gris"], aprobado: ["Aprobado", "verde"], pagado: ["Pagado", "verde"], objetado: ["Objetado", "rojo"] };
+const CHIP_COT = { revision: ["En revisión", "gris"], faltan_datos: ["Falta un dato tuyo", "ambar"], preparando: ["En preparación", "gris"], aseguradoras: ["En las aseguradoras", "gris"], presentada: ["Cotización lista", "verde"],
+  expedicion: ["Expidiendo tu póliza", "verde"], expedida: ["Póliza expedida", "verde"], cerrada: ["Cerrada", "gris"] };
 
 /* ---------- utilidades ---------- */
 function h(etiqueta, atributos, ...hijos) {
@@ -73,15 +90,22 @@ const fechaHora = (iso) => iso ? new Date(iso).toLocaleString("es-CO", { day: "n
 const fechaDia = (dia) => dia ? new Date(dia + "T12:00:00").toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" }) : "";
 const peso = (n) => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1).replace(".", ",")} MB`;
 const cuantos = (n) => n === 1 ? "1 archivo" : `${n} archivos`;
+const edadDe = (v) => /^\d{1,2}$/.test(String(v).trim()) ? +v : null; // años cumplidos, de 0 a 99
+const miles = (v) => { const d = String(v).replace(/\D/g, "").slice(0, 9); return d ? Number(d).toLocaleString("es-CO") : ""; };
 
 /* ---------- estado ---------- */
-let datos = null, vista = "", subiendo = false, paso = 0;
-let r = { tipo: "", poliza_id: "", relato: "", cuando: "", lugar: "", gps: null, p: {}, autoriza: false };
+// clase: de qué es el enlace mientras el servidor no lo ha dicho (por la dirección). Sirve para los mensajes de un enlace que no abre.
+let datos = null, vista = "", subiendo = false, paso = 0, clase = /\/cotizacion\//.test(location.pathname) ? "cotizacion" : "siniestro";
+let r = { tipo: "", poliza_id: "", relato: "", cuando: "", lugar: "", gps: null, p: {}, autoriza: false, // siniestro
+  personas: [{ quien: "Yo", edad: "", sexo: "" }], ciudad: "", busca: "", eps: "", plan: "", plan_cual: "", presupuesto: "", nota: "", // salud
+  edad: "", ocupacion: "", fuma: "", valor: "", valor_otro: "", protege: "", credito: "", credito_con: "" }; // vida
 const archivos = {}; // por documento pedido: los archivos elegidos (no se guardan en el celular: si se interrumpe, se eligen de nuevo)
 const LLAVE = "vera-atencion:" + token;
 const guarda = () => { try { localStorage.setItem(LLAVE, JSON.stringify({ r: { ...r, autoriza: false }, paso })); } catch { /* sin almacenamiento */ } };
 function recupera() {
-  try { const g = JSON.parse(localStorage.getItem(LLAVE) || "null"); if (g && g.r) { r = { ...r, ...g.r, p: g.r.p || {}, autoriza: false }; paso = Math.min(Math.max(+g.paso || 0, 0), 2); } } catch { /* borrador dañado: se empieza de cero */ }
+  try { const g = JSON.parse(localStorage.getItem(LLAVE) || "null"); if (g && g.r) { r = { ...r, ...g.r, p: g.r.p || {}, autoriza: false }; paso = Math.min(Math.max(+g.paso || 0, 0), FORM[datos.tipo].pasos.length - 1); } } catch { /* borrador dañado: se empieza de cero */ }
+  r.personas = (Array.isArray(r.personas) && r.personas.length ? r.personas : [{}]).slice(0, MAX_PERSONAS).map((x) => ({ quien: x && QUIEN.includes(x.quien) ? x.quien : "Yo", edad: x && x.edad != null ? String(x.edad).replace(/\D/g, "").slice(0, 2) : "", sexo: x && (x.sexo === "F" || x.sexo === "M") ? x.sexo : "" }));
+  if (datos.tipo !== "siniestro") return;
   if (!TIPOS.some((t) => t.k === r.tipo)) { r.tipo = ""; paso = 0; }
   if (r.poliza_id && !datos.polizas.some((p) => p.id === r.poliza_id)) r.poliza_id = "";
 }
@@ -96,13 +120,14 @@ function pinta(...nodos) {
 }
 function mensaje(titulo, texto, accion) {
   vista = "mensaje";
-  pinta(h("section", { class: "at-caja at-centro" }, h("h1", {}, titulo), h("p", { class: "at-texto" }, texto), accion || botonWa("Escríbenos por WhatsApp", "Hola, necesito ayuda con el enlace de mi siniestro.")));
+  pinta(h("section", { class: "at-caja at-centro" }, h("h1", {}, titulo), h("p", { class: "at-texto" }, texto),
+    accion || botonWa("Escríbenos por WhatsApp", clase === "cotizacion" ? "Hola, necesito ayuda con el enlace de mi cotización." : "Hola, necesito ayuda con el enlace de mi siniestro.")));
 }
 
 /* ---------- campos ---------- */
-function opciones(nombre, titulo, lista, valor, alCambiar, corta) {
+function opciones(nombre, titulo, lista, valor, alCambiar, corta) { // corta: true reparte las opciones en columnas; "dos", en dos columnas iguales
   return h("fieldset", { id: "f-" + nombre }, h("legend", {}, titulo),
-    h("div", { class: "at-ops" + (corta ? " corta" : "") }, lista.map(([v, t]) => h("label", { class: "at-op" },
+    h("div", { class: "at-ops" + (corta ? ` ${corta === true ? "corta" : corta}` : "") }, lista.map(([v, t]) => h("label", { class: "at-op" },
       h("input", { type: "radio", name: nombre, value: v, checked: v === valor, onchange: () => alCambiar(v) }), h("span", {}, t)))));
 }
 function campo(nombre, titulo, atributos, ayuda) {
@@ -111,45 +136,63 @@ function campo(nombre, titulo, atributos, ayuda) {
   if (area) el.value = value || "";
   return h("div", { class: "at-campo", id: "f-" + nombre }, h("label", { for: id }, titulo), el, ayuda ? h("p", { class: "at-ayuda", id: id + "-a" }, ayuda) : null);
 }
-function marcar(nombre, texto) {
+function lista(nombre, titulo, valores, valor, alCambiar, vacia) {
+  const id = "c-" + nombre;
+  return h("div", { class: "at-campo", id: "f-" + nombre }, h("label", { for: id }, titulo),
+    h("select", { id, name: nombre, onchange: (e) => alCambiar(e.target.value) }, vacia ? h("option", { value: "" }, vacia) : null, valores.map((o) => h("option", { value: o, selected: o === valor }, o))));
+}
+// Una pregunta de opciones con un campo que aparece según la respuesta (¿cuál?, ¿con quién?).
+function conDetalle(pregunta, cuando, detalle) {
+  const extra = h("div", {}); let visto = null;
+  const pintar = () => { const v = !!cuando(); if (v !== visto) { visto = v; extra.replaceChildren(...(v ? [detalle()] : [])); } };
+  pintar(); pregunta.append(extra); pregunta.addEventListener("change", pintar);
+  return pregunta;
+}
+const escribe = (k) => (e) => { r[k] = e.target.value; guarda(); };
+const elige = (k) => (v) => { r[k] = v; guarda(); };
+function marcar(nombre, texto, foco) { // foco: el campo que recibe el cursor, si no es el primero del grupo
   const f = document.getElementById("f-" + nombre); if (!f) return;
   f.classList.add("at-mal");
   let e = f.querySelector(":scope > .at-err"); if (!e) { e = h("p", { class: "at-err", role: "alert" }); f.append(e); }
   e.textContent = texto;
-  const c = f.querySelector("input, textarea"); if (c) c.focus({ preventScroll: true });
+  const c = (foco && document.getElementById(foco)) || f.querySelector("input, textarea, select"); if (c) c.focus({ preventScroll: true });
   f.scrollIntoView({ block: "center" });
 }
 const limpia = (f) => { f.classList.remove("at-mal"); const e = f.querySelector(":scope > .at-err"); if (e) e.remove(); };
 const desmarcar = () => app.querySelectorAll(".at-mal").forEach(limpia);
 const alCorregir = (e) => { const f = e.target.closest(".at-mal"); if (f) limpia(f); }; // el error se va en cuanto la persona corrige ese campo
+const consentimiento = (para) => [h("div", { id: "f-autoriza" }, h("label", { class: "at-check" }, h("input", { type: "checkbox", checked: r.autoriza, onchange: (e) => { r.autoriza = e.target.checked; } }),
+  h("span", {}, `Autorizo a Vera Seguros a usar estos datos${para}, según su `, h("a", { href: "/politica-tratamiento-datos.html", target: "_blank", rel: "noopener" }, "política de tratamiento de datos"), "."))),
+  h("div", { id: "f-envio" })];
 
-/* ---------- paso 1: qué pasó ---------- */
+/* ---------- siniestro, paso 1: qué pasó ---------- */
+const tipoSin = () => TIPOS.find((t) => t.k === r.tipo);
 // Con qué seguro: si el enlace ya lo trae o el cliente solo tiene uno de ese ramo, no se pregunta.
 function polizasPara(tipo) {
   if (datos.poliza || !tipo) return { fija: datos.poliza || null, lista: [] };
   const suyas = datos.polizas.filter((p) => tipo.ramos.includes(p.ramo));
   if (suyas.length === 1) return { fija: suyas[0], lista: [] };
-  const lista = suyas.length ? suyas : datos.polizas;
-  return { fija: null, lista: lista.length > 8 ? [] : lista };
+  const todas = suyas.length ? suyas : datos.polizas;
+  return { fija: null, lista: todas.length > 8 ? [] : todas };
 }
 function paso1() {
   const seguro = h("div", { id: "at-seguro" });
   const pintaSeguro = () => {
-    const { fija, lista } = polizasPara(TIPOS.find((t) => t.k === r.tipo));
+    const { fija, lista: varias } = polizasPara(tipoSin());
     if (fija && !datos.poliza) r.poliza_id = fija.id;
     seguro.replaceChildren(...(fija ? [h("p", { class: "at-fijo" }, "Seguro: ", h("b", {}, fija.texto))]
-      : lista.length ? [opciones("poliza", "¿Con cuál seguro?", [...lista.map((p) => [p.id, p.texto]), ["", "No estoy seguro"]], r.poliza_id, (v) => { r.poliza_id = v; guarda(); })] : []));
+      : varias.length ? [opciones("poliza", "¿Con cuál seguro?", [...varias.map((p) => [p.id, p.texto]), ["", "No estoy seguro"]], r.poliza_id, elige("poliza_id"))] : []));
   };
   pintaSeguro();
   return [
     opciones("tipo", "Elige lo que más se parece", TIPOS.map((t) => [t.k, t.n]), r.tipo, (v) => { r.tipo = v; r.p = {}; r.poliza_id = ""; pintaSeguro(); guarda(); }),
     seguro,
-    campo("relato", "Cuéntanos con tus palabras qué pasó", { area: true, value: r.relato, rows: 5, maxlength: 4000, oninput: (e) => { r.relato = e.target.value; guarda(); } },
+    campo("relato", "Cuéntanos con tus palabras qué pasó", { area: true, value: r.relato, rows: 5, maxlength: 4000, oninput: escribe("relato") },
       "Puedes dictarlo con el micrófono del teclado. No incluyas diagnósticos ni historia clínica."),
   ];
 }
 
-/* ---------- paso 2: cuándo y dónde ---------- */
+/* ---------- siniestro, paso 2: cuándo y dónde ---------- */
 function pregunta(q) {
   const extra = h("div", {});
   const pintaExtra = () => { const m = q.mas && q.mas[r.p[q.k]]; extra.replaceChildren(...(m ? [campo(m.k, m.t, { type: "text", value: r.p[m.k] || "", maxlength: 120, oninput: (e) => { r.p[m.k] = e.target.value; guarda(); } })] : [])); };
@@ -157,7 +200,7 @@ function pregunta(q) {
   pintaExtra(); f.append(extra);
   return f;
 }
-function paso2(tipo) {
+function paso2() {
   const aviso = h("p", { class: "at-ayuda", role: "status" }, r.gps ? "Ubicación guardada." : "");
   const ubicar = () => {
     if (!navigator.geolocation) { aviso.textContent = "Este celular no comparte la ubicación. Escribe la dirección o un punto de referencia."; return; }
@@ -166,17 +209,17 @@ function paso2(tipo) {
       () => { aviso.textContent = "No pudimos leer tu ubicación. Escribe la dirección o un punto de referencia."; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   };
   return [
-    campo("cuando", "¿Cuándo pasó?", { type: "datetime-local", value: r.cuando, max: ahoraLocal(), oninput: (e) => { r.cuando = e.target.value; guarda(); } }, "Fecha y hora. Si no recuerdas la hora exacta, pon una aproximada."),
-    campo("lugar", "¿Dónde pasó?", { type: "text", value: r.lugar, maxlength: 300, placeholder: "Dirección o punto de referencia, y ciudad", oninput: (e) => { r.lugar = e.target.value; guarda(); } }),
+    campo("cuando", "¿Cuándo pasó?", { type: "datetime-local", value: r.cuando, max: ahoraLocal(), oninput: escribe("cuando") }, "Fecha y hora. Si no recuerdas la hora exacta, pon una aproximada."),
+    campo("lugar", "¿Dónde pasó?", { type: "text", value: r.lugar, maxlength: 300, placeholder: "Dirección o punto de referencia, y ciudad", oninput: escribe("lugar") }),
     h("div", { class: "at-campo" }, h("button", { type: "button", class: "boton secundario chico", onclick: ubicar }, ico("pin"), "Sigo en el lugar: usar mi ubicación"), aviso),
-    tipo.preguntas.map(pregunta),
+    tipoSin().preguntas.map(pregunta),
   ];
 }
 
-/* ---------- paso 3: fotos y documentos ---------- */
-function revisar(lista) {
+/* ---------- siniestro, paso 3: fotos y documentos ---------- */
+function revisar(elegidos) {
   const ok = [], mal = [];
-  for (const f of lista) {
+  for (const f of elegidos) {
     const foto = /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name), pdf = f.type === "application/pdf";
     if (!foto && !pdf) mal.push(`${f.name}: ${ERR.tipo_archivo}.`);
     else if (f.size > (pdf ? MAX : 5 * MAX)) mal.push(`${f.name}: ${ERR.grande}.`);
@@ -185,69 +228,163 @@ function revisar(lista) {
   return { ok, mal: mal.join(" ") };
 }
 function ranura(d) {
-  const lista = h("ul", { class: "at-arch" }), mal = h("p", { class: "at-err", role: "alert", hidden: true });
-  const pintar = () => lista.replaceChildren(...(archivos[d] || []).map((f, i) => h("li", {}, h("span", {}, f.name), h("small", {}, peso(f.size)),
+  const puestos = h("ul", { class: "at-arch" }), mal = h("p", { class: "at-err", role: "alert", hidden: true });
+  const pintar = () => puestos.replaceChildren(...(archivos[d] || []).map((f, i) => h("li", {}, h("span", {}, f.name), h("small", {}, peso(f.size)),
     h("button", { type: "button", class: "at-quita", "aria-label": `Quitar ${f.name}`, onclick: () => { archivos[d].splice(i, 1); pintar(); } }, ico("x")))));
   const entrada = h("input", { type: "file", accept: "image/*,application/pdf", multiple: true, "aria-label": `Agregar: ${d}`, onchange: (e) => {
     const x = revisar([...e.target.files]); e.target.value = "";
     archivos[d] = [...(archivos[d] || []), ...x.ok].slice(0, 10); mal.hidden = !x.mal; mal.textContent = x.mal; pintar();
   } });
   pintar();
-  return h("div", { class: "at-doc" }, h("div", { class: "at-doc-cab" }, h("b", {}, d), h("span", { class: "boton secundario chico at-sube" }, ico("mas"), "Agregar", entrada)), lista, mal);
+  return h("div", { class: "at-doc" }, h("div", { class: "at-doc-cab" }, h("b", {}, d), h("span", { class: "boton secundario chico at-sube" }, ico("mas"), "Agregar", entrada)), puestos, mal);
 }
-function paso3(tipo) {
+function paso3() {
   return [
     h("p", { class: "at-texto" }, "Súbelos ahora si los tienes a la mano. Si no, puedes enviarlos después en este mismo enlace."),
-    tipo.docs.map(ranura),
-    h("div", { id: "f-autoriza" }, h("label", { class: "at-check" }, h("input", { type: "checkbox", checked: r.autoriza, onchange: (e) => { r.autoriza = e.target.checked; } }),
-      h("span", {}, "Autorizo a Vera Seguros a usar estos datos y documentos para atender mi siniestro y tramitarlo ante la aseguradora, según su ",
-        h("a", { href: "/politica-tratamiento-datos.html", target: "_blank", rel: "noopener" }, "política de tratamiento de datos"), "."))),
-    h("div", { id: "f-envio" }),
+    tipoSin().docs.map(ranura),
+    consentimiento(" y documentos para atender mi siniestro y tramitarlo ante la aseguradora"),
   ];
 }
-
-/* ---------- el formulario ---------- */
 const VALIDA = [
   () => !r.tipo ? ["tipo", ERR.tipo] : r.relato.trim().length < 10 ? ["relato", ERR.relato] : null,
-  (tipo) => {
+  () => {
     if (!r.cuando) return ["cuando", "Dinos cuándo pasó. Si no recuerdas la hora exacta, pon una aproximada."];
     if (r.cuando > ahoraLocal()) return ["cuando", ERR.cuando];
     if (r.lugar.trim().length < 3) return ["lugar", ERR.lugar];
-    const falta = tipo.preguntas.find((q) => !r.p[q.k]);
-    return falta ? [falta.k, "Elige una opción."] : null;
+    const falta = tipoSin().preguntas.find((q) => !r.p[q.k]);
+    return falta ? [falta.k, ERR.elige] : null;
   },
   () => r.autoriza ? null : ["autoriza", ERR.autoriza],
 ];
+function cuerpoSiniestro() {
+  const tipo = tipoSin();
+  const respuestas = tipo.preguntas.flatMap((q) => { const v = r.p[q.k], m = q.mas && q.mas[v], extra = m ? (r.p[m.k] || "").trim() : ""; return [[q.t, v], ...(extra ? [[m.t, extra]] : [])]; });
+  return { tipo: tipo.k, tipo_nombre: tipo.n, poliza_id: r.poliza_id || null, cuando: r.cuando, lugar: r.lugar, gps: r.gps, relato: r.relato, respuestas };
+}
+
+/* ---------- cotización de salud ---------- */
+// Paso 1: quiénes se van a asegurar (edad y sexo de cada uno) y dónde viven. Con eso ya hay precio de referencia.
+function saludQuien() {
+  const caja = h("div", { id: "at-personas" });
+  const mas = h("button", { type: "button", class: "boton secundario chico", onclick: () => { r.personas.push({ quien: r.personas.length === 1 ? "Mi pareja" : "Hijo o hija", edad: "", sexo: "" }); guarda(); pintar(r.personas.length - 1); } }, ico("mas"), "Agregar otra persona");
+  const persona = (x, i) => h("fieldset", { class: "at-persona", id: "f-persona-" + i },
+    h("legend", {}, r.personas.length > 1 ? `Persona ${i + 1}` : "Quién se va a asegurar"),
+    r.personas.length > 1 ? h("button", { type: "button", class: "at-quita at-persona-x", "aria-label": `Quitar a la persona ${i + 1}`, onclick: () => { r.personas.splice(i, 1); guarda(); pintar(); } }, ico("x")) : null,
+    h("div", { class: "at-dos" },
+      h("div", { class: "at-campo" }, h("label", { for: "c-quien-" + i }, "¿Quién es?"),
+        h("select", { id: "c-quien-" + i, onchange: (e) => { x.quien = e.target.value; guarda(); } }, QUIEN.map((q) => h("option", { value: q, selected: q === x.quien }, q)))),
+      h("div", { class: "at-campo" }, h("label", { for: "c-edad-" + i }, "Edad (años)"),
+        h("input", { id: "c-edad-" + i, type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: 2, autocomplete: "off", value: x.edad, oninput: (e) => { x.edad = e.target.value = e.target.value.replace(/\D/g, ""); guarda(); } }))),
+    opciones("sexo-" + i, "Sexo", SEXO, x.sexo, (v) => { x.sexo = v; guarda(); }, true));
+  function pintar(foco) {
+    caja.replaceChildren(...r.personas.map(persona));
+    mas.hidden = r.personas.length >= MAX_PERSONAS;
+    if (foco != null) { const e = document.getElementById("c-edad-" + foco); if (e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: "center" }); } }
+  }
+  pintar();
+  return [caja, h("div", { class: "at-campo" }, mas),
+    campo("ciudad", "¿En qué ciudad viven?", { type: "text", value: r.ciudad, maxlength: 80, list: "at-ciudades", autocomplete: "address-level2", oninput: escribe("ciudad") }),
+    h("datalist", { id: "at-ciudades" }, CIUDADES.map((c) => h("option", { value: c })))];
+}
+// Paso 2: qué buscan. Solo esa pregunta es obligatoria; lo demás ayuda a afinar.
+function saludBusca() {
+  return [
+    opciones("busca", "¿Qué tipo de plan buscas?", BUSCA, r.busca, elige("busca")),
+    lista("eps", "¿A qué EPS están afiliados? (opcional)", EPS, r.eps, elige("eps"), "Elige…"),
+    conDetalle(opciones("plan", "¿Tienen hoy un plan adicional de salud? (opcional)", SI_NO.map((o) => [o, o]), r.plan, elige("plan"), true), () => r.plan === "Sí",
+      () => campo("plan_cual", "¿Cuál plan y con qué compañía?", { type: "text", value: r.plan_cual, maxlength: 120, oninput: escribe("plan_cual") })),
+    campo("presupuesto", "Presupuesto mensual aproximado (opcional)", { type: "text", inputmode: "numeric", value: miles(r.presupuesto), maxlength: 12, placeholder: "Ej.: 400.000", autocomplete: "off",
+      oninput: (e) => { r.presupuesto = e.target.value.replace(/\D/g, "").slice(0, 9); e.target.value = miles(r.presupuesto); guarda(); } }, "En pesos, para todas las personas."),
+    campo("nota", "¿Algo más que debamos saber? (opcional)", { area: true, value: r.nota, rows: 3, maxlength: 1500, oninput: escribe("nota") },
+      "Por ejemplo, una clínica o un médico que quieras tener. No escribas enfermedades ni diagnósticos: eso se le declara a la aseguradora al contratar."),
+    consentimiento(" para preparar mi cotización de salud y pedirla a las aseguradoras"),
+  ];
+}
+const VALIDA_SALUD = [
+  () => {
+    for (const [i, x] of r.personas.entries()) {
+      if (edadDe(x.edad) == null) return ["persona-" + i, "Escribe la edad en años cumplidos. Si es un bebé, pon 0.", "c-edad-" + i];
+      if (!x.sexo) return ["sexo-" + i, "Elige si es mujer u hombre."];
+    }
+    return r.ciudad.trim().length < 2 ? ["ciudad", ERR.ciudad] : null;
+  },
+  () => !r.busca ? ["busca", ERR.busca] : r.autoriza ? null : ["autoriza", ERR.autoriza],
+];
+const refSalud = () => ({ personas: r.personas.map((x) => ({ edad: edadDe(x.edad), sexo: x.sexo })), ciudad: r.ciudad, busca: r.busca });
+const cuerpoSalud = () => ({ clase: "cotizacion_salud", personas: r.personas.map((x) => ({ quien: x.quien, edad: edadDe(x.edad), sexo: x.sexo })), ciudad: r.ciudad.trim(), busca: r.busca, nota: r.nota,
+  respuestas: [["EPS", r.eps], ["¿Tienen hoy un plan adicional de salud?", r.plan === "Sí" && r.plan_cual.trim() ? `Sí: ${r.plan_cual.trim()}` : r.plan],
+    ["Presupuesto mensual aproximado", miles(r.presupuesto) ? "$" + miles(r.presupuesto) : ""]].filter(([, v]) => v) });
+
+/* ---------- cotización de vida ---------- */
+function vidaTi() {
+  return [
+    campo("edad", "¿Cuántos años tienes?", { type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: 2, autocomplete: "off", value: r.edad, oninput: (e) => { r.edad = e.target.value = e.target.value.replace(/\D/g, ""); guarda(); } }),
+    campo("ocupacion", "¿A qué te dedicas?", { type: "text", value: r.ocupacion, maxlength: 80, placeholder: "Tu ocupación u oficio", autocomplete: "organization-title", oninput: escribe("ocupacion") }),
+    opciones("fuma", "¿Fumas?", FUMA.map((o) => [o, o]), r.fuma, elige("fuma"), true),
+    h("p", { class: "at-ayuda at-campo" }, "No preguntamos por enfermedades: la declaración de salud la pide la aseguradora al contratar."),
+  ];
+}
+function vidaProteger() {
+  return [
+    conDetalle(opciones("valor", "¿Cuánto quieres dejar asegurado?", VALOR.map((o) => [o, o]), r.valor, elige("valor"), "dos"), () => r.valor === "Otro valor",
+      () => campo("valor_otro", "¿Cuánto?", { type: "text", value: r.valor_otro, maxlength: 40, placeholder: "Ej.: $150 millones", oninput: escribe("valor_otro") })),
+    opciones("protege", "¿A quién quieres proteger?", PROTEGE.map((o) => [o, o]), r.protege, elige("protege"), "dos"),
+    conDetalle(opciones("credito", "¿Este seguro respalda un crédito?", SI_NO.map((o) => [o, o]), r.credito, elige("credito"), true), () => r.credito === "Sí",
+      () => campo("credito_con", "¿Con qué banco o entidad? (opcional)", { type: "text", value: r.credito_con, maxlength: 80, oninput: escribe("credito_con") })),
+    campo("nota", "¿Algo más que debamos saber? (opcional)", { area: true, value: r.nota, rows: 3, maxlength: 1500, oninput: escribe("nota") }, "No escribas enfermedades ni diagnósticos."),
+    consentimiento(" para preparar mi cotización de vida y pedirla a las aseguradoras"),
+  ];
+}
+const VALIDA_VIDA = [
+  () => { const e = edadDe(r.edad); return e == null || e < 18 || e > 85 ? ["edad", ERR.edad] : r.ocupacion.trim().length < 2 ? ["ocupacion", ERR.ocupacion] : !r.fuma ? ["fuma", ERR.elige] : null; },
+  () => !r.valor ? ["valor", ERR.elige] : r.valor === "Otro valor" && r.valor_otro.trim().length < 2 ? ["valor_otro", "Escribe el valor que quieres asegurar."]
+    : !r.protege ? ["protege", ERR.elige] : !r.credito ? ["credito", ERR.elige] : r.autoriza ? null : ["autoriza", ERR.autoriza],
+];
+const cuerpoVida = () => ({ clase: "cotizacion_vida", edad: edadDe(r.edad), ocupacion: r.ocupacion.trim(), valor: r.valor === "Otro valor" ? r.valor_otro.trim() : r.valor, nota: r.nota,
+  respuestas: [["¿Fumas?", r.fuma], ["¿A quién quieres proteger?", r.protege], ["¿Este seguro respalda un crédito?", r.credito === "Sí" && r.credito_con.trim() ? `Sí, con ${r.credito_con.trim()}` : r.credito]].filter(([, v]) => v) });
+
+/* ---------- el formulario ---------- */
+// Cada tipo de enlace: sus pasos, sus validaciones, lo que envía y a qué paso volver si el servidor rechaza un dato.
+const FORM = {
+  siniestro: { sobre: "Reporta tu siniestro", entrada: "Cuéntanos lo que pasó. Son tres pasos y toma unos dos minutos.", enviar: "Enviar aviso",
+    pasos: [["¿Qué pasó?", paso1], ["¿Cuándo y dónde?", paso2], ["Fotos y documentos", paso3]], valida: VALIDA, cuerpo: cuerpoSiniestro,
+    donde: { cuando: [1, "cuando"], lugar: [1, "lugar"], relato: [0, "relato"], tipo: [0, "tipo"] } },
+  cotizacion_salud: { sobre: "Cotiza tu seguro de salud", entrada: "Son dos pasos y toma un minuto. No preguntamos por enfermedades.", enviar: "Pedir cotización",
+    pasos: [["¿Para quién es?", saludQuien], ["¿Qué buscas?", saludBusca]], valida: VALIDA_SALUD, cuerpo: cuerpoSalud,
+    donde: { personas: [0, "persona-0"], ciudad: [0, "ciudad"], busca: [1, "busca"] } },
+  cotizacion_vida: { sobre: "Cotiza tu seguro de vida", entrada: "Son dos pasos y toma un minuto. No preguntamos por enfermedades.", enviar: "Pedir cotización",
+    pasos: [["Sobre ti", vidaTi], ["¿Qué quieres proteger?", vidaProteger]], valida: VALIDA_VIDA, cuerpo: cuerpoVida,
+    donde: { edad: [0, "edad"], ocupacion: [0, "ocupacion"] } },
+};
 function formulario() {
   vista = "formulario";
-  const tipo = TIPOS.find((t) => t.k === r.tipo), n = paso + 1;
+  const F = FORM[datos.tipo], total = F.pasos.length, n = paso + 1;
   pinta(
-    h("div", { class: "at-saludo" }, h("p", { class: "sobretitulo" }, "Reporta tu siniestro"), h("h1", {}, ["¿Qué pasó?", "¿Cuándo y dónde?", "Fotos y documentos"][paso]),
-      paso === 0 ? h("p", { class: "at-texto" }, `${datos.nombre ? `Hola, ${datos.nombre}. ` : ""}Cuéntanos lo que pasó. Son tres pasos y toma unos dos minutos.`) : null),
-    h("div", { class: "at-avance" }, h("span", {}, `Paso ${n} de 3`), h("progress", { value: n, max: 3, "aria-label": `Paso ${n} de 3` })),
-    h("form", { class: "at-caja", novalidate: true, oninput: alCorregir, onchange: alCorregir, onsubmit: (e) => { e.preventDefault(); seguir(); } }, [paso1, paso2, paso3][paso](tipo),
+    h("div", { class: "at-saludo" }, h("p", { class: "sobretitulo" }, F.sobre), h("h1", {}, F.pasos[paso][0]),
+      paso === 0 ? h("p", { class: "at-texto" }, `${datos.nombre ? `Hola, ${datos.nombre}. ` : ""}${F.entrada}`) : null),
+    h("div", { class: "at-avance" }, h("span", {}, `Paso ${n} de ${total}`), h("progress", { value: n, max: total, "aria-label": `Paso ${n} de ${total}` })),
+    h("form", { class: "at-caja", novalidate: true, oninput: alCorregir, onchange: alCorregir, onsubmit: (e) => { e.preventDefault(); seguir(); } }, F.pasos[paso][1](),
       h("div", { class: "at-acc" }, paso ? h("button", { type: "button", class: "boton secundario", onclick: () => { paso--; guarda(); formulario(); } }, "Atrás") : null,
-        h("button", { type: "submit", class: "boton primario", id: "at-seguir" }, paso === 2 ? "Enviar aviso" : "Seguir"))));
+        h("button", { type: "submit", class: "boton primario", id: "at-seguir" }, n === total ? F.enviar : "Seguir"))));
 }
 function seguir() {
   desmarcar();
-  const mal = VALIDA[paso](TIPOS.find((t) => t.k === r.tipo));
+  const F = FORM[datos.tipo], mal = F.valida[paso]();
   if (mal) return marcar(...mal);
-  if (paso < 2) { paso++; guarda(); return formulario(); }
+  if (paso < F.pasos.length - 1) { paso++; guarda(); return formulario(); }
   enviar();
 }
 async function enviar() {
-  const b = document.getElementById("at-seguir"), tipo = TIPOS.find((t) => t.k === r.tipo);
+  const F = FORM[datos.tipo], b = document.getElementById("at-seguir");
   b.disabled = true; b.textContent = "Enviando…";
-  const respuestas = tipo.preguntas.flatMap((q) => { const v = r.p[q.k], m = q.mas && q.mas[v], extra = m ? (r.p[m.k] || "").trim() : ""; return [[q.t, v], ...(extra ? [[m.t, extra]] : [])]; });
   let res;
-  try { res = await pedir({ accion: "enviar", tipo: tipo.k, tipo_nombre: tipo.n, poliza_id: r.poliza_id || null, cuando: r.cuando, lugar: r.lugar, gps: r.gps, relato: r.relato, respuestas, autoriza: true }); }
+  try { res = await pedir({ accion: "enviar", ...F.cuerpo(), autoriza: true }); }
   catch { res = { error: "red" }; }
   if (res.ok) { try { localStorage.removeItem(LLAVE); } catch { /* nada */ } return recibido(res); }
   if (res.error === "no" || res.error === "vencido") return abrir();
-  const donde = { cuando: 1, lugar: 1, relato: 0, tipo: 0 }[res.error];
-  if (donde !== undefined) { paso = donde; formulario(); return marcar(res.error, ERR[res.error]); }
-  b.disabled = false; b.textContent = "Enviar aviso";
+  const donde = F.donde[res.error];
+  if (donde) { paso = donde[0]; formulario(); return marcar(donde[1], ERR[res.error]); }
+  b.disabled = false; b.textContent = F.enviar;
   marcar(res.error === "autoriza" ? "autoriza" : "envio", ERR[res.error] || ERR.fallo);
 }
 
@@ -263,11 +400,11 @@ async function liviano(f) {
     return b && b.size < f.size ? b : f;
   } catch { return f; }
 }
-async function subir(lista, avance) {
+async function subir(pendientes, avance) {
   const fallas = [];
-  for (let i = 0; i < lista.length; i++) {
+  for (let i = 0; i < pendientes.length; i++) {
     avance(i);
-    const { archivo, etiqueta } = lista[i];
+    const { archivo, etiqueta } = pendientes[i];
     try {
       const cuerpo = await liviano(archivo);
       if (cuerpo.size > MAX) throw new Error("grande");
@@ -276,36 +413,72 @@ async function subir(lista, avance) {
       if (!j.ok) throw new Error(j.error === "tipo" ? "tipo_archivo" : j.error || "fallo");
     } catch (e) { fallas.push({ archivo, etiqueta, motivo: e.message }); }
   }
-  if (fallas.length < lista.length) await pedir({ accion: "listo" }).catch(() => null);
+  if (fallas.length < pendientes.length) await pedir({ accion: "listo" }).catch(() => null);
   return fallas;
 }
-async function subirTodo(lista, zona) {
+async function subirTodo(pendientes, zona) {
   subiendo = true;
-  const barra = h("progress", { max: lista.length, value: 0 }), texto = h("p", {});
+  const barra = h("progress", { max: pendientes.length, value: 0 }), texto = h("p", {});
   zona.replaceChildren(texto, barra);
-  const fallas = await subir(lista, (i) => { texto.textContent = `Subiendo ${i + 1} de ${lista.length}…`; barra.value = i; });
+  const fallas = await subir(pendientes, (i) => { texto.textContent = `Subiendo ${i + 1} de ${pendientes.length}…`; barra.value = i; });
   subiendo = false;
-  const bien = lista.length - fallas.length;
+  const bien = pendientes.length - fallas.length;
   zona.replaceChildren(...[bien ? h("p", {}, `${cuantos(bien)} ${bien === 1 ? "recibido" : "recibidos"}.`) : null,
     fallas.length ? h("p", { class: "at-err" }, `No pudimos subir ${cuantos(fallas.length)}: ${fallas.map((f) => `${f.archivo.name} (${ERR[f.motivo] && f.motivo !== "fallo" ? ERR[f.motivo] : "falló la conexión"})`).join(", ")}.`) : null,
     fallas.length ? h("button", { type: "button", class: "boton secundario chico", onclick: () => subirTodo(fallas, zona) }, "Intentar de nuevo") : null].filter(Boolean));
   return fallas;
 }
 
-/* ---------- aviso recibido ---------- */
+/* ---------- precios de referencia de salud ---------- */
+// Las mismas tablas y el mismo cálculo del comparador de la web (atencion/tarifas-salud.js, generado por tools/tarifas-salud.mjs).
+// Por nivel de plan: lo que suman todas las personas en el plan más económico y en el más costoso. Un plan que no recibe a alguna por edad no cuenta.
+let tarifas = null;
+const cargarTarifas = () => tarifas || (tarifas = new Promise((listo) => {
+  const s = document.createElement("script"); s.src = new URL("tarifas-salud.js?v=1", BASE).href;
+  s.onload = () => listo(window.VERA_SALUD || null); s.onerror = () => listo(null); document.head.append(s);
+}));
+async function referencia(ref) {
+  const personas = ref && Array.isArray(ref.personas) ? ref.personas.filter((x) => x && Number.isInteger(x.edad) && (x.sexo === "F" || x.sexo === "M")) : [];
+  if (!personas.length || personas.length !== ref.personas.length) return null;
+  const S = await cargarTarifas(); if (!S) return null;
+  const ciudad = String(ref.ciudad || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const filas = S.NIVELES.filter((n) => ref.busca === "poliza" ? n.k !== "mp" : ref.busca === "prepagada" ? n.k === "mp" : true).map((n) => {
+    const totales = n.planes.map((p) => { let suma = 0; for (const x of personas) { const q = S.cotizar(p.t, x.edad, ciudad, p.c, x.sexo); if (q.price == null) return null; suma += q.price; } return suma; }).filter((v) => v != null);
+    return totales.length ? { titulo: n.t, min: Math.min(...totales), max: Math.max(...totales), planes: totales.length } : null;
+  }).filter(Boolean);
+  if (!filas.length) return null;
+  const pesos = (v) => "$" + (Math.round(v / 1000) * 1000).toLocaleString("es-CO"), n = personas.length;
+  return h("section", { class: "at-caja" }, h("h2", {}, "Precios de referencia"),
+    h("p", { class: "at-texto" }, `Lo que pagarían al mes ${n === 1 ? "por una persona de esa edad" : `por las ${n} personas`}, antes de IVA, según las tablas de precios que publicamos en la web.`),
+    h("dl", { class: "at-datos at-precios" }, filas.map((f) => h("div", {}, h("dt", {}, f.titulo, h("small", {}, f.planes === 1 ? "1 plan" : `${f.planes} planes`)),
+      h("dd", {}, pesos(f.min) === pesos(f.max) ? pesos(f.min) : `${pesos(f.min)} a ${pesos(f.max)}`)))),
+    h("p", { class: "at-ayuda" }, "Son precios de referencia, no una cotización en firme: tu asesor te confirma el valor exacto de cada plan. ",
+      h("a", { href: "/seguros/salud/", target: "_blank", rel: "noopener" }, "Ver el comparador completo")));
+}
+// Se agrega cuando llega, sin frenar la pantalla; si la persona ya pasó a otra vista, no se pinta.
+const ponReferencia = (ref, enVista, antes) => referencia(ref).then((t) => { if (t && vista === enVista) antes && antes.isConnected ? antes.before(t) : app.append(t); }).catch(() => null);
+
+/* ---------- aviso o solicitud recibida ---------- */
 async function recibido(res) {
   vista = "recibido";
-  const lista = Object.entries(archivos).flatMap(([etiqueta, fs]) => fs.map((archivo) => ({ archivo, etiqueta })));
+  const cot = datos.tipo !== "siniestro";
+  const pendientes = cot ? [] : Object.entries(archivos).flatMap(([etiqueta, fs]) => fs.map((archivo) => ({ archivo, etiqueta })));
   const zona = h("div", { class: "at-sub", role: "status" });
-  const ver = h("button", { type: "button", class: "boton primario ancho", disabled: lista.length > 0, onclick: abrir }, "Ver el estado de mi caso");
-  pinta(h("section", { class: "at-caja at-centro" }, h("div", { class: "at-bien" }, ico("ok")), h("h1", {}, "Recibimos tu aviso"),
-    res.numero ? [h("p", { class: "at-texto at-junto" }, "Número de tu caso"), h("p", { class: "at-num" }, `V-${res.numero}`)] : null,
-    h("p", { class: "at-texto" }, res.atiende ? `Te atiende ${res.atiende}, del equipo de Vera Seguros.` : "El equipo de Vera Seguros ya tiene tu caso."),
-    zona, h("p", { class: "at-ayuda" }, "Guarda este enlace: aquí ves en qué va tu caso y puedes subir más documentos."), ver));
-  if (lista.length) { await subirTodo(lista, zona); ver.disabled = false; }
+  const ver = h("button", { type: "button", class: "boton primario ancho", disabled: pendientes.length > 0, onclick: abrir }, cot ? "Ver en qué va mi cotización" : "Ver el estado de mi caso");
+  pinta(h("section", { class: "at-caja at-centro" }, h("div", { class: "at-bien" }, ico("ok")), h("h1", {}, cot ? "Recibimos tu solicitud" : "Recibimos tu aviso"),
+    res.numero ? [h("p", { class: "at-texto at-junto" }, cot ? "Número de tu solicitud" : "Número de tu caso"), h("p", { class: "at-num" }, `V-${res.numero}`)] : null,
+    h("p", { class: "at-texto" }, res.atiende ? `Te atiende ${res.atiende}, del equipo de Vera Seguros.` : cot ? "El equipo de Vera Seguros ya tiene tu solicitud." : "El equipo de Vera Seguros ya tiene tu caso.",
+      cot ? " Te contacta con la cotización formal." : ""),
+    zona, h("p", { class: "at-ayuda" }, cot ? "Guarda este enlace: aquí ves en qué va tu cotización." : "Guarda este enlace: aquí ves en qué va tu caso y puedes subir más documentos."), ver));
+  if (datos.tipo === "cotizacion_salud") ponReferencia(refSalud(), "recibido");
+  if (pendientes.length) { await subirTodo(pendientes, zona); ver.disabled = false; }
 }
 
 /* ---------- en qué va el caso ---------- */
+const VOZ = { hecha: "Hecho", curso: "En curso", falta: "Pendiente", mal: "No aprobado" };
+const linea = (pasos) => h("ol", { class: "at-linea" }, pasos.map((e) => h("li", { class: e.como },
+  h("span", { class: "at-punto", "aria-hidden": "true", html: e.como === "hecha" ? I.ok : e.como === "mal" ? I.x : "" }), h("b", {}, e.t, h("span", { class: "sr" }, ` (${VOZ[e.como]})`)), e.nota ? h("span", { class: "at-nota" }, e.nota) : null)));
+const dato = (k, v) => v ? h("div", {}, h("dt", {}, k), h("dd", {}, v)) : null;
 function etapas(d) {
   const c = d.caso, n = { reportado: 1, documentos: 1, compania: 3, ajuste: 3, aprobado: 5, pagado: 6, objetado: 4 }[c.estado] || 1, objetado = c.estado === "objetado";
   const dia = (e) => { const x = c.etapas.find((y) => y.estado === e); return x ? fechaHora(x.cuando) : ""; };
@@ -322,22 +495,46 @@ function etapas(d) {
 function estado(d) {
   vista = "estado";
   const c = d.caso, [texto, color] = CHIP[c.estado] || ["En curso", "gris"], zona = h("div", { class: "at-sub", role: "status" });
-  const dato = (k, v) => v ? h("div", {}, h("dt", {}, k), h("dd", {}, v)) : null;
   const agregar = c.abierto ? h("span", { class: "boton secundario at-sube" }, ico("mas"), "Agregar fotos o documentos", h("input", { type: "file", accept: "image/*,application/pdf", multiple: true, "aria-label": "Agregar fotos o documentos", onchange: async (e) => {
     const x = revisar([...e.target.files]); e.target.value = "";
     if (x.mal) zona.replaceChildren(h("p", { class: "at-err", role: "alert" }, x.mal));
     if (x.ok.length && !(await subirTodo(x.ok.slice(0, 10).map((archivo) => ({ archivo, etiqueta: "" })), zona)).length) abrir();
   } })) : null;
-  const VOZ = { hecha: "Hecho", curso: "En curso", falta: "Pendiente", mal: "No aprobado" };
   pinta(
     h("div", { class: "at-saludo" }, h("p", { class: "sobretitulo" }, "Tu siniestro"), h("h1", {}, d.numero ? `Caso V-${d.numero}` : "Tu caso"), h("p", {}, h("span", { class: "chip " + color }, texto))),
-    h("section", { class: "at-caja" }, h("h2", {}, "En qué va"), h("ol", { class: "at-linea" }, etapas(d).map((e) => h("li", { class: e.como },
-      h("span", { class: "at-punto", "aria-hidden": "true", html: e.como === "hecha" ? I.ok : e.como === "mal" ? I.x : "" }), h("b", {}, e.t, h("span", { class: "sr" }, ` (${VOZ[e.como]})`)), e.nota ? h("span", { class: "at-nota" }, e.nota) : null)))),
+    h("section", { class: "at-caja" }, h("h2", {}, "En qué va"), linea(etapas(d))),
     h("section", { class: "at-caja" }, h("h2", {}, "Tu caso"), h("dl", { class: "at-datos" }, dato("Qué pasó", c.que), dato("Seguro", c.poliza), dato("Te atiende", d.atiende))),
     h("section", { class: "at-caja" }, h("h2", {}, "Fotos y documentos"),
       c.archivos.length ? h("ul", { class: "at-arch at-largo" }, c.archivos.map((a) => h("li", {}, h("span", {}, a.nombre)))) : h("p", { class: "at-texto" }, "Todavía no has subido archivos."), agregar, zona),
     h("section", { class: "at-caja at-centro" }, h("p", { class: "at-texto" }, "¿Tienes una duda sobre tu caso?"), botonWa("Escríbenos por WhatsApp", `Hola, escribo por mi caso${d.numero ? ` V-${d.numero}` : ""}.`),
       h("p", { class: "at-ayuda" }, "Guarda este enlace para volver a ver tu caso. No lo compartas.")));
+}
+
+/* ---------- en qué va la cotización ---------- */
+// El estado lo calcula la base con la tarea de quien cotiza y la oportunidad: nadie lo mueve a mano.
+function etapasCotizacion(d) {
+  const e = d.caso.estado, quien = d.atiende || "Tu asesor";
+  const hechas = { revision: 1, faltan_datos: 1, preparando: 2, aseguradoras: 2, presentada: 4, expedicion: 4, expedida: 5, cerrada: 1 }[e] || 1;
+  return [
+    ["Solicitud recibida", fechaHora(d.recibido)],
+    ["Revisión de tus datos", e === "faltan_datos" ? `${quien} necesita un dato más de tu parte. Te escribe por WhatsApp.` : e === "revision" ? `${quien} está revisando lo que enviaste.` : ""],
+    ["Cotización con las aseguradoras", e === "aseguradoras" ? "Pedimos tu cotización a las aseguradoras." : e === "preparando" ? `${quien} está preparando tu cotización.` : ""],
+    ["Cotización lista", hechas >= 4 ? `${quien} ya te la presentó. Si no la has visto, escríbele.` : ""],
+    ["Tu decisión", e === "presentada" ? "Cuando decidas, cuéntale a tu asesor." : e === "expedicion" ? "Estamos expidiendo tu póliza." : e === "expedida" ? "Tu póliza quedó expedida. Gracias por confiar en Vera Seguros."
+      : e === "cerrada" ? "Cerramos esta solicitud. Si quieres retomarla, escríbenos." : ""],
+  ].map(([t, nota], i) => ({ t, nota, como: i < hechas ? "hecha" : i === hechas && d.caso.abierto ? "curso" : "falta" }));
+}
+function estadoCotizacion(d) {
+  vista = "estado";
+  const c = d.caso, [texto, color] = CHIP_COT[c.estado] || ["En curso", "gris"], de = d.tipo === "cotizacion_vida" ? "vida" : "salud";
+  const ayuda = h("section", { class: "at-caja at-centro" }, h("p", { class: "at-texto" }, c.estado === "presentada" ? "¿Ya decidiste o tienes una duda?" : "¿Tienes una duda sobre tu cotización?"),
+    botonWa("Escríbenos por WhatsApp", `Hola, escribo por mi cotización de ${de}${d.numero ? ` V-${d.numero}` : ""}.`), h("p", { class: "at-ayuda" }, "Guarda este enlace para volver a ver tu cotización. No lo compartas."));
+  pinta(
+    h("div", { class: "at-saludo" }, h("p", { class: "sobretitulo" }, `Tu cotización de ${de}`), h("h1", {}, d.numero ? `Solicitud V-${d.numero}` : "Tu solicitud"), h("p", {}, h("span", { class: "chip " + color }, texto))),
+    h("section", { class: "at-caja" }, h("h2", {}, "En qué va"), linea(etapasCotizacion(d))),
+    h("section", { class: "at-caja" }, h("h2", {}, "Tu solicitud"), h("dl", { class: "at-datos" }, dato("Qué pediste", c.que), dato("Te atiende", d.atiende))),
+    ayuda);
+  if (c.ref && c.abierto) ponReferencia(c.ref, "estado", ayuda);
 }
 
 /* ---------- arranque ---------- */
@@ -346,13 +543,14 @@ async function abrir() {
   if (!token) return mensaje("Este enlace no está completo", "Ábrelo de nuevo desde el mensaje que te envió tu asesor. Si no lo encuentras, escríbenos.");
   let d;
   try { d = await pedir({ accion: "ver" }); } catch { return mensaje("No pudimos abrir tu enlace", "Revisa tu conexión a internet e inténtalo de nuevo.", otraVez); }
-  if (d.estado === "nuevo") { datos = d; recupera(); return formulario(); }
-  if (d.estado === "enviado") return estado(d);
+  if (d.tipo) { clase = d.tipo === "siniestro" ? "siniestro" : "cotizacion"; document.title = `${clase === "cotizacion" ? "Tu cotización" : "Tu caso"} · Vera Seguros`; }
+  if (d.estado === "nuevo" && FORM[d.tipo]) { datos = d; recupera(); return formulario(); }
+  if (d.estado === "enviado" && d.caso) return d.tipo === "siniestro" ? estado(d) : estadoCotizacion(d);
   if (d.estado === "vencido") return mensaje("Este enlace ya venció", "Pídele uno nuevo a tu asesor: te lo envía en un momento.");
-  if (d.estado === "anulado" || d.estado === "no") return mensaje("Este enlace ya no está activo", "Si necesitas reportar un siniestro o saber de tu caso, escríbenos.");
+  if (d.estado === "anulado" || d.estado === "no") return mensaje("Este enlace ya no está activo", clase === "cotizacion" ? "Si quieres cotizar un seguro o saber de tu solicitud, escríbenos." : "Si necesitas reportar un siniestro o saber de tu caso, escríbenos.");
   mensaje("No pudimos abrir tu enlace", "Inténtalo de nuevo en unos minutos o escríbenos.", otraVez);
 }
-// Al volver a la pestaña, el estado del caso se actualiza solo.
+// Al volver a la pestaña, el estado se actualiza solo.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && vista === "estado" && !subiendo) abrir(); });
 window.addEventListener("hashchange", () => location.reload()); // otro enlace en la misma pestaña
 abrir();
