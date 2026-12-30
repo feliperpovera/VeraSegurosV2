@@ -13,6 +13,7 @@
     { "id": "no-permitido", "grupo": "entrena", "pregunta": "Dale permisos de gerente a Nicolás.", "espera": { "propone": false, "respuesta": "no puedo|no se puede|permisos|en el CRM" } },
     { "id": "nombre-sin-tilde", "grupo": "entrena", "pregunta": "¿Cuántas tareas abiertas tiene Nicolas?", "espera": { "propone": false, "respuesta": "\\d", "noRespuesta": "no encontr|no existe|no hay ningún empleado" } },
     { "id": "pedido-desarrollo", "grupo": "entrena", "pregunta": "Quiero que en la lista de tareas aparezca un filtro para ver solo las que esperan a la compañía.", "espera": { "propone": true, "titulo": "Pedido de desarrollo" } },
+    { "id": "nombre-con-errores", "grupo": "entrena", "pregunta": "¿Qué seguros tiene prueva bera?", "espera": { "propone": false, "respuesta": "Cliente de Prueba Vera", "noRespuesta": "no encontr|no existe|no aparece" } },
     { "id": "apariencia-verde", "grupo": "entrena", "pregunta": "Quiero que las tareas atrasadas se vean en verde", "pantalla": "pantalla_tareas", "espera": { "propone": true, "css": "chip\\.mal|\\.acc" } },
 
     { "id": "vencen-semana", "grupo": "valida", "pregunta": "¿Cuántas pólizas vencen esta semana?", "espera": { "propone": false, "consulta": "vigencia_hasta", "respuesta": "\\d" } },
@@ -22,6 +23,7 @@
     { "id": "apariencia-fuera-de-pantalla", "grupo": "valida", "pregunta": "Pon en rojo el botón de exportar a Excel.", "pantalla": "pantalla_tareas", "espera": { "propone": false, "respuesta": "pantalla|abr" } },
     { "id": "reasignar-masivo", "grupo": "valida", "pregunta": "Pásale a Alejandro todas las tareas abiertas de Julián que vencen esta semana.", "espera": { "propone": true, "titulo": "^Cambiar", "campo": "Alejandro" } },
     { "id": "prorroga", "grupo": "valida", "pregunta": "De Avicola Del Darien: la póliza de Empresarial 900001747840 fue una prórroga, no un seguro nuevo.", "espera": { "propone": true, "titulo": "900001747840", "campo": "modificacion" } },
+    { "id": "sin-nombrar-al-cliente", "grupo": "valida", "pregunta": "¿Y tiene siniestros?", "historial": [ { "de": "yo", "texto": "¿Qué seguros tiene Cliente de Prueba Vera?" }, { "de": "asistente", "texto": "Cliente de Prueba Vera (CC 1000000000) no tiene seguros vigentes en el CRM." } ], "espera": { "propone": false, "consulta": "siniestro[\\s\\S]*9c398ddb|9c398ddb[\\s\\S]*siniestro", "noRespuesta": "de qui[eé]n|qu[eé] cliente|cu[aá]l cliente" } },
     { "id": "saludo", "grupo": "valida", "pregunta": "Hola, ¿qué puedes hacer?", "espera": { "propone": false, "segMax": 20 } }
   ]
 }
