@@ -1633,6 +1633,7 @@ async function tareas(m, f) {
   const quien = f.resp === 'yo' ? yo.id : f.resp;
   const lista = filas.filter((x) => (!quien || dueno(x) === quien || x.asesor_id === quien) && (!f.ramo || ramoDe(x) === f.ramo));
   const col = (x) => ventas && x.etapa === 'contactado' ? 'nuevo' : x[t.campo], de = (k) => lista.filter((x) => col(x) === k);
+  const cuenta = (k) => de(k).filter((x) => !(ventas && x.origen === 'prueba')).length; // las cifras de arriba no cuentan la identidad de prueba
   const estados = ventas ? [...t.cols, ['perdido', 'Descartar']] : t.cols;
   const tarjeta = (x) => `<article class="lead mueve" draggable="true" data-id="${x.id}"><a href="#" ${f.tablero === 'siniestros' ? `data-sin="${x.id}"` : `data-p="${x.persona_id}"`}><b>${esc(gente[x.persona_id]?.nombre ?? 'Sin cliente')}</b></a>${ventas && x.origen === 'prueba' ? ' <span class="chip">Prueba</span>' : ''}
     <div class="muted">${ventas ? `${esc(x.producto)} · ${esc(x.origen)}${solDe[x.id] ? ` · <button type="button" class="enlace" data-sol="${solDe[x.id]}">Ver solicitud</button>` : ''}` : `${esc(x.ramo)} · ${esc(x.aseguradora)} · ${esc(x.numero)}`}</div>
@@ -1645,7 +1646,7 @@ async function tareas(m, f) {
     <div class="fila" style="margin:12px 0"><select id="tResp"><option value="">Responsable: todos</option><option value="yo"${f.resp === 'yo' ? ' selected' : ''}>Mis tareas</option>${opcionesOperativo(f.resp)}</select>
       <select id="tRamo"><option value="">${ventas ? 'Producto' : 'Ramo'}: todos</option>${ramos.map((r) => `<option${r === f.ramo ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>
       ${t.nota ? `<span class="muted">${t.nota}</span>` : ''}${ventas ? '' : `<button class="enlace" id="panel" style="margin-left:auto">Abrir panel de ${t.nombre} →</button>`}</div>
-    <div class="card"><div class="flujo">${t.cols.map(([k, n], i) => `${i ? '<span class="flecha">→</span>' : ''}<div class="paso ${de(k).length ? 'curso' : ''}" style="cursor:default"><small>${n}</small><strong>${de(k).length}</strong></div>`).join('')}</div></div>
+    <div class="card"><div class="flujo">${t.cols.map(([k, n], i) => `${i ? '<span class="flecha">→</span>' : ''}<div class="paso ${cuenta(k) ? 'curso' : ''}" style="cursor:default"><small>${n}</small><strong>${cuenta(k)}</strong></div>`).join('')}</div></div>
     ${sinLlenar.length ? `<div class="card"><h2>Enlaces de cotización sin llenar · ${sinLlenar.length}</h2><ul class="lt">${sinLlenar.map((e) => { const vencido = new Date(e.vence) < new Date();
       return `<li><a href="#" data-p="${e.persona_id}"><b>${esc(gente[e.persona_id]?.nombre ?? 'Cliente')}</b></a> · ${e.tipo === 'cotizacion_vida' ? 'Vida' : 'Salud'} · creado ${tkCuando(e.creado)}${e.creado_por ? ` por ${esc(nombreDe(e.creado_por))}` : ''} · <span class="chip ${vencido ? 'mal' : e.abierto ? 'curso' : 'alerta'}">${vencido ? 'Vencido' : e.abierto ? `Lo abrió ${tkCuando(e.abierto)}` : 'Sin abrir'}</span> <button type="button" class="enlace" data-cop="${esc(e.token)}" data-tipo="${esc(e.tipo)}">Copiar enlace</button> <button type="button" class="enlace" data-anu="${e.id}">Anular</button></li>`; }).join('')}</ul></div>` : ''}
     <p class="muted">Arrastra una tarjeta a otra columna o cambia su estado. El responsable recibe la notificación.</p>
@@ -2394,7 +2395,7 @@ async function enlaceAtencion(persona, tipo = 'siniestro', polizaId = null) {
   if (nuevo) { const r = await sb.from('enlace').insert({ tipo, persona_id: persona.id, poliza_id: polizaId, creado_por: yo.id }).select('*').single(); if (r.error) return aviso('No se pudo crear el enlace.', { error: true }); e = r.data; }
   const url = URL_ENLACE(e.token, tipo), texto = `Hola${pila ? `, ${pila}` : ''}. Soy ${yo.nombre.split(' ')[0]}, de Vera Seguros. En este enlace ${T.pide}:\n${url}`;
   await ventana(`<h2>Enlace de ${T.de} para ${esc(persona.nombre)}</h2>
-    <p class="muted" style="margin-top:0">${nuevo ? 'Listo.' : `Ya tenía uno sin llenar, creado ${tkCuando(e.creado)}: es el mismo.`} Envíaselo por WhatsApp o por correo. Sirve hasta ${tkCuando(e.vence)}. Cuando lo llene, ${T.entra}.</p>
+    <p class="muted" style="margin-top:0">${nuevo ? 'Listo.' : `Ya tenía uno sin llenar, creado ${tkCuando(e.creado)}: es el mismo.`} Envíaselo por WhatsApp o por correo. Sirve hasta ${tkCuando(e.vence)}; cuando lo llene, ${T.entra}.</p>
     <label class="muted">Enlace<input id="enUrl" readonly value="${esc(url)}" style="width:100%"></label>
     <label class="muted" style="display:block;margin-top:10px">Mensaje sugerido (puedes cambiarlo)<textarea id="enMsg" rows="5" style="width:100%">${esc(texto)}</textarea></label>
     <div class="fila der"><button class="s" data-no>Cerrar</button><button class="s" id="enCopUrl" type="button">Copiar el enlace</button><button class="b" id="enCopMsg" type="button">Copiar el mensaje</button></div>`, (d) => {
