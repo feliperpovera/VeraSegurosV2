@@ -70,6 +70,8 @@ export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
       const pedir = () => fetch(URL_NVIDIA, { method: "POST", headers: { authorization: `Bearer ${llave}`, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(cuerpo),
         signal: AbortSignal.timeout(Math.max(5000, i < modelos.length - 1 ? Math.min(queda, espera * 0.65) : queda)) });
       let r = await pedir();
+      // 429 = NVIDIA rechaza por cupo por segundo (el 30-dic, 3 de 8 llamadas simultáneas): se espera y se repite con el mismo modelo antes de bajar a uno más pequeño, que lee peor y propone menos
+      for (let n = 0; r.status === 429 && n < 3 && espera - (Date.now() - t0) > 12_000; n++) { await new Promise((ok) => setTimeout(ok, 1200 * (n + 1) + Math.random() * 600)); r = await pedir(); }
       if (r.status === 400 && cuerpo.response_format) { sinFormato.add(m); delete cuerpo.response_format; r = await pedir(); } // este modelo no acepta salida con esquema: va solo con la instrucción
       if (r.status === 401 || r.status === 403) throw Object.assign(new Error(`NVIDIA rechazó la llave (${r.status})`), { fatal: true });
       if (!r.ok) { fallas.push(`${m}: ${r.status} ${(await r.text()).slice(0, 120)}`); anotar(trabajo, escrito, 0, 0, false); continue; }
