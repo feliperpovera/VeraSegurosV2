@@ -285,7 +285,7 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
   const conAdjunto = adjunto ? `\n<archivo_adjunto nombre="${adjunto.nombre.replace(/["<>]/g, " ")}">\n${adjunto.texto || "(sin texto legible: guíate por el nombre y por lo que diga la persona)"}\n</archivo_adjunto>` : "";
   const quienes = await referencias(sb, pregunta, historial), v = await vocabulario(), soy = emp.id ?? emp.como; // como: solo en la sonda, para probar «mis tareas» sin una sesión real
   const mensajes: any[] = [{ role: "system", content: SISTEMA_EQUIPO(emp.nombre, emp.rol, await guiaBD(), soy ? `${emp.nombre} (id ${soy})` : "", lista, elEquipo, v.aseg, v.ramos) }, ...previos(historial), { role: "user", content: pregunta + quienes.texto + conAdjunto + conPantalla }];
-  const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false, avisadoDoc = false, avisadoDato = false, avisadoNada = false, avisadoRef = false, forzar = false;
+  const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false, avisadoDoc = false, avisadoDato = false, avisadoNada = false, avisadoRef = false, avisadoAnuncio = false, forzar = false;
   // pasos: lo mismo que consultas pero con el resultado de cada una (recortado), para poder verificar después si la respuesta coincide con los datos
   const pasos: any[] = [], aviso = (t: string) => { consultas.push(`aviso: ${t}`); pasos.push({ h: "aviso", texto: t }); };
   if (quienes.refs.length) pasos.push({ h: "referencias", texto: quienes.refs.map((x) => `${x.fragmento} → ${x.nombre}`).join(" · ").slice(0, 600) });
@@ -297,8 +297,11 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
     const llamadas = (r.mensaje?.tool_calls ?? []) as any[];
     if (!llamadas.length) {
       const nota = (texto: string) => { mensajes.push({ role: "assistant", content: r.texto }, { role: "user", content: `(Nota del sistema) ${texto}` }); };
-      if (!avisado && v < 12 && /pulsa\s+\**Aplicar|te propongo|\[(Hice una p|P)ropuesta/i.test(r.texto)) { avisado = true; aviso("anunció una propuesta sin llamar la herramienta");
+      // también cuando escribe la propuesta como texto («Propuesta: actualizar…», «Acción: actualizar», «actualizaré su tipo»): pasó con las prórrogas
+      if (!avisado && v < 12 && /pulsa\s+\**Aplicar|te propongo|\[(Hice una p|P)ropuesta|\bPropuest[oa]\**\s*:|\bAcci[oó]n\**\s*:\W{0,4}(actualizar|crear|eliminar|quitar|guardar|reponer)|\b(actualizar|cambiar|crear|eliminar|marcar|cerrar|anotar)[eé](?![a-zñáéíóú])/i.test(r.texto)) { avisado = true; aviso("anunció una propuesta sin llamar la herramienta");
         nota("No llamaste la herramienta proponer, así que no se creó ninguna propuesta y la persona no ve nada para aplicar. Llámala ahora con los cambios."); continue; }
+      if (!consultas.length && !avisadoAnuncio && v < 12 && r.texto.length < 200 && /consultando|voy a (consultar|buscar|revisar|verificar)|d[eé]jame (consultar|buscar|revisar|verificar)|perm[ií]t[ae]me (consultar|buscar|revisar|verificar)|un momento/i.test(r.texto)) { avisadoAnuncio = true; forzar = true; aviso("anunció que iba a consultar y no consultó");
+        nota("Dijiste que ibas a consultar pero no llamaste la herramienta consultar: la persona solo ve ese aviso. Consulta ahora y responde con lo que salga."); continue; }
       const arch = await archivos(sb, await enlazarNombres(sb, r.texto)), limpio = arch.texto.replace(MARCA, "");
       const niega = !arch.malas.length && !/\[\[/.test(arch.texto) && /no (puedo|tengo forma de|es posible)[^.\n]{0,60}(archivo|pdf|documento|adjunt)/i.test(limpio), nombra = !/\[\[/.test(arch.texto) && /\.(pdf|jpe?g|png|xlsx?|docx?)\b/i.test(adjunto ? limpio.split(adjunto.nombre).join("") : limpio); // nombrar el propio adjunto no cuenta: no está en el CRM y no tiene marca
       if ((arch.malas.length || niega || nombra) && !avisadoDoc && v < 12) { avisadoDoc = true; aviso(arch.malas.length ? `marca que no existe (${arch.malas.length})` : niega ? "dijo que no puede mostrar archivos" : "nombró archivos sin marca");
