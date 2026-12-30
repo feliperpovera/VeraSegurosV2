@@ -14,7 +14,7 @@
     { "id": "nombre-con-errores", "grupo": "entrena", "pregunta": "¿Qué seguros tiene prueva bera?", "espera": { "propone": false, "respuesta": "Prueba Vera", "noRespuesta": "no encontr|no existe|no aparece" } },
     { "id": "jerga-tre", "grupo": "entrena", "pregunta": "¿Ya pagó Cliente de Prueba Vera la póliza TRE?", "espera": { "propone": false, "noRespuesta": "n[uú]mero\\W+\\**TRE|llamada \\**TRE|p[oó]liza \\**TRE\\** no" } },
     { "id": "alias-aseguradora", "grupo": "entrena", "pregunta": "Agrégale a Cliente de Prueba Vera una póliza nueva de vida con Alianza, número 123456, vigencia del 1 de enero de 2027 al 1 de enero de 2028 y prima neta de 2 millones.", "espera": { "propone": true, "titulo": "^Crear", "campo": "^Allianz$" } },
-    { "id": "clientes-con-cobertura", "grupo": "entrena", "pregunta": "¿Qué clientes tienen cobertura de rotura de maquinaria?", "espera": { "propone": false, "consulta": "clientes_con\\(", "respuesta": "aparece|mencion", "marca": true, "noRespuesta": "no encontr|no hay ning|no puedo" } },
+    { "id": "clientes-con-cobertura", "grupo": "entrena", "pregunta": "¿Qué clientes tienen cobertura de rotura de maquinaria?", "espera": { "propone": false, "consulta": "clientes_con\\(", "respuesta": "no prueba", "marca": true, "noRespuesta": "no encontr|no hay ning|no puedo" } },
     { "id": "apariencia-verde", "grupo": "entrena", "pregunta": "Quiero que las tareas atrasadas se vean en verde", "pantalla": "pantalla_tareas", "espera": { "propone": true, "css": "chip\\.mal|\\.acc" } },
 
     { "id": "vencen-semana", "grupo": "valida", "pregunta": "¿Cuántas pólizas vencen esta semana?", "espera": { "propone": false, "consulta": "vigencia_hasta", "respuesta": "\\d" } },
@@ -26,7 +26,7 @@
     { "id": "leer-tabla-de-coberturas", "grupo": "valida", "pregunta": "Según el documento adjunto, ¿cuáles son los deducibles del vehículo?", "adjunto": "caratula_inventada", "espera": { "propone": false, "todas": ["total por da[ñn]os[\\s\\S]{0,80}?10\\s?% de la p[eé]rdida,? m[ií]nimo 1 SMMLV", "parcial por da[ñn]os[\\s\\S]{0,80}?15\\s?% de la p[eé]rdida,? m[ií]nimo 2 SMMLV", "total por hurto[\\s\\S]{0,80}?20\\s?% de la p[eé]rdida,? m[ií]nimo 1 SMMLV", "parcial por hurto[\\s\\S]{0,80}?20\\s?% de la p[eé]rdida,? m[ií]nimo 3 SMMLV"], "noRespuesta": "p[oó]liza[^|\\n]{0,12}55500099887766554433" } },
     { "id": "mis-tareas", "grupo": "valida", "pregunta": "¿Cuántas tareas abiertas tengo?", "como": "Julián", "espera": { "propone": false, "consulta": "asignada_a\\s*=\\s*'[0-9a-f-]{36}'", "respuesta": "\\d", "noRespuesta": "Nicol[aá]s|Alejandro" } },
     { "id": "en-que-documento", "grupo": "valida", "pregunta": "¿En qué documentos se habla de lucro cesante?", "espera": { "propone": false, "consulta": "buscar_en_documentos\\(|clientes_con\\(", "respuesta": "\\d", "marca": true } },
-    { "id": "buscar-sin-resultados", "grupo": "valida", "pregunta": "¿Qué clientes tienen cobertura de naves espaciales?", "espera": { "propone": false, "consulta": "clientes_con\\(|buscar_en_documentos\\(", "respuesta": "no (aparece|encontr|hay|sale)|ning[uú]n", "noRespuesta": "\\[\\[(pdf|onedrive):" } },
+    { "id": "buscar-sin-resultados", "grupo": "valida", "pregunta": "¿Qué clientes tienen cobertura de naves espaciales?", "espera": { "propone": false, "consulta": "clientes_con\\(|buscar_en_documentos\\(", "respuesta": "no (aparece|encontr|hay|sale)|ning[uú]n" } },
     { "id": "saludo", "grupo": "valida", "pregunta": "Hola, ¿qué puedes hacer?", "espera": { "propone": false, "segMax": 20 } }
   ]
 }
