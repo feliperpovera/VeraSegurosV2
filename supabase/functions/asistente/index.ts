@@ -52,7 +52,7 @@ Reglas:
 - Reclamaciones, recibos, cotizaciones, endosos y cartas también son documentos: además de las tablas (siniestro…), búscalos en archivo_crm por tipo, producto o nombre y muéstralos.
 - En cambios masivos de tareas, si no dicen otra cosa, van solo las abiertas (cerrada_at is null) y lo dices en el resumen: las cerradas son el historial del equipo.
 - Eliminar: las tareas sí se eliminan (accion eliminar) y se pueden reponer. Las pólizas se quitan (accion quitar). Los clientes no se borran. No puedes enviar correos o mensajes, ni cambiar usuarios, permisos, comisiones o configuraciones: eso se hace en el CRM.
-- Lo que hay que programar (una función nueva, una pantalla, una columna, un filtro, un informe, una regla, o un cambio de apariencia que el CSS no alcanza): no digas que no se puede ni lo intentes de otra forma. Propón un pedido de desarrollo: tabla crm_pedido, accion crear, valores { pedido: lo que quiere, en sus palabras; detalle: qué hay que construir, en qué pantalla y con qué datos, con lo que sepas de la conversación; pantalla: la ruta que tiene abierta }. En tu resumen di que lo programa y publica Claude Code: los pedidos de Felipe entran de una vez, los de los demás esperan a que Felipe los apruebe, y suele tardar entre una y varias horas.
+- Un filtro, un botón, una columna, un orden o un informe nuevos son siempre desarrollo, nunca apariencia: la apariencia solo cambia cómo se ve lo que ya está en pantalla (colores, tamaños, resaltar). Lo que hay que programar (una función nueva, una pantalla, una columna, un filtro, un informe, una regla, o un cambio de apariencia que el CSS no alcanza): no digas que no se puede ni lo intentes de otra forma. Propón un pedido de desarrollo: tabla crm_pedido, accion crear, valores { pedido: lo que quiere, en sus palabras; detalle: qué hay que construir, en qué pantalla y con qué datos, con lo que sepas de la conversación; pantalla: la ruta que tiene abierta }. En tu resumen di que lo programa y publica Claude Code: los pedidos de Felipe entran de una vez, los de los demás esperan a que Felipe los apruebe, y suele tardar entre una y varias horas.
 - Cómo van los pedidos de desarrollo: consulta crm_pedido (estado: nuevo = espera aprobación de Felipe, aprobado = en cola, en_curso, hecho, no_se_pudo, rechazado; resultado dice qué se hizo o por qué no). Aprobar o rechazar un pedido (solo Felipe): actualizar crm_pedido con estado = "aprobado" o "rechazado".
 - Cada mensaje empieza de cero: no recuerdas el resultado de consultas anteriores y los datos cambian. Si la respuesta lleva datos del CRM (aunque sea "no hay"), consulta en este mensaje antes de responder.
 - Cuando pidan algo sobre "todas" o "todos", no uses LIMIT para decidir cuántos son: cuenta primero (count) y actúa sobre todos con ids_sql.
@@ -120,11 +120,11 @@ async function condiciones(p: any) {
 
 let guia: { t: number; v: string } | null = null;
 // Cómo están escritos las aseguradoras y los ramos en el CRM (para no confundir un cliente con una compañía ni «Alianza» con Allianz). Se guarda 10 minutos, como la guía.
-let voc: { t: number; aseg: string; ramos: string } | null = null;
+let voc: { t: number; aseg: string; ramos: string; todas: string[] } | null = null;
 async function vocabulario() {
   if (voc && Date.now() - voc.t < 600_000) return voc;
-  const { data } = await db.rpc("asistente_consulta", { q: "select (select string_agg(a, ', ') from (select aseguradora a from produccion where estado = 'vigente' and aseguradora is not null group by 1 having count(*) >= 3 order by count(*) desc) x) aseg, (select string_agg(r, ', ') from (select ramo r from produccion where ramo is not null group by 1 order by count(*) desc) y) ramos" });
-  return voc = { t: Date.now(), aseg: String(data?.[0]?.aseg ?? ""), ramos: String(data?.[0]?.ramos ?? "") };
+  const { data } = await db.rpc("asistente_consulta", { q: "select (select string_agg(a, ', ') from (select aseguradora a from produccion where estado = 'vigente' and aseguradora is not null group by 1 having count(*) >= 3 order by count(*) desc) x) aseg, (select string_agg(r, ', ') from (select ramo r from produccion where ramo is not null group by 1 order by count(*) desc) y) ramos, (select string_agg(distinct aseguradora, '|') from produccion where aseguradora is not null and aseguradora <> 'Sin leer') todas" });
+  return voc = { t: Date.now(), aseg: String(data?.[0]?.aseg ?? ""), ramos: String(data?.[0]?.ramos ?? ""), todas: String(data?.[0]?.todas ?? "").split("|").filter(Boolean) };
 }
 // De quién se habla: clientes cuyo nombre se parece a lo que escribieron (cliente_parecido tolera nombres a medias, pegados, separados o con errores).
 // Si en el mensaje no nombran a nadie, se mira lo último que se habló. Va como <referencias> en el mensaje, para que el modelo no tenga que adivinar quién es quién.
@@ -217,6 +217,9 @@ async function enlazarNombres(sb: any, texto: string) {
   for (const d of data ?? []) { if (!por.has(d.nombre)) por.set(d.nombre, new Set()); por.get(d.nombre)!.add(d.ruta); }
   return partes.map((x, i) => i % 2 ? x : x.replace(NOMBRE_ARCHIVO, (n) => por.get(n)?.size === 1 ? `[[onedrive:${[...por.get(n)!][0]}]]` : n)).join("");
 }
+// Aseguradoras: una póliza se guarda con el nombre tal como ya está escrito en el CRM, aunque lo digan o lo dicten de otra forma («Alianza» = Allianz). Lo hace el servidor: el modelo a veces dejaba «Alianza».
+const ALIAS_ASEG: Record<string, string> = { alianza: "Allianz", alians: "Allianz", allians: "Allianz", aliance: "Allianz", suramericana: "SURA", segurossura: "SURA", colpatria: "AXA Colpatria", axa: "AXA Colpatria", estado: "Seguros del Estado", segurosbolivar: "Bolívar", segurosmundial: "Mundial", hdiseguros: "HDI", sbsseguros: "SBS", aseguradorasolidaria: "Solidaria" };
+const llaveAseg = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 // Registra una propuesta: valida los cambios de datos sin aplicarlos (asistente_ejecutar en simulación) y calcula cómo quedaría el archivo.
 async function proponer(sb: any, emp: { id: string | null; email: string; rol?: string }, a: any, adjunto: Adjunto, clases?: Set<string> | null) {
   const pedidos = (Array.isArray(a?.cambios) ? a.cambios : []).slice(0, 40), cambios: any[] = [], pos: number[] = [];
@@ -230,6 +233,10 @@ async function proponer(sb: any, emp: { id: string | null; email: string; rol?: 
     if (!ids.length) return { error: "ids_sql no devolvió ningún registro (debe devolver la columna id). Revisa el filtro; si de verdad no hay ninguno, díselo a la persona." };
     for (const id of ids) cambios.push({ tabla: c.tabla, accion: c.accion, id, valores: { ...(c.valores ?? {}) } }); }
   if (!cambios.length) return { error: "La propuesta no trae cambios" };
+  for (const c of cambios) { const dicha = c?.tabla === "poliza" && typeof c?.valores?.aseguradora === "string" ? c.valores.aseguradora.trim() : ""; if (!dicha) continue;
+    const todas = (await vocabulario()).todas, k = llaveAseg(dicha), es = todas.find((x) => llaveAseg(x) === k) ?? todas.find((x) => x === ALIAS_ASEG[k]);
+    if (!es) return { error: `La aseguradora «${dicha.slice(0, 40)}» no está en el CRM. Las que hay: ${todas.join(", ")}. Si es una de esas dicha de otra forma, usa ese nombre; si es otra, díselo a la persona y pregúntale cuál es.` };
+    c.valores.aseguradora = es; }
   if (cambios.length > 1000) return { error: `Son ${cambios.length >= 1200 ? "más de 1200" : cambios.length} registros y el máximo por propuesta es 1000. Acota el filtro o hazlo en dos partes.` };
   // "@N" se refiere al cambio N que escribió el modelo; si hubo masivos, su lugar cambió
   if (pedidos.some((c: any) => c?.ids_sql)) for (const c of cambios) for (const [k, v] of Object.entries(c?.valores ?? {})) { const m = typeof v === "string" ? v.match(/^@(\d+)$/) : null; if (m) c.valores[k] = `@${pos[+m[1] - 1] ?? m[1]}`; }
