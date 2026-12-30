@@ -46,7 +46,8 @@ create or replace function public.ruido_del_oficio() returns text[] language sql
     'placa placas numero numeros dato datos informacion detalle detalles resumen tabla total equipo equipos electronico electronicos electrico electricos fijo fijos movil moviles portatil portatiles '
     'maquinaria contenido contenidos edificio mercancia incendio terremoto hurto robo dano danos responsabilidad civil extracontractual riesgo riesgos vehiculo vehiculos carro carros moto motos auto autos '
     'salud vida hogar empresarial cumplimiento arrendamiento soat mascotas viajes transporte bicicletas ciber colectiva colectivas asegurado asegurados tomador beneficiario beneficiarios asesor asesores '
-    'operativo gerente empleado empleados pdf excel '
+    'operativo gerente empleado empleados pdf excel prima primas apoyo asistente nombre color colores verde rojo roja azul amarillo naranja gris negro negra blanco blanca morado rosado '
+    'pantalla boton filtro columna informe reporte alianza '
     'sura suramericana mundial zurich allianz mapfre qualitas colpatria solidaria assistcard liberty previsora equidad chubb berkley colmena positiva estado', ' ')
 $$;
 
@@ -74,18 +75,19 @@ hit as (  -- una subconsulta por palabra: así cada una usa el índice (en un cr
 df as (select q, count(distinct id)::numeric n from hit group by q),
 tot as (select greatest(count(*), 13)::numeric n from public.persona where archivado is null),
 por_ord as (  -- por persona y por palabra del mensaje, su mejor coincidencia
-  select distinct on (h.id, o.ord) h.id, o.ord, h.peso * ln(greatest(tot.n / d.n, 1.0001)) w, h.sim
+  select distinct on (h.id, o.ord) h.id, o.ord, h.q, h.peso * ln(greatest(tot.n / d.n, 1.0001)) w, h.sim
   from hit h join df d using (q) cross join tot cross join lateral (select h.ord union select h.ord2) o(ord)
   order by h.id, o.ord, h.peso * ln(greatest(tot.n / d.n, 1.0001)) * h.sim desc),
-cand as (select c.id, sum(c.w) puntaje, sum(c.w * c.sim) calidad, array_agg(c.ord order by c.ord) ords from por_ord c group by c.id),
+cand as (select c.id, sum(c.w) puntaje, sum(c.w * c.sim) calidad, max(c.sim) ancla, count(distinct c.q) palabras, array_agg(c.ord order by c.ord) ords from por_ord c group by c.id),
 dueno as (  -- cada palabra del mensaje es de quien mejor coincide; grupo = primera palabra de ese dueño
   select x.ord, x.id, x.calidad, min(x.ord) over (partition by x.id) grupo
   from (select distinct on (o.ord) o.ord, c.id, c.calidad from por_ord o join cand c using (id) order by o.ord, c.calidad desc, c.id) x),
 grp as (  -- cada candidato va con la mención más fuerte que toca sus palabras
   select c.id, max(d.calidad) mejor, (array_agg(d.grupo order by d.calidad desc, d.grupo))[1] grupo from cand c join dueno d on d.ord = any(c.ords) group by c.id),
 sel as (
-  select c.id, c.calidad, c.ords, g.mejor, g.grupo from cand c join grp g using (id) cross join tot
-  where c.calidad >= 0.6 * g.mejor and (not libre or c.puntaje >= ln(tot.n / 12.0))
+  select c.id, c.calidad, c.ords, c.palabras, g.mejor, g.grupo from cand c join grp g using (id) cross join tot
+  where c.calidad >= 0.6 * g.mejor
+    and (not libre or (c.puntaje >= ln(tot.n / 12.0) and c.ancla >= 0.7))  -- en un mensaje suelto, al menos una palabra debe sonar casi igual («interno» no es «Inter Group»)
   order by c.calidad desc limit 80),
 dato as (
   select s.*, p.nombre, nullif(concat_ws(' ', nullif(p.tipo_doc, ''), p.cedula), '') documento, z.vigentes, z.polizas, z.ramos,
@@ -93,7 +95,9 @@ dato as (
   from sel s join public.persona p using (id)
   cross join lateral (select count(*) filter (where x.estado = 'vigente') vigentes, count(*) polizas, string_agg(distinct x.ramo, ', ') ramos from public.produccion x where x.persona_id = s.id and not coalesce(x.duplicado, false)) z),
 orden as (
-  select d.*, row_number() over (partition by d.grupo order by (d.vigentes > 0) desc, (d.polizas > 0 or d.documentos > 0) desc, d.calidad desc, d.polizas desc, d.documentos desc, d.nombre) pos from dato d)
+  select d.*, row_number() over (partition by d.grupo order by (d.vigentes > 0) desc, (d.polizas > 0 or d.documentos > 0) desc, d.calidad desc, d.polizas desc, d.documentos desc, d.nombre) pos from dato d
+  -- en un mensaje suelto, alguien sin pólizas ni documentos solo sale si coinciden dos palabras distintas o más: «verde» no es el prospecto «Dinámica Verde»
+  where not libre or d.polizas > 0 or d.documentos > 0 or d.palabras >= 2)
 select o.grupo, (select string_agg(p.t, ' ' order by p.ord) from pal p where p.ord = any(o.ords)), o.id, o.nombre, o.documento, o.vigentes, o.polizas, o.ramos, o.documentos, round(o.calidad / o.mejor, 2)
 from orden o where o.pos <= case when libre then 3 else tope end
 order by o.grupo, o.pos limit case when libre then 9 else tope end
