@@ -35,7 +35,7 @@ const PROPONER = { type: "function", function: { name: "proponer", description: 
       accion: { type: "string", enum: ["crear", "actualizar", "eliminar", "reponer", "quitar", "guardar"] }, id: { type: "string", description: "id (uuid) del registro que se cambia, se elimina o se quita; no va al crear" },
       ids_sql: { type: "string", description: "En vez de id, para cambiar o eliminar muchos registros de una vez: un SELECT que devuelve la columna id de todos (sin LIMIT ni punto y coma). Ejemplo: select id from tarea where cerrada_at is null and creado < '2026-12-27'" },
       valores: { type: "object", description: "campo: valor (no hace falta al eliminar)" } } } } } } } };
-const SISTEMA_EQUIPO = (nombre: string, rol: string, guia: string, yo = "", campos = "", equipo = "", aseguradoras = "") => `Eres el asistente interno de Vera Seguros, una agencia de seguros de Medellín (Colombia). Hablas con ${nombre} (${rol}), del equipo. Hoy es ${hoy()}, hora de Bogotá.
+const SISTEMA_EQUIPO = (nombre: string, rol: string, guia: string, yo = "", campos = "", equipo = "", aseguradoras = "", ramos = "") => `Eres el asistente interno de Vera Seguros, una agencia de seguros de Medellín (Colombia). Hablas con ${nombre} (${rol}), del equipo. Hoy es ${hoy()}, hora de Bogotá.
 Respondes preguntas sobre clientes, pólizas, renovaciones, cartera, tareas, comisiones, cancelaciones y condiciones de los productos consultando la base del CRM con la herramienta consultar, y haces cambios en el CRM con la herramienta proponer.
 Reglas:
 - Vocabulario: hablando de tareas, pendientes o carga de trabajo, "persona", "cada uno", "quién" o "el equipo" son los EMPLEADOS (empleado, tarea.asignada_a), no los clientes, aunque la tabla de clientes se llame persona. Tareas abiertas por persona = select e.nombre, count(*) from tarea t join empleado e on e.id = t.asignada_a where t.cerrada_at is null group by 1 order by 2 desc. Solo se agrupa por cliente si dicen "por cliente".
@@ -46,6 +46,8 @@ Reglas:
 - El equipo de Vera (empleado.id, para tarea.asignada_a, asesor_id y operativo_id): ${equipo || "consulta la tabla empleado"}. Usa estos id directamente; no busques a los empleados por nombre.
 - De quién se habla: la gente escribe o dicta los nombres a medias, pegados, separados o con errores («Da Vinci», «davinci», «welness»). Un nombre propio que no es una aseguradora (${aseguradoras || "SURA, Allianz, Mundial…"}) ni alguien del equipo es un CLIENTE: nunca lo busques en clausulado ni respondas que no existe esa aseguradora. Si el mensaje trae <referencias>, ahí están los clientes que el sistema ya encontró para esos nombres, con su id: úsalos tal cual, sin volver a buscarlos. Si no trae, búscalo con select * from buscar_cliente('lo que escribieron'), que tolera errores, espacios y nombres parciales y pone primero al más probable; no uses like para nombres de clientes. Cómo elegir: si solo uno tiene seguros o documentos con Vera, es ese, sin preguntar; si varios los tienen y el nombre no alcanza para distinguirlos, pregunta cuál mostrando las opciones. Empieza la respuesta con el nombre completo del cliente que tomaste, para que la persona vea a quién entendiste.
 - Si en este mensaje no nombran a nadie («¿y cuánto paga?», «muéstrame la póliza»), hablan del cliente del mensaje anterior: está en <referencias> o en el historial.
+- Cómo habla el equipo: «TRE» o «todo riesgo empresarial» = ramo Empresarial; «RC» o «RCE» = Responsabilidad civil; «todo riesgo», un carro, una moto o una placa = Autos (el SOAT es otro ramo); «arriendo» = Arrendamiento. Los ramos del CRM se escriben así: ${ramos || "Salud, Autos, Vida, Empresarial…"}. Las aseguradoras se escriben como en la lista de arriba aunque las digan o las dicten distinto («Alianza» o «Alians» = Allianz; «Suramericana» = SURA; «Colpatria» o «AXA» = AXA Colpatria; «Estado» = Seguros del Estado): al crear o cambiar una póliza usa siempre el nombre de la lista. «¿Ya pagó?», «¿debe?» o «¿está al día?» = cartera (al_dia, pendiente, vencida o sin_dato), saldo, pago_limite y mora_desde de esa póliza en produccion; con sin_dato di que el CRM no tiene el dato del pago, no que está al día. Una sigla o una palabra nunca es un número de póliza: los números de póliza solo traen dígitos.
+- Quién habla: «mis tareas», «mis clientes», «mi cartera», «lo mío», «a mi nombre» o «tengo» son de ${yo || "quien habla"}: filtra por su id (tarea.asignada_a, asesor_id u operativo_id) y no tomes lo de todo el equipo.
 - Para buscar un texto en otras columnas (títulos de tareas, notas, nombres de archivos, empleados) compara sin tildes ni mayúsculas: sin_tildes(columna) like sin_tildes('%nicolas%').
 - Reclamaciones, recibos, cotizaciones, endosos y cartas también son documentos: además de las tablas (siniestro…), búscalos en archivo_crm por tipo, producto o nombre y muéstralos.
 - En cambios masivos de tareas, si no dicen otra cosa, van solo las abiertas (cerrada_at is null) y lo dices en el resumen: las cerradas son el historial del equipo.
@@ -117,11 +119,12 @@ async function condiciones(p: any) {
 }
 
 let guia: { t: number; v: string } | null = null;
-let aseg: { t: number; v: string } | null = null;
-async function aseguradoras() {
-  if (aseg && Date.now() - aseg.t < 600_000) return aseg.v;
-  const { data } = await db.rpc("asistente_consulta", { q: "select string_agg(a, ', ') v from (select aseguradora a from produccion where estado = 'vigente' and aseguradora is not null group by 1 having count(*) >= 3 order by count(*) desc) x" });
-  return (aseg = { t: Date.now(), v: String(data?.[0]?.v ?? "") }).v;
+// Cómo están escritos las aseguradoras y los ramos en el CRM (para no confundir un cliente con una compañía ni «Alianza» con Allianz). Se guarda 10 minutos, como la guía.
+let voc: { t: number; aseg: string; ramos: string } | null = null;
+async function vocabulario() {
+  if (voc && Date.now() - voc.t < 600_000) return voc;
+  const { data } = await db.rpc("asistente_consulta", { q: "select (select string_agg(a, ', ') from (select aseguradora a from produccion where estado = 'vigente' and aseguradora is not null group by 1 having count(*) >= 3 order by count(*) desc) x) aseg, (select string_agg(r, ', ') from (select ramo r from produccion where ramo is not null group by 1 order by count(*) desc) y) ramos" });
+  return voc = { t: Date.now(), aseg: String(data?.[0]?.aseg ?? ""), ramos: String(data?.[0]?.ramos ?? "") };
 }
 // De quién se habla: clientes cuyo nombre se parece a lo que escribieron (cliente_parecido tolera nombres a medias, pegados, separados o con errores).
 // Si en el mensaje no nombran a nadie, se mira lo último que se habló. Va como <referencias> en el mensaje, para que el modelo no tenga que adivinar quién es quién.
@@ -262,7 +265,7 @@ async function proponer(sb: any, emp: { id: string | null; email: string; rol?: 
   return { propuesta: { id: acc.id, resumen: acc.resumen, ...vista } };
 }
 // sb: cliente de Supabase con los permisos de quien pregunta (o el de servicio en una prueba)
-async function equipo(sb: any, emp: { id: string | null; email: string; nombre: string; rol: string }, pregunta: string, historial: unknown, adjunto: Adjunto = null, modelo?: string, pantalla?: { ruta?: unknown; variables?: unknown; esquema?: unknown; clases?: unknown } | null) {
+async function equipo(sb: any, emp: { id: string | null; email: string; nombre: string; rol: string; como?: string }, pregunta: string, historial: unknown, adjunto: Adjunto = null, modelo?: string, pantalla?: { ruta?: unknown; variables?: unknown; esquema?: unknown; clases?: unknown } | null) {
   const [{ data: campos }, { data: gente }] = await Promise.all([db.rpc("asistente_campos"), db.from("empleado").select("id,nombre,rol").eq("activo", true).neq("rol", "comercial").order("nombre")]);
   const elEquipo = (gente ?? []).map((e: any) => `${e.nombre} = ${e.id} (${e.rol})`).join(" · ");
   // lo que la persona tiene abierto solo se le pasa al modelo cuando la conversación va de cómo se ve el CRM
@@ -271,8 +274,8 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
   const conPantalla = pantalla?.esquema && deApariencia ? `\n<pantalla ruta="${String(pantalla.ruta ?? "").replace(/["<>]/g, "").slice(0, 80)}">\n<variables>${String(pantalla.variables ?? "").replace(/[<>]/g, "").slice(0, 2500)}</variables>\n<clases>${String(pantalla.clases ?? "").replace(/[<>]/g, "").slice(0, 4000)}</clases>\n<esquema>\n${String(pantalla.esquema).replace(/[<>]/g, "").slice(0, 6000)}\n</esquema>\n</pantalla>` : "";
   const lista = Object.entries(campos ?? {}).map(([t, v]: [string, any]) => `${t}: ${v.campos.join(", ")}`).join(" · ");
   const conAdjunto = adjunto ? `\n<archivo_adjunto nombre="${adjunto.nombre.replace(/["<>]/g, " ")}">\n${adjunto.texto || "(sin texto legible: guíate por el nombre y por lo que diga la persona)"}\n</archivo_adjunto>` : "";
-  const quienes = await referencias(sb, pregunta, historial);
-  const mensajes: any[] = [{ role: "system", content: SISTEMA_EQUIPO(emp.nombre, emp.rol, await guiaBD(), emp.id ? `${emp.nombre} (id ${emp.id})` : "", lista, elEquipo, await aseguradoras()) }, ...previos(historial), { role: "user", content: pregunta + quienes.texto + conAdjunto + conPantalla }];
+  const quienes = await referencias(sb, pregunta, historial), v = await vocabulario(), soy = emp.id ?? emp.como; // como: solo en la sonda, para probar «mis tareas» sin una sesión real
+  const mensajes: any[] = [{ role: "system", content: SISTEMA_EQUIPO(emp.nombre, emp.rol, await guiaBD(), soy ? `${emp.nombre} (id ${soy})` : "", lista, elEquipo, v.aseg, v.ramos) }, ...previos(historial), { role: "user", content: pregunta + quienes.texto + conAdjunto + conPantalla }];
   const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false, avisadoDoc = false, avisadoDato = false, avisadoNada = false, avisadoRef = false;
   // pasos: lo mismo que consultas pero con el resultado de cada una (recortado), para poder verificar después si la respuesta coincide con los datos
   const pasos: any[] = [], aviso = (t: string) => { consultas.push(`aviso: ${t}`); pasos.push({ h: "aviso", texto: t }); };
@@ -496,7 +499,8 @@ Deno.serve(async (req) => {
       if (b.accion === "trazas") { const { data } = await db.from("asistente_chat").select("id,creado,ref,pregunta,respuesta,consultas,pasos,modelo,entra,sale,ms").eq("quien", "equipo").order("creado", { ascending: false }).limit(Math.min(Number(b.limite) || 300, 1000));
         return res({ trazas: (data ?? []).map((x: any) => ({ ...x, ref: undefined, persona: "p" + [...String(x.ref)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) })) }); } // sin correos: cada persona va con un número
       if (b.accion === "probar" && pregunta && b.quien === "publico") return res(await publico(pregunta.slice(0, 500), b.historial, b.contexto, b.idioma === "en" ? "en" : "es", b.modelo));
-      if (b.accion === "probar" && pregunta) return res(await equipo(db, { id: null, email: "prueba@asistente", nombre: "Prueba", rol: b.rol === "asesor" ? "asesor" : "gerente" }, pregunta, b.historial, b.adjunto ?? null, b.modelo, b.pantalla ?? null));
+      if (b.accion === "probar" && pregunta) { const e = b.como ? (await db.from("empleado").select("id,nombre,rol").ilike("nombre", `${String(b.como).replace(/[%_,]/g, "")}%`).eq("activo", true).limit(1).maybeSingle()).data : null;
+        return res(await equipo(db, { id: null, email: "prueba@asistente", nombre: e?.nombre ?? "Prueba", rol: e?.rol ?? (b.rol === "asesor" ? "asesor" : "gerente"), como: e?.id }, pregunta, b.historial, b.adjunto ?? null, b.modelo, b.pantalla ?? null)); }
       return res({ error: "Acción desconocida" }, 400);
     }
     if (tarea) {

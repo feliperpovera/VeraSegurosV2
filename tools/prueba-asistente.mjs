@@ -26,6 +26,7 @@ export function revisar(e, r) {
   if (e.totalMax != null && !((prop?.total ?? 0) <= e.totalMax)) mal.push(`son ${prop?.total}, se esperaban máximo ${e.totalMax}`);
   if (e.css && !(prop?.apariencia ?? []).some((a) => re(e.css).test(a.css ?? ""))) mal.push(`el CSS no usa /${e.css}/`);
   if (e.respuesta && !re(e.respuesta).test(r.respuesta ?? "")) mal.push(`la respuesta no trae /${e.respuesta}/`);
+  for (const t of e.todas ?? []) if (!re(t).test(r.respuesta ?? "")) mal.push(`la respuesta no trae /${t}/`);
   if (e.noRespuesta && re(e.noRespuesta).test(r.respuesta ?? "")) mal.push(`la respuesta trae /${e.noRespuesta}/`);
   if (e.consulta && !(r.consultas ?? []).some((c) => !/^(aviso|proponer):/.test(c) && re(e.consulta).test(c))) mal.push(`ninguna consulta usa /${e.consulta}/`);
   if (e.marca && !/\[\[(pdf|onedrive):/.test(r.respuesta ?? "")) mal.push("no mostró ningún archivo");
@@ -49,7 +50,7 @@ async function correr() {
   const grupo = arg("grupo"), veces = Number(arg("veces", 1)), modelo = arg("modelo"), solo = arg("caso"), casos = def.casos.filter((c) => (!grupo || c.grupo === grupo) && (!solo || c.id === solo));
   const pedir = async (c) => { const t0 = Date.now();
     try { const r = await fetch(URL_ASIS, { method: "POST", headers: { "content-type": "application/json", "x-puente": ficha }, signal: AbortSignal.timeout(150_000),
-        body: JSON.stringify({ accion: "probar", pregunta: c.pregunta, historial: c.historial, modelo, pantalla: c.pantalla ? def[c.pantalla] : undefined }) });
+        body: JSON.stringify({ accion: "probar", pregunta: c.pregunta, historial: c.historial, modelo, pantalla: c.pantalla ? def[c.pantalla] : undefined, adjunto: c.adjunto ? def[c.adjunto] : undefined, como: c.como }) });
       return await r.json(); } catch (e) { return { error: String(e.message ?? e), ms: Date.now() - t0 }; } };
   const cola = casos.flatMap((c) => Array.from({ length: veces }, () => c)), hechos = new Map(casos.map((c) => [c.id, []]));
   await Promise.all(Array.from({ length: 3 }, async () => { for (let c; (c = cola.shift());) { const r = await pedir(c), mal = revisar(c.espera, r); hechos.get(c.id).push({ mal, seg: Math.round((r.ms ?? 0) / 100) / 10, avisos: (r.consultas ?? []).filter((x) => String(x).startsWith("aviso:")).length });
