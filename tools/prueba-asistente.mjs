@@ -4,7 +4,7 @@
 //   node tools/prueba-asistente.mjs                       → todos los casos, una vez
 //   node tools/prueba-asistente.mjs --grupo valida --veces 3 --modelo nvidia/nemotron-3.5-lightning-30b-a3b
 //   node tools/prueba-asistente.mjs --comparar antes.json despues.json
-//   node tools/prueba-asistente.mjs --hilos 1 --veces 2   → de a una conversación (más lenta, pero no agota el cupo de NVIDIA)
+//   node tools/prueba-asistente.mjs --hilos 1 --pausa 6 --veces 2   → de a una conversación y con respiro (más lenta, pero no agota el cupo de NVIDIA)
 // La ficha se lee de ~/vera-ia/.puente (no se imprime). Resultados en ~/vera-ia/asistente-eval/resultados/.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -50,6 +50,7 @@ async function correr() {
   const def = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "asistente-casos.json"), "utf8")), ficha = readFileSync(join(homedir(), "vera-ia/.puente"), "utf8").trim();
   const privados = join(homedir(), "vera-ia/asistente-eval/casos-privados.json"); // casos que nombran clientes reales: viven en este Mac, no en el repo (es público)
   if (existsSync(privados)) def.casos.push(...JSON.parse(readFileSync(privados, "utf8")).casos);
+  const pausa = Number(arg("pausa", 0)); // segundos entre una conversación y la siguiente, para no agotar el cupo de NVIDIA
   const grupo = arg("grupo"), veces = Number(arg("veces", 1)), modelo = arg("modelo"), solo = arg("caso"), casos = def.casos.filter((c) => (!grupo || c.grupo === grupo) && (!solo || c.id === solo));
   const pedir = async (c) => { const t0 = Date.now();
     try { const r = await fetch(URL_ASIS, { method: "POST", headers: { "content-type": "application/json", "x-puente": ficha }, signal: AbortSignal.timeout(150_000),
@@ -57,7 +58,7 @@ async function correr() {
       return await r.json(); } catch (e) { return { error: String(e.message ?? e), ms: Date.now() - t0 }; } };
   const cola = casos.flatMap((c) => Array.from({ length: veces }, () => c)), hechos = new Map(casos.map((c) => [c.id, []]));
   // --hilos 1 cuando NVIDIA está rechazando por cupo (429): de a 3 a la vez la propia batería lo agota y entonces responde el modelo de respaldo, que falla más
-  await Promise.all(Array.from({ length: Number(arg("hilos", 3)) }, async () => { for (let c; (c = cola.shift());) { const r = await pedir(c), mal = revisar(c.espera, r); hechos.get(c.id).push({ mal, seg: Math.round((r.ms ?? 0) / 100) / 10, avisos: (r.consultas ?? []).filter((x) => String(x).startsWith("aviso:")).length });
+  await Promise.all(Array.from({ length: Number(arg("hilos", 3)) }, async () => { for (let c; (c = cola.shift());) { if (pausa) await new Promise((ok) => setTimeout(ok, pausa * 1000)); const r = await pedir(c), mal = revisar(c.espera, r); hechos.get(c.id).push({ mal, seg: Math.round((r.ms ?? 0) / 100) / 10, avisos: (r.consultas ?? []).filter((x) => String(x).startsWith("aviso:")).length });
       if (process.argv.includes("--ver") && mal.length) console.log(`--- ${c.id}\nrespuesta: ${String(r.respuesta ?? r.error ?? "").slice(0, 600)}\npasos: ${(r.consultas ?? []).map((x) => String(x).slice(0, 260)).join("\n       ")}\npropuesta: ${JSON.stringify(r.propuesta ?? null).slice(0, 400)}`); } }));
   const res = casos.map((c) => { const h = hechos.get(c.id); return { id: c.id, grupo: c.grupo, veces: h.length, pasa: h.filter((x) => !x.mal.length).length, seg: Math.round(10 * h.reduce((n, x) => n + x.seg, 0) / h.length) / 10, avisos: h.reduce((n, x) => n + x.avisos, 0), fallos: [...new Set(h.flatMap((x) => x.mal))] }; });
   for (const r of res) console.log(`${r.pasa === r.veces ? "pasa " : r.pasa ? "A VECES" : "FALLA"} ${r.grupo.padEnd(7)} ${r.id.padEnd(30)} ${String(r.seg).padStart(5)} s${r.avisos ? `  (${r.avisos} corrección del servidor)` : ""}${r.fallos.length ? `\n        → ${r.fallos.join("; ")}` : ""}`);

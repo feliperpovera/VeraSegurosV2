@@ -285,7 +285,7 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
   const conAdjunto = adjunto ? `\n<archivo_adjunto nombre="${adjunto.nombre.replace(/["<>]/g, " ")}">\n${adjunto.texto || "(sin texto legible: guíate por el nombre y por lo que diga la persona)"}\n</archivo_adjunto>` : "";
   const quienes = await referencias(sb, pregunta, historial), v = await vocabulario(), soy = emp.id ?? emp.como; // como: solo en la sonda, para probar «mis tareas» sin una sesión real
   const mensajes: any[] = [{ role: "system", content: SISTEMA_EQUIPO(emp.nombre, emp.rol, await guiaBD(), soy ? `${emp.nombre} (id ${soy})` : "", lista, elEquipo, v.aseg, v.ramos) }, ...previos(historial), { role: "user", content: pregunta + quienes.texto + conAdjunto + conPantalla }];
-  const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false, avisadoDoc = false, avisadoDato = false, avisadoNada = false, avisadoRef = false, avisadoAnuncio = false, forzar = false, reintentado = false, hallo = false; const leidos = new Set<string>();
+  const t0 = Date.now(), consultas: string[] = []; let entra = 0, sale = 0, usado = "", avisado = false, avisadoDoc = false, avisadoDato = false, avisadoNada = false, avisadoRef = false, avisadoAnuncio = false, forzar = false, reintentos = 0, hallo = false; const leidos = new Set<string>();
   // pasos: lo mismo que consultas pero con el resultado de cada una (recortado), para poder verificar después si la respuesta coincide con los datos
   const pasos: any[] = [], aviso = (t: string) => { consultas.push(`aviso: ${t}`); pasos.push({ h: "aviso", texto: t }); };
   if (quienes.refs.length) pasos.push({ h: "referencias", texto: quienes.refs.map((x) => `${x.fragmento} → ${x.nombre}`).join(" · ").slice(0, 600) });
@@ -299,7 +299,7 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
       // En las pruebas el modelo de respaldo leyó mal una tabla de deducibles (10 % por 20 %) cada vez que le tocó. Por eso su lectura de un documento no se entrega:
       // se espera un momento y se repite la vuelta (el cupo del principal suele volver en segundos) y, si sigue igual, se dice la verdad y se deja el documento a la mano.
       if ((r as any).respaldo && (!!adjunto || leidos.size > 0)) {
-        if (!reintentado && queda > 30_000) { reintentado = true; aviso("la lectura la iba a dar el modelo de respaldo: se repite"); await new Promise((ok) => setTimeout(ok, 3000)); continue; }
+        if (reintentos < 2 && queda > 40_000) { reintentos++; aviso("la lectura la iba a dar el modelo de respaldo: se repite"); await new Promise((ok) => setTimeout(ok, 4000 * reintentos)); continue; } // 4 s y luego 8 s
         aviso("el modelo principal siguió sin cupo: no se entrega la lectura del de respaldo");
         return fin((await archivos(sb, `El modelo principal está ocupado en este momento y prefiero no darte una lectura poco confiable de ${adjunto ? "ese archivo" : "la carátula"}. Pregúntame de nuevo en un minuto${leidos.size ? " o ábrela aquí:\n\n" + [...leidos].slice(0, 3).join("\n") : "."}`)).texto); }
       const nota = (texto: string) => { mensajes.push({ role: "assistant", content: r.texto }, { role: "user", content: `(Nota del sistema) ${texto}` }); };
