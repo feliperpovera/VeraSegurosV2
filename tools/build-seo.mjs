@@ -871,8 +871,8 @@ escribir(path.join(ROOT, 'comprar-soat', 'index.html'), shell({
       <li>Tu documento de identidad (o el de la persona o empresa que compra el SOAT).</li>
       <li>La licencia de tránsito a mano, para confirmar el tipo, el cilindraje y el modelo.</li>
     </ul>
-    <p>¿Tienes dudas o prefieres que lo hagamos por ti? Escríbenos y te ayudamos. Más información sobre el <a href="/seguros/soat/">SOAT para carro y moto en Colombia</a>.</p>
-    <p style="text-align:center"><a class="btn-wa boton-grande" data-seguro="SOAT" href="${WA('Hola Vera Seguros, quiero comprar el SOAT.')}" target="_blank" rel="noopener">${ICON_WA} Escríbenos por WhatsApp</a></p>
+    <p>¿Tienes dudas? Escríbenos y te ayudamos. La compra se hace aquí, en la página. Más información sobre el <a href="/seguros/soat/">SOAT para carro y moto en Colombia</a>.</p>
+    <p style="text-align:center"><a class="btn-wa boton-grande" data-seguro="SOAT" href="${WA('Hola Vera Seguros, tengo una duda sobre el SOAT.')}" target="_blank" rel="noopener">${ICON_WA} Escríbenos por WhatsApp</a></p>
   </div></section>
 ${faqSec(SOAT_FAQ, 'Preguntas frecuentes sobre el SOAT')}` }));
 

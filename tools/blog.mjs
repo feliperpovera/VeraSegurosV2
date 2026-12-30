@@ -443,7 +443,7 @@ ${ctaAuto('Hola Vera Seguros, quiero cotizar un seguro para mi moto.')}`);
 </ul>
 <p>Para eso está el seguro voluntario. Si lo que necesitas es el obligatorio, puedes <a href="/comprar-soat/">comprar SOAT en línea</a> con tu placa. Ve <a href="/seguros/auto/soat-vs-todo-riesgo/">SOAT vs. todo riesgo</a> y <a href="/seguros/auto/que-hacer-en-un-accidente-de-transito/">qué hacer en un accidente de tránsito</a>.</p>
 <p>Fasecolda insiste en que el SOAT solo actúa después del accidente; bajar las víctimas depende de la prevención. ${r('soat201')}</p>
-${ctaAuto('Hola Vera Seguros, quiero comprar el SOAT y cotizar el todo riesgo.')}`);
+${ctaAuto('Hola Vera Seguros, quiero cotizar el todo riesgo.')}`);
 
     post({
       slug: 'seguro-carro-electrico-hibrido',
