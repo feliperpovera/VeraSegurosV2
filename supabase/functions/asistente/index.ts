@@ -317,7 +317,9 @@ async function equipo(sb: any, emp: { id: string | null; email: string; nombre: 
       if (!avisadoNada && v < 12 && dijoNada && consultas.some((q) => /\blike\b/i.test(q) && !/sin_tildes\(|buscar_cliente\(/i.test(q))) { avisadoNada = true; aviso("dijo que no existe tras buscar con tildes");
         nota("Antes de decir que no existe: si es un cliente, búscalo con select * from buscar_cliente('el nombre'), que tolera errores de escritura y nombres parciales. Para otros textos compara con sin_tildes(columna) like sin_tildes('%palabra%') usando una sola palabra distintiva y, si piden documentos (reclamaciones, recibos, cotizaciones), búscalos también en archivo_crm."); continue; }
       const quita = new Set(arch.malas); // lo que siga sin existir no se muestra como enlace
-      return fin((arch.texto || "No pude armar la respuesta. Intenta con una pregunta más concreta.").replace(MARCA, (m: string) => quita.has(m) ? "(no encontré ese archivo)" : m));
+      // si lo que se leyó fue un documento y respondió el modelo de respaldo (el principal sin cupo), se avisa: en las pruebas ese modelo leyó mal una tabla de deducibles
+      const deRespaldo = (r as any).respaldo && (!!adjunto || consultas.some((q) => /documento_texto/i.test(q))) ? "\n\n_Aviso: el modelo principal estaba ocupado y esta lectura la hizo el de respaldo, que se equivoca más con las tablas. Confírmala en el documento o vuelve a preguntar en un minuto._" : "";
+      return fin((arch.texto || "No pude armar la respuesta. Intenta con una pregunta más concreta.").replace(MARCA, (m: string) => quita.has(m) ? "(no encontré ese archivo)" : m) + deRespaldo);
     }
     mensajes.push({ role: "assistant", content: r.mensaje.content ?? "", tool_calls: llamadas });
     for (const c of llamadas) {

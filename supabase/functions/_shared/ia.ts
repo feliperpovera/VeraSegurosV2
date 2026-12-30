@@ -81,7 +81,7 @@ export async function ia(trabajo: string, o: Pedido): Promise<Respuesta> {
       const fin = c?.finish_reason === "length" ? "corte" : o.esquema && !cumple(d, o.esquema) ? "formato" : msg.tool_calls?.length || texto ? "ok" : "vacio";
       anotar(trabajo, escrito, entra, sale, fin === "ok");
       if (fin !== "ok" && i < modelos.length - 1) { fallas.push(`${m}: ${fin}`); continue; } // respondió mal: prueba el siguiente antes de darlo por fallido
-      return { d: fin === "ok" ? d : null, texto, mensaje: msg, entra, sale, fin, usd: 0, modelo: escrito, ms: Date.now() - t0 };
+      return { d: fin === "ok" ? d : null, texto, mensaje: msg, entra, sale, fin, usd: 0, modelo: escrito, ms: Date.now() - t0, respaldo: i > 0 }; // respaldo: no respondió el primer modelo de la lista
     } catch (e) {
       if ((e as any)?.fatal) throw e;
       fallas.push(`${m}: ${(e as any)?.name === "TimeoutError" ? "no respondió a tiempo" : String((e as any)?.message ?? e).slice(0, 100)}`); anotar(trabajo, escrito, 0, 0, false);
