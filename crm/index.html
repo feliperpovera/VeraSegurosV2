@@ -1916,9 +1916,40 @@ const TK_CANAL = { correo: 'Correo a info@', crm: 'Creado en el CRM', portal: 'P
 const tkEstado = (t) => { const [n, c] = TK_ESTADO[t.estado] ?? [t.estado, '']; return `<span class="chip ${c}">${n}${t.estado === 'esperando' ? ` ${{ cliente: 'al cliente', compania: 'a la aseguradora' }[t.espera] ?? 'respuesta'}` : ''}</span>`; };
 const tkDura = (a, b) => { const min = Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)); return min < 60 ? `${min} min` : min < 1440 ? `${Math.round(min / 60)} h` : plural(Math.round(min / 1440), 'día', 'días'); };
 const tkCuando = (t) => new Date(t).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+// Tiempos de atención (prueba): cada ticket contra la meta de su tipo, en horas del horario del equipo (función tickets_tiempos; 9 horas = 1 día hábil).
+// Las metas son las del plan de atención y se cambian en Automatizaciones, Reglas. Los casos de la identidad de prueba no cuentan.
+// «Demorado» es un ticket abierto que ya pasó su meta: se ve aquí y en la lista; no manda correos ni crea tareas nuevas.
+const TK_GRUPO = { siniestro: 'Siniestros', cotizacion: 'Cotización y expedición', empresarial: 'Empresarial', modificacion: 'Modificaciones', cancelacion: 'Cancelaciones', documento: 'Documentos', otros: 'Otras solicitudes' };
+const tkHoras = (h) => h == null ? '—' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 9 ? `${String(Math.round(h * 10) / 10).replace('.', ',')} h` : `${String(Math.round(h / 9 * 10) / 10).replace('.', ',')} ${Math.round(h / 9 * 10) === 10 ? 'día' : 'días'}`;
+const tkDemora = (t) => ['resuelto', 'anulado'].includes(t.estado) ? '' : !t.primera_respuesta && t.meta_respuesta != null && t.h_respuesta > t.meta_respuesta ? 'respuesta' : t.meta_solucion != null && t.h_solucion > t.meta_solucion ? 'solucion' : '';
+function tkTiempos(todos) {
+  const xs = todos.filter((t) => t.estado !== 'anulado' && !t.prueba), pct = (si, no) => si + no ? `${Math.round(si / (si + no) * 100)} %` : '—';
+  const mediana = (v) => { const o = v.filter((x) => x != null).sort((a, b) => a - b); return o.length ? o[Math.floor((o.length - 1) / 2)] : null; };
+  // Respuesta: cumple si respondió dentro de la meta; incumple si respondió tarde o sigue sin responder y ya se pasó. Solución: igual, con el ticket resuelto.
+  const cuenta = (ys) => { const r = ys.filter((t) => t.meta_respuesta != null), s = ys.filter((t) => t.meta_solucion != null);
+    return { n: ys.length, mr: mediana(ys.filter((t) => t.primera_respuesta).map((t) => t.h_respuesta)), ms: mediana(ys.filter((t) => t.estado === 'resuelto').map((t) => t.h_solucion)),
+      rSi: r.filter((t) => t.primera_respuesta && t.h_respuesta <= t.meta_respuesta).length, rNo: r.filter((t) => t.h_respuesta > t.meta_respuesta && (t.primera_respuesta || t.estado !== 'resuelto')).length,
+      sSi: s.filter((t) => t.estado === 'resuelto' && t.h_solucion <= t.meta_solucion).length, sNo: s.filter((t) => t.h_solucion > t.meta_solucion).length, dem: ys.filter(tkDemora).length }; };
+  const T = cuenta(xs), demorados = xs.filter(tkDemora).sort((a, b) => b.h_solucion - a.h_solucion);
+  const fila = (nombre, ys, conMeta) => { const c = cuenta(ys), a = ys[0]; return `<tr><td><b>${nombre}</b></td><td class="n">${c.n}</td><td class="n">${tkHoras(c.mr)}</td>${conMeta ? `<td class="n">${tkHoras(a.meta_respuesta)}</td>` : ''}<td class="n">${pct(c.rSi, c.rNo)}</td>
+    <td class="n">${tkHoras(c.ms)}</td>${conMeta ? `<td class="n">${tkHoras(a.meta_solucion)}</td>` : ''}<td class="n">${pct(c.sSi, c.sNo)}</td><td class="n">${c.dem ? `<span class="chip mal">${c.dem}</span>` : '—'}</td></tr>`; };
+  const grupos = Object.keys(TK_GRUPO).map((g) => [g, xs.filter((t) => t.grupo === g)]).filter(([, ys]) => ys.length), quienes = [...new Set(xs.map((t) => t.asignada_a ?? ''))].map((q) => [q, xs.filter((t) => (t.asignada_a ?? '') === q)]).sort((a, b) => b[1].length - a[1].length);
+  if (!xs.length) return '<div class="card"><p class="vacio">Todavía no hay tickets para medir.</p></div>';
+  return `<div class="kpis"><div class="kpi"><small>Primera respuesta en meta</small><strong>${pct(T.rSi, T.rNo)}</strong><small>${T.rSi} de ${T.rSi + T.rNo} tickets con meta</small></div>
+      <div class="kpi"><small>Solución en meta</small><strong>${pct(T.sSi, T.sNo)}</strong><small>${T.sSi} de ${T.sSi + T.sNo} tickets con meta</small></div>
+      <div class="kpi"><small>Demorados ahora</small><strong>${T.dem}</strong><small>Abiertos que ya pasaron su meta</small></div>
+      <div class="kpi"><small>Primera respuesta</small><strong>${tkHoras(T.mr)}</strong><small>Mediana, en horas hábiles</small></div><div class="kpi"><small>Solución</small><strong>${tkHoras(T.ms)}</strong><small>Mediana de los resueltos</small></div></div>
+    <div class="card scroll"><h2>Por tipo de solicitud</h2><table><tr><th>Tipo</th><th class="n">Tickets</th><th class="n">Responde en</th><th class="n">Meta</th><th class="n">En meta</th><th class="n">Resuelve en</th><th class="n">Meta</th><th class="n">En meta</th><th class="n">Demorados</th></tr>
+      ${grupos.map(([g, ys]) => fila(TK_GRUPO[g], ys, true)).join('')}</table></div>
+    <div class="card scroll"><h2>Por persona</h2><table><tr><th>Responsable</th><th class="n">Tickets</th><th class="n">Responde en</th><th class="n">En meta</th><th class="n">Resuelve en</th><th class="n">En meta</th><th class="n">Demorados</th></tr>
+      ${quienes.map(([q, ys]) => fila(q ? esc(nombreDe(q)) : 'Sin responsable', ys, false)).join('')}</table></div>
+    <div class="card"><h2>Demorados ahora · ${demorados.length}</h2>${demorados.length ? `<ul class="lt">${demorados.slice(0, 40).map((t) => `<li><button class="tk-num" data-tk="${t.numero}" aria-label="Abrir el ticket V-${t.numero}">V-${t.numero}</button> <b>${esc(t.asunto || 'Sin asunto')}</b> ${tkEstado(t)}<br>
+        <span class="muted">${TK_GRUPO[t.grupo]} · ${t.asignada_a ? esc(nombreDe(t.asignada_a)) : 'Sin responsable'} · ${tkDemora(t) === 'respuesta' ? `sin primera respuesta hace ${tkHoras(t.h_respuesta)} hábiles (meta ${tkHoras(t.meta_respuesta)})` : `abierto hace ${tkHoras(t.h_solucion)} hábiles (meta ${tkHoras(t.meta_solucion)})`}</span></li>`).join('')}</ul>` : '<p class="vacio">Ningún ticket abierto ha pasado su meta.</p>'}</div>
+    <p class="muted" style="max-width:86ch">El reloj corre de lunes a viernes, de 7:30 a. m. a 4:30 p. m. (9 horas son un día hábil; los festivos todavía cuentan). Mide los tickets de los últimos 30 días y los que siguen abiertos. La solución incluye el tiempo que se esperó al cliente o a la aseguradora. Las metas son la propuesta del plan de atención: se cambian en Automatizaciones, en «Metas de atención». Las otras solicitudes no tienen meta todavía.</p>`;
+}
 async function tickets(m) {
   if (!verTickets) { m.innerHTML = '<div class="card"><h2>Tickets</h2><p class="muted">La prueba de tickets está apagada. Se enciende en Gerencia, Agente diario.</p></div>'; return; }
-  const { data, error } = await sb.rpc('tickets_tablero', { p_dias: 30 }); if (error) throw error;
+  const { data, error } = await sb.rpc('tickets_tiempos', { p_dias: 30 }); if (error) throw error; // los mismos de tickets_tablero, con sus horas hábiles y su meta
   const todos = data ?? [], f = recordado.tickets ??= { estado: 'abiertos', tipo: '', quien: '', q: '' };
   let cliente = null;
   const pintar = () => {
@@ -1928,8 +1959,15 @@ async function tickets(m) {
       && (!f.tipo || t.tipo === f.tipo) && (!f.quien || t.asignada_a === f.quien) && (!q || `v-${t.numero} ${t.asunto ?? ''} ${t.cliente ?? ''} ${t.solicitante_nombre ?? ''} ${t.solicitante ?? ''}`.toLowerCase().includes(q));
     const xs = todos.filter(pasa), tipos = [...new Set(todos.map((t) => t.tipo))].sort((a, b) => (TK_TIPO[a] ?? a).localeCompare(TK_TIPO[b] ?? b, 'es'));
     const filtros = [['abiertos', 'Abiertos', vivos.length - n('resuelto')], ['nuevo', 'Nuevos', n('nuevo')], ['en_curso', 'En curso', n('en_curso')], ['esperando', 'Esperando', n('esperando')], ['resuelto', 'Resueltos', n('resuelto')], ['todos', 'Todos', vivos.length], ...(anulados ? [['anulado', 'Anulados', anulados]] : [])];
+    const demoras = vivos.filter((t) => !t.prueba && tkDemora(t)).length, vistas = `<div class="segmento" role="group" aria-label="Vista" style="margin:0 0 14px"><button data-vista="" aria-pressed="${!f.tiempos}">Solicitudes</button><button data-vista="1" aria-pressed="${!!f.tiempos}">Tiempos y metas${demoras ? ` <span class="chip mal">${demoras}</span>` : ''}</button></div>`;
+    if (f.tiempos) {
+      m.innerHTML = `<div class="cab"><h1>Tickets <span class="chip alerta">Prueba beta</span></h1></div>${vistas}${tkTiempos(todos)}`;
+      m.querySelectorAll('[data-vista]').forEach((b) => b.onclick = () => { f.tiempos = !!b.dataset.vista; pintar(); });
+      m.querySelectorAll('[data-tk]').forEach((b) => b.onclick = () => verTicket(+b.dataset.tk, () => tickets(m)));
+      return;
+    }
     m.innerHTML = `<div class="cab"><h1>Tickets <span class="chip alerta">Prueba beta</span></h1><div class="segmento" role="group" aria-label="Estado">${filtros.map(([k, t, c]) => `<button data-est="${k}" aria-pressed="${f.estado === k}">${t} <span class="muted">${c}</span></button>`).join('')}</div></div>
-      <p class="muted" style="margin:-8px 0 16px;max-width:78ch">Cada solicitud que llega a info@ recibe un número y queda aquí con su responsable. El estado cambia solo, según las respuestas por correo y por WhatsApp. Nada de esto le escribe al cliente.</p>
+      ${vistas}<p class="muted" style="margin:-4px 0 16px;max-width:78ch">Cada solicitud que llega a info@ recibe un número y queda aquí con su responsable. El estado cambia solo, según las respuestas por correo y por WhatsApp. Nada de esto le escribe al cliente.</p>
       <div class="kpis"><div class="kpi"><small>Nuevos</small><strong>${n('nuevo')}</strong><small>Nadie ha respondido todavía</small></div><div class="kpi"><small>En curso</small><strong>${n('en_curso')}</strong><small>Ya se respondió y falta terminar</small></div>
         <div class="kpi"><small>Esperando</small><strong>${n('esperando')}</strong><small>Al cliente o a la aseguradora</small></div><div class="kpi"><small>Resueltos en 30 días</small><strong>${n('resuelto')}</strong></div>
         <div class="kpi"><small>Primera respuesta</small><strong>${mediana == null ? '—' : tkDura(0, mediana)}</strong><small>${mediana == null ? 'Sin respuestas todavía' : `Mediana de ${plural(tiempos.length, 'ticket', 'tickets')} con respuesta`}</small></div></div>
@@ -1943,10 +1981,11 @@ async function tickets(m) {
         <input type="search" id="kBus" placeholder="Buscar número, cliente o asunto" value="${esc(f.q)}" aria-label="Buscar ticket"></div>
       ${xs.length ? `<div class="card scroll"><table><tr><th>N.º</th><th>Tipo</th><th>Solicitud</th><th>Responsable</th><th>Estado</th><th>Llegó</th><th>Primera respuesta</th></tr>${xs.map((t) => `<tr><td data-v="${t.numero}"><button class="tk-num" data-tk="${t.numero}" aria-label="Abrir el ticket V-${t.numero}">V-${t.numero}</button></td><td>${TK_TIPO[t.tipo] ?? esc(t.tipo)}</td>
         <td><b>${esc(t.asunto || 'Sin asunto')}</b><br><span class="muted">${t.persona_id ? `<a href="#" data-p="${t.persona_id}">${esc(t.cliente ?? 'Ver cliente')}</a>` : esc(t.solicitante_nombre || t.solicitante || 'Sin cliente')} · ${TK_CANAL[t.canal] ?? esc(t.canal)}</span></td>
-        <td>${t.asignada_a ? esc(nombreDe(t.asignada_a)) : '<span class="muted">Sin responsable</span>'}</td><td>${tkEstado(t)}</td><td data-v="${esc(t.abierto)}">${tkCuando(t.abierto)}</td>
+        <td>${t.asignada_a ? esc(nombreDe(t.asignada_a)) : '<span class="muted">Sin responsable</span>'}</td><td>${tkEstado(t)}${tkDemora(t) ? ' <span class="chip mal">Demorado</span>' : ''}</td><td data-v="${esc(t.abierto)}">${tkCuando(t.abierto)}</td>
         <td data-v="${t.primera_respuesta ? new Date(t.primera_respuesta) - new Date(t.abierto) : ''}">${t.primera_respuesta ? `${tkDura(t.abierto, t.primera_respuesta)} <span class="muted">por ${t.respuesta_por === 'whatsapp' ? 'WhatsApp' : 'correo'}</span>` : '<span class="muted">—</span>'}</td></tr>`).join('')}</table></div>`
         : `<div class="card"><p class="vacio">${todos.length ? 'Ningún ticket con ese filtro.' : 'Todavía no hay tickets. Aparecen solos cuando llega una solicitud a info@.'}</p></div>`}`;
     m.querySelectorAll('[data-est]').forEach((b) => b.onclick = () => { f.estado = b.dataset.est; pintar(); });
+    m.querySelectorAll('[data-vista]').forEach((b) => b.onclick = () => { f.tiempos = !!b.dataset.vista; pintar(); });
     m.querySelector('#kFT').onchange = (e) => { f.tipo = e.target.value; pintar(); };
     m.querySelector('#kFQ').onchange = (e) => { f.quien = e.target.value; pintar(); };
     const bus = m.querySelector('#kBus'); bus.oninput = () => { f.q = bus.value; const p = bus.selectionStart; pintar(); const b = m.querySelector('#kBus'); b.focus(); b.setSelectionRange(p, p); };
