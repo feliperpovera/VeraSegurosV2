@@ -2,7 +2,13 @@
 // en el correo que tiene registrado en el CRM y ve sus seguros como tomador y como asegurado. Sin contraseñas.
 // POST { accion: "codigo", documento } | { accion: "entrar", documento, codigo } | { accion: "datos" | "salir", sesion }
 //    | { accion: "celular", sesion, celular } | { accion: "dato", sesion, campo: "direccion" | "ciudad", valor } | { accion: "correo_codigo", sesion, correo } | { accion: "correo_confirmar", sesion, correo, codigo }
+//    | { accion: "solicitud", sesion, tipo: "modificacion" | "cancelacion" | "documento", poliza?, que, respuestas?, texto? } (prueba: Solicitudes en el portal)
 // Cambiar el correo exige un código enviado al correo NUEVO (prueba que es suyo) y avisa al anterior.
+// Solicitudes: el cliente pide un cambio, una cancelación o un documento; nace el ticket y la tarea de quien lleva ese seguro (SQL portal_solicitar)
+// y aquí mismo ve en qué va. Las ve y las crea quien diga portal_puede_pedir: la identidad de prueba, o todos con parametro.portal_solicitudes = 1.
+// Identidad de prueba (documento 1000000000): entra con el código fijo de config_interna.prueba_codigo y no se le envía correo.
+// Prueba automática (tools/prueba-portal.mjs): con la ficha del puente en x-puente, { accion: "probar" } abre una sesión de esa identidad
+// y { accion: "limpiar", desde } borra las solicitudes que creó desde esa hora.
 // Maestro (empleado en la tabla "maestro", con su sesión del CRM en Authorization): { accion: "maestro_estado" | "maestro_codigo" } | { accion: "maestro_verificar", codigo }
 //    | { accion: "maestro_entrar", documento } abre el portal de ese cliente sin código y lo deja anotado en portal_cambio.
 // Secretos: RESEND_API_KEY. Tablas portal_codigo y portal_sesion (solo service role). Datos: función SQL portal_datos.
@@ -12,6 +18,14 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, LLAVE);
 const ORIGENES = ["https://veraseguros.com", "https://www.veraseguros.com", "http://localhost:4173"];
 const MIN_CODIGO = 10, MIN_SESION = 15, INTENTOS = 5, MIN_MAESTRO = 720;
 const TOPE = { doc15min: 3, docDia: 8, ipHora: 20 }; // códigos pedidos
+const PRUEBA = "1000000000";
+// Lo que escribe el cliente termina en una tarea y en el historial del CRM: se le quitan los signos < > y se recorta.
+const linea = (v: unknown, max: number) => String(v ?? "").replace(/[<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+const NO_SE_PUDO: Record<string, string> = {
+  apagado: "Las solicitudes desde el portal todavía no están disponibles. Escríbele a tu asesor.", tipo: "Elige qué necesitas.", que: "Elige qué necesitas.",
+  poliza: "No encontramos ese seguro a tu nombre. Elige uno de la lista.", tomador: "Ese cambio lo pide quien tomó el seguro. Si lo necesitas, escríbele a tu asesor.",
+  tope: "Ya registraste varias solicitudes hoy. Si es urgente, escríbenos por WhatsApp.", no: "No pudimos registrar tu solicitud.",
+};
 const GENERICO = "Si tu documento está registrado, te enviamos un código al correo que tenemos de ti. Revisa también la carpeta de correo no deseado.";
 
 // Aseguradoras: nombre comercial, logo y portal de pagos (los mismos de veraseguros.com/companias).
@@ -60,16 +74,20 @@ async function correoCodigo(para: string, codigo: string, uso = "entrar al porta
   if (!r.ok) console.error("resend", r.status, (await r.text()).slice(0, 200));
 }
 
-async function datos(doc: string) {
+async function datos(doc: string, maestro = false) {
   const { data, error } = await db.rpc("portal_datos", { p_doc: doc });
   if (error || !data) throw new Error(error?.message ?? "sin datos");
   data.contacto = (await db.rpc("portal_contacto", { p_doc: doc })).data ?? { correo: "", celular: "" };
+  // Solicitudes (prueba): quién puede pedir y lo que ya pidió. El usuario maestro las mira, pero no pide a nombre del cliente.
+  data.puede_pedir = (await db.rpc("portal_puede_pedir", { p_doc: doc })).data === true;
+  data.solicitudes = data.puede_pedir ? (await db.rpc("portal_solicitudes", { p_doc: doc })).data ?? [] : [];
+  data.solo_ver = maestro;
   for (const p of data.polizas) { p.aseguradora = aseguradora(p.compania); p.compania = p.aseguradora.nombre; if (p.tomador) p.producto = [p.producto, `Tomador: ${p.tomador}`].filter(Boolean).join(" · "); }
   return data;
 }
 async function sesionDe(token: unknown) {
   if (typeof token !== "string" || token.length < 40) return null;
-  const s = (await db.from("portal_sesion").select("hash,doc,vence").eq("hash", await sha(token)).maybeSingle()).data;
+  const s = (await db.from("portal_sesion").select("hash,doc,vence,maestro").eq("hash", await sha(token)).maybeSingle()).data;
   return s && s.vence > new Date().toISOString() ? s : null;
 }
 
@@ -97,6 +115,19 @@ Deno.serve(async (req) => {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "?";
   const doc = String(b.documento ?? "").replace(/\D/g, "");
   try {
+    // ---------- Prueba automática: solo la identidad de prueba ----------
+    const ficha = req.headers.get("x-puente");
+    if (ficha !== null) {
+      const huella = (await db.from("config_interna").select("v").eq("k", "ia_puente_hash").maybeSingle()).data?.v;
+      if (ficha.length < 32 || !huella || (await sha(ficha)) !== huella) return res({ error: "Sin acceso" }, 403);
+      if (b.accion === "probar") {
+        const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+        await db.from("portal_sesion").insert({ hash: await sha(token), doc: PRUEBA, vence: en(MIN_SESION), ip });
+        return res({ ok: true, sesion: token });
+      }
+      if (b.accion === "limpiar" && !isNaN(Date.parse(String(b.desde ?? "")))) return res((await db.rpc("portal_prueba", { p_accion: "limpiar", p_desde: new Date(String(b.desde)).toISOString() })).data ?? { error: "fallo" });
+      return res({ error: "accion" }, 400);
+    }
     if (String(b.accion ?? "").startsWith("maestro_")) {
       const m = await maestroDe(req);
       if (b.accion === "maestro_estado") return res({ maestro: !!m, verificado: !!m?.verificado });
@@ -124,7 +155,7 @@ Deno.serve(async (req) => {
         if (!m.verificado) return res({ error: "Confirma primero tu código de usuario maestro." }, 401);
         if (!/^\d{5,12}$/.test(doc) || !((await db.rpc("portal_personas", { p_doc: doc })).data ?? []).length) return res({ error: "Ese documento no tiene portal: no aparece como tomador ni asegurado." }, 404);
         const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
-        await db.from("portal_sesion").insert({ hash: await sha(token), doc, vence: en(MIN_SESION), ip });
+        await db.from("portal_sesion").insert({ hash: await sha(token), doc, vence: en(MIN_SESION), ip, maestro: m.id });
         await db.from("portal_cambio").insert({ doc, campo: "ingreso_maestro", despues: m.email, ip });
         return res({ ok: true, sesion: token });
       }
@@ -134,13 +165,15 @@ Deno.serve(async (req) => {
       if (!/^\d{5,12}$/.test(doc)) return res({ error: "Escribe tu número de documento completo, solo números." }, 400);
       if (await cuantos("ip", ip, 60) >= TOPE.ipHora || await cuantos("doc", doc, 15) >= TOPE.doc15min || await cuantos("doc", doc, 1440) >= TOPE.docDia)
         return res({ error: "Ya pediste varios códigos. Espera unos minutos e inténtalo de nuevo." }, 429);
-      const correo = (await db.rpc("portal_correo", { p_doc: doc })).data as string | null;
-      const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+      // La identidad de prueba entra con su código fijo y no recibe correo (su buzón no existe).
+      const fijo = doc === PRUEBA ? ((await db.from("config_interna").select("v").eq("k", "prueba_codigo").maybeSingle()).data?.v as string | undefined) ?? null : null;
+      const correo = doc === PRUEBA ? (fijo ? "prueba" : null) : (await db.rpc("portal_correo", { p_doc: doc })).data as string | null;
+      const codigo = fijo ?? String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
       // Se registra el intento aunque el documento no exista: así el tope aplica igual y la respuesta no revela quién es cliente.
       await db.from("portal_codigo").update({ usado: true }).eq("doc", doc).eq("usado", false);
       await db.from("portal_codigo").insert({ doc, hash: correo ? await hmac(`${doc}:${codigo}`) : "-", vence: en(MIN_CODIGO), ip, usado: !correo });
       // El envío va en segundo plano: la respuesta tarda lo mismo exista o no el documento.
-      if (correo) { const envio = correoCodigo(correo, codigo), er = (globalThis as any).EdgeRuntime; if (er?.waitUntil) er.waitUntil(envio); else await envio; }
+      if (correo && !fijo) { const envio = correoCodigo(correo, codigo), er = (globalThis as any).EdgeRuntime; if (er?.waitUntil) er.waitUntil(envio); else await envio; }
       return res({ ok: true, mensaje: GENERICO, minutos: MIN_CODIGO });
     }
     if (b.accion === "entrar") {
@@ -155,9 +188,22 @@ Deno.serve(async (req) => {
       await db.from("portal_sesion").insert({ hash: await sha(token), doc, vence: en(MIN_SESION), ip });
       return res({ ...(await datos(doc)), sesion: token, minutos_sesion: MIN_SESION });
     }
-    if (["datos", "salir", "celular", "dato", "correo_codigo", "correo_confirmar"].includes(b.accion)) {
+    if (["datos", "salir", "celular", "dato", "correo_codigo", "correo_confirmar", "solicitud"].includes(b.accion)) {
       const s = await sesionDe(b.sesion);
       if (!s) return res({ error: "Tu sesión terminó." }, 401);
+      if (b.accion === "solicitud") {
+        if (s.maestro) return res({ error: "Estás viendo el portal como usuario maestro: las solicitudes las crea el cliente." }, 403);
+        const tipo = String(b.tipo ?? ""), que = linea(b.que, 160), numero = linea(b.poliza, 40);
+        const texto = String(b.texto ?? "").replace(/[<>]/g, " ").replace(/[^\S\n]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 1500);
+        const respuestas = (Array.isArray(b.respuestas) ? b.respuestas : []).slice(0, 12).map((p: unknown) => Array.isArray(p) ? [linea(p[0], 80), linea(p[1], 300)] : ["", ""]).filter(([k, v]: string[]) => k && v);
+        if (!["modificacion", "cancelacion", "documento"].includes(tipo) || !que) return res({ error: NO_SE_PUDO.que }, 400);
+        if (tipo === "modificacion" && texto.length < 5) return res({ error: "Cuéntanos qué quieres cambiar." }, 400);
+        const detalle = [...respuestas.map(([k, v]: string[]) => k.endsWith("?") ? `${k} ${v}` : `${k.replace(/:$/, "")}: ${v}`), ...(texto ? [...(respuestas.length ? [""] : []), "Lo que escribió:", texto] : [])].join("\n");
+        const { data: r, error } = await db.rpc("portal_solicitar", { p_doc: s.doc, p_tipo: tipo, p_numero: numero || null, p_d: { que, detalle, respuestas, texto }, p_ip: ip });
+        if (error) throw new Error(error.message);
+        if (!r?.ok) return res({ error: NO_SE_PUDO[r?.error] ?? NO_SE_PUDO.no }, r?.error === "tope" ? 429 : r?.error === "apagado" ? 403 : 400);
+        return res({ ok: true, numero: r.numero ?? null, atiende: r.atiende ?? null, solicitudes: (await db.rpc("portal_solicitudes", { p_doc: s.doc })).data ?? [] });
+      }
       if (b.accion === "celular") {
         const cel = String(b.celular ?? "").replace(/\D/g, "");
         if (!/^3\d{9}$/.test(cel)) return res({ error: "Escribe un celular de 10 dígitos que empiece por 3." }, 400);
@@ -195,7 +241,7 @@ Deno.serve(async (req) => {
         return res({ ok: true, contacto: (await db.rpc("portal_contacto", { p_doc: s.doc })).data });
       }
       if (b.accion === "salir") { await db.from("portal_sesion").update({ vence: new Date().toISOString() }).eq("hash", s.hash); return res({ ok: true }); }
-      return res(await datos(s.doc));
+      return res(await datos(s.doc, !!s.maestro));
     }
     return res({ error: "No permitido" }, 400);
   } catch (e) {

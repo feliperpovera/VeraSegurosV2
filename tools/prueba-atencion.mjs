@@ -1,9 +1,11 @@
 // Prueba de punta a punta de los enlaces de atención (función atencion) con la identidad de prueba: cédula 1000000000, «Cliente de Prueba Vera».
 // No toca clientes ni envía mensajes. Crea un enlace, lo abre, valida los rechazos, envía el aviso, sube archivos, mira el estado y borra lo que creó.
 // Después hace lo mismo con una cotización de salud y una de vida (sin archivos), y revisa que los precios de referencia sigan al día con el cotizador.
+// Por último, la cotización empresarial: sube una carátula inventada (un PDF que arma esta misma prueba) y la lee con atencion-lectura.
 //   node tools/prueba-atencion.mjs               → recorrido completo; imprime ATENCION_OK
 //   node tools/prueba-atencion.mjs --dejar       → no borra: deja el caso y las dos cotizaciones para verlos en el CRM e imprime sus enlaces
 //   node tools/prueba-atencion.mjs --sin-vencer  → se salta la prueba del enlace vencido (crea un segundo enlace)
+//   node tools/prueba-atencion.mjs --sin-lectura → no pide la lectura de la carátula (usa modelos abiertos y puede tardar un minuto)
 //   node tools/prueba-atencion.mjs --limpiar <token>  → borra un caso de prueba que quedó
 // La ficha se lee de ~/vera-ia/.puente (no se imprime). El caso de prueba le llega a quien tiene el área «sistema», no a quien lleva siniestros.
 import { readFileSync } from "node:fs";
@@ -80,6 +82,53 @@ for (const [tipo, cuerpo] of [["salud", salud], ["vida", vida]]) {
     && (tipo === "salud" ? r.caso.ref?.personas?.length === 3 && r.caso.ref.busca === "poliza" && r.caso.que === "3 personas (34, 36 y 5 años) · Medellín · Póliza de salud" : r.caso.ref == null && r.caso.que === "41 años · Ingeniera civil (prueba) · $300 millones"), r);
   console.log(`   solicitud ${num ? "V-" + num : "sin ticket"} · atiende ${r.atiende} · ${r.caso?.que}`);
   if (tiene("dejar")) console.log(`   quedó para verla: ${ORIGEN}/atencion/cotizacion/#${tk}`); else console.log(`   cotización de ${tipo} de prueba: ` + await limpiar(tk));
+}
+// ---------- cotización empresarial: solicitud, carátula y lectura ----------
+// Un PDF de una página con texto, sin compresión: lo justo para que el servidor lo reconozca y el lector le saque el texto. Todo lo que dice es inventado.
+function pdfDeTexto(lineas) {
+  const contenido = "BT /F1 11 Tf 50 760 Td 15 TL\n" + lineas.map((l) => `(${l.replace(/[\\()]/g, "\\$&")}) Tj T*`).join("\n") + "\nET", largo = (t) => Buffer.byteLength(t, "latin1");
+  const objetos = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${largo(contenido)} >>\nstream\n${contenido}\nendstream`, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"];
+  let doc = "%PDF-1.4\n"; const donde = objetos.map((o, i) => { const p = largo(doc); doc += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; }), tabla = largo(doc);
+  doc += `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n${donde.map((p) => String(p).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${tabla}\n%%EOF\n`;
+  return Buffer.from(doc, "latin1");
+}
+const CARATULA = pdfDeTexto(["ASEGURADORA DE PRUEBA S.A.", "POLIZA DE SEGURO PYME - CARATULA", "Numero de poliza: PYME-000123", "Tomador y asegurado: Panaderia La Prueba SAS   NIT 900123456",
+  "Vigencia desde: 01/03/2026   Vigencia hasta: 01/03/2027", "Actividad: Panaderia y reposteria", "Direccion del riesgo: Calle 10 # 43-20, Medellin, Antioquia", "BIENES ASEGURADOS",
+  "Edificio: $ 280.000.000", "Contenidos: $ 60.000.000", "AMPAROS", "Incendio y rayo: $ 340.000.000. Deducible: 10 % del valor de la perdida, minimo 1 SMMLV",
+  "Sustraccion con violencia: $ 60.000.000. Deducible: 10 % del valor de la perdida, minimo 2 SMMLV", "Prima neta: $ 4.200.000   IVA: $ 798.000   Total a pagar: $ 4.998.000", "Documento inventado para una prueba automatica. No es una poliza real."]);
+const empresa = { accion: "enviar", clase: "cotizacion_empresarial", razon: "Panadería La Prueba SAS", nit: "900123456", actividad: "Panadería y repostería", direccion: "Calle 10 # 43-20", ciudad: "Medellín",
+  bienes: [{ que: "Edificio o local", valor: 300000000 }, { que: "Mercancías o inventario", valor: 50000000 }, { que: "Maquinaria", valor: null }],
+  respuestas: [["Medidas de seguridad", "Alarma monitoreada, Cámaras"], ["¿Ha tenido siniestros en los últimos 3 años?", "No"], ["¿Tiene hoy un seguro para esto?", "Sí, con Aseguradora de Prueba, vence marzo de 2027"]], nota: "Prueba automática: no es una solicitud real.", autoriza: true };
+{ const LECTURA = API.replace(/atencion$/, "atencion-lectura"), leer = async (cuerpo, cab = {}) => { const x = await fetch(LECTURA, { method: "POST", signal: AbortSignal.timeout(150000), headers: { origin: ORIGEN, "content-type": "application/json", ...cab }, body: JSON.stringify(cuerpo) }); return { http: x.status, ...(await x.json().catch(() => ({}))) }; };
+  r = await puente({ accion: "probar", tipo: "empresarial" }); const tk = r.token ?? "", id = r.id ?? ""; paso("empresarial: crea un enlace de cotización para la identidad de prueba", /^[0-9a-f]{32}$/.test(tk) && r.tipo === "cotizacion_empresarial" && /^[0-9a-f-]{36}$/.test(id), r);
+  r = await post({ accion: "ver", token: tk }); paso("empresarial: el enlace abre el formulario", r.estado === "nuevo" && r.tipo === "cotizacion_empresarial" && r.empresa === false && !("polizas" in r), r);
+  r = await archivo(tk, CARATULA, "caratula.pdf", "Carátula de la póliza actual"); paso("empresarial: no recibe archivos antes de la solicitud", r.http === 404, r);
+  for (const [nombre, cambio, error] of [["sin autorización", { autoriza: false }, "autoriza"], ["sin el nombre de la empresa", { razon: " " }, "razon"], ["sin actividad", { actividad: "" }, "actividad"], ["sin dirección", { direccion: "x" }, "direccion"],
+    ["sin nada que asegurar", { bienes: [] }, "bienes"], ["de salud en un enlace empresarial", { clase: "cotizacion_salud", personas: [{ quien: "Yo", edad: 30, sexo: "F" }], busca: "poliza" }, "clase"]]) {
+    r = await post({ ...empresa, ...cambio, token: tk }); paso(`empresarial: rechaza la solicitud ${nombre}`, r.http === 400 && r.error === error, r); }
+  r = await post({ ...empresa, token: tk }); const num = r.numero; paso("empresarial: envía la solicitud y recibe número y responsable", r.ok && (num === null || num > 100000) && !!r.atiende, r);
+  r = await post({ ...empresa, token: tk }); paso("empresarial: enviarla dos veces no crea otra", r.ok && r.numero === num, r);
+  r = await leer({ enlace: id }, { "x-puente": ficha }); paso("empresarial: sin archivos no hay nada que leer", r.ok && r.lectura === null && r.motivo === "sin_archivos", r);
+  r = await archivo(tk, CARATULA, "Carátula póliza (2026).pdf", "Carátula de la póliza actual"); paso("empresarial: recibe la carátula en PDF", r.ok && r.nombre === "Caratula poliza _2026_.pdf", r);
+  r = await archivo(tk, PNG, "fachada.png", ""); paso("empresarial: recibe una foto", r.ok && r.nombre === "fachada.png", r);
+  r = await archivo(tk, Buffer.from("MZ\x90\x00 no soy un pdf"), "programa.pdf"); paso("empresarial: rechaza un archivo que no es foto ni PDF", r.http === 415, r);
+  r = await post({ accion: "listo", token: tk }); paso("empresarial: anota los archivos en el historial", r.ok && r.archivos === 2, r);
+  r = await post({ accion: "listo", token: tk }); paso("empresarial: no los anota dos veces", r.ok && r.archivos === 0, r);
+  r = await post({ accion: "ver", token: tk });
+  paso("empresarial: el mismo enlace muestra en qué va y sus documentos", r.estado === "enviado" && r.caso?.estado === "revision" && r.caso.abierto && r.caso.sube === true && r.caso.archivos?.length === 2 && r.caso.archivos[0].nombre === "Carátula de la póliza actual · Caratula poliza _2026_.pdf"
+    && r.caso.que === "Panadería La Prueba SAS · Panadería y repostería · Medellín · 3 bienes ($350.000.000)" && r.numero === num && !("respuestas" in r) && !("lectura" in r) && !JSON.stringify(r).includes("cotizacion/"), r);
+  console.log(`   solicitud ${num ? "V-" + num : "sin ticket"} · atiende ${r.atiende} · ${r.caso?.que}`);
+  r = await leer({ enlace: id }); paso("empresarial: la lectura exige ser del equipo", r.http === 403, r);
+  r = await leer({ enlace: "00000000-0000-4000-8000-000000000000" }, { "x-puente": ficha }); paso("empresarial: no lee un enlace que no existe", r.http === 404, r);
+  if (!tiene("sin-lectura")) {
+    r = await leer({ enlace: id }, { "x-puente": ficha }); const l = r.lectura ?? {};
+    paso("empresarial: lee la carátula que subió el cliente", r.ok && l.es_poliza === true && /prueba/i.test(l.aseguradora ?? "") && /000123/.test(l.numero ?? "") && l.vigencia_hasta === "2027-03-01" && l.prima_neta === 4200000 && l.prima_total === 4998000
+      && l.bienes?.some((b) => /edificio/i.test(b.nombre) && b.valor === 280000000) && l.coberturas?.some((c) => /incendio/i.test(c.nombre) && /SMMLV/i.test(c.deducible ?? "")) && l.escaneado === false && !/claude/i.test(l.modelo ?? ""), r);
+    console.log(`   leída con ${l.modelo ?? "?"}: ${l.aseguradora} · ${l.numero} · ${l.bienes?.length ?? 0} bienes · ${l.coberturas?.length ?? 0} coberturas`);
+    r = await leer({ enlace: id }, { "x-puente": ficha }); paso("empresarial: lo ya leído no se vuelve a leer", r.ok && r.guardada === true && r.lectura?.numero === l.numero, r);
+  }
+  if (tiene("dejar")) console.log(`   quedó para verla: ${ORIGEN}/atencion/cotizacion/#${tk}`); else console.log("   cotización empresarial de prueba: " + await limpiar(tk));
 }
 // Los precios de referencia que ve el cliente salen del cotizador de la web: si alguien cambia sus tablas, este archivo se vuelve a generar.
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
