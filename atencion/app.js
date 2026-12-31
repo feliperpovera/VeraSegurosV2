@@ -1,6 +1,7 @@
 "use strict";
 // Enlace de atención de Vera Seguros. Según el enlace que le mandó el equipo, el cliente cuenta su siniestro (tres pasos)
-// o pide su cotización de salud o de vida (dos pasos), y después ve aquí mismo en qué va.
+// o pide su cotización de salud o de vida (dos pasos) o la del seguro de su empresa (tres pasos, con la carátula de la póliza actual),
+// y después ve aquí mismo en qué va.
 // El token viaja en el fragmento de la dirección (#…): no llega al servidor de la página ni a ninguna estadística (esta página no carga ninguna).
 // Las preguntas son una propuesta para probar con quien lleva cada tema: las de siniestros están en TIPOS (cada tipo trae sus preguntas y los
 // documentos que pide) y las de cotización en la sección «cotizaciones». No se piden diagnósticos, enfermedades ni historia clínica.
@@ -59,9 +60,10 @@ const MAX_PERSONAS = 8;
 
 const ERR = {
   cuando: "Revisa la fecha y la hora: no puede ser en el futuro.", lugar: "Dinos dónde pasó.", relato: "Cuéntanos un poco más: con una o dos frases basta.", tipo: "Elige qué pasó.",
-  autoriza: "Para enviarlo necesitamos tu autorización.", tope: "ya subiste el máximo de archivos de este caso", cerrado: "este caso ya está cerrado", grande: "pesa más de 8 MB",
+  autoriza: "Para enviarlo necesitamos tu autorización.", tope: "ya subiste el máximo de archivos", cerrado: "ya está cerrado", grande: "pesa más de 8 MB",
   tipo_archivo: "solo recibimos fotos o PDF", red: "No pudimos enviarlo: revisa tu conexión a internet e inténtalo de nuevo. Lo que escribiste sigue aquí.", fallo: "Algo falló de nuestro lado. Inténtalo de nuevo en un momento.",
   personas: "Revisa la edad y el sexo de cada persona.", ciudad: "Dinos en qué ciudad viven.", busca: "Elige qué tipo de plan buscas.", edad: "Escribe tu edad en años: entre 18 y 85.", ocupacion: "Dinos a qué te dedicas.", elige: "Elige una opción.",
+  razon: "Escribe el nombre de la empresa.", actividad: "Dinos a qué se dedica la empresa.", direccion: "Escribe la dirección del lugar que quieres asegurar.", bienes: "Marca al menos una cosa que quieras asegurar.",
 };
 const CHIP = { reportado: ["En revisión", "gris"], documentos: ["Faltan documentos", "ambar"], compania: ["En la aseguradora", "gris"], ajuste: ["En ajuste", "gris"], aprobado: ["Aprobado", "verde"], pagado: ["Pagado", "verde"], objetado: ["Objetado", "rojo"] };
 const CHIP_COT = { revision: ["En revisión", "gris"], faltan_datos: ["Falta un dato tuyo", "ambar"], preparando: ["En preparación", "gris"], aseguradoras: ["En las aseguradoras", "gris"], presentada: ["Cotización lista", "verde"],
@@ -91,20 +93,23 @@ const fechaDia = (dia) => dia ? new Date(dia + "T12:00:00").toLocaleDateString("
 const peso = (n) => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1).replace(".", ",")} MB`;
 const cuantos = (n) => n === 1 ? "1 archivo" : `${n} archivos`;
 const edadDe = (v) => /^\d{1,2}$/.test(String(v).trim()) ? +v : null; // años cumplidos, de 0 a 99
-const miles = (v) => { const d = String(v).replace(/\D/g, "").slice(0, 9); return d ? Number(d).toLocaleString("es-CO") : ""; };
+const miles = (v, cifras = 9) => { const d = String(v).replace(/\D/g, "").slice(0, cifras); return d ? Number(d).toLocaleString("es-CO") : ""; };
 
 /* ---------- estado ---------- */
 // clase: de qué es el enlace mientras el servidor no lo ha dicho (por la dirección). Sirve para los mensajes de un enlace que no abre.
 let datos = null, vista = "", subiendo = false, paso = 0, clase = /\/cotizacion\//.test(location.pathname) ? "cotizacion" : "siniestro";
 let r = { tipo: "", poliza_id: "", relato: "", cuando: "", lugar: "", gps: null, p: {}, autoriza: false, // siniestro
   personas: [{ quien: "Yo", edad: "", sexo: "" }], ciudad: "", busca: "", eps: "", plan: "", plan_cual: "", presupuesto: "", nota: "", // salud
-  edad: "", ocupacion: "", fuma: "", valor: "", valor_otro: "", protege: "", credito: "", credito_con: "" }; // vida
+  edad: "", ocupacion: "", fuma: "", valor: "", valor_otro: "", protege: "", credito: "", credito_con: "", // vida
+  razon: "", nit: "", actividad: "", direccion: "", bienes: {}, medidas: [], siniestros: "", siniestros_cual: "", tiene: "", aseguradora: "", vence: "" }; // empresarial (bienes: lo marcado, con su valor)
 const archivos = {}; // por documento pedido: los archivos elegidos (no se guardan en el celular: si se interrumpe, se eligen de nuevo)
 const LLAVE = "vera-atencion:" + token;
 const guarda = () => { try { localStorage.setItem(LLAVE, JSON.stringify({ r: { ...r, autoriza: false }, paso })); } catch { /* sin almacenamiento */ } };
 function recupera() {
   try { const g = JSON.parse(localStorage.getItem(LLAVE) || "null"); if (g && g.r) { r = { ...r, ...g.r, p: g.r.p || {}, autoriza: false }; paso = Math.min(Math.max(+g.paso || 0, 0), FORM[datos.tipo].pasos.length - 1); } } catch { /* borrador dañado: se empieza de cero */ }
   r.personas = (Array.isArray(r.personas) && r.personas.length ? r.personas : [{}]).slice(0, MAX_PERSONAS).map((x) => ({ quien: x && QUIEN.includes(x.quien) ? x.quien : "Yo", edad: x && x.edad != null ? String(x.edad).replace(/\D/g, "").slice(0, 2) : "", sexo: x && (x.sexo === "F" || x.sexo === "M") ? x.sexo : "" }));
+  r.bienes = r.bienes && typeof r.bienes === "object" && !Array.isArray(r.bienes) ? Object.fromEntries(BIENES.filter((b) => b in r.bienes).map((b) => [b, String(r.bienes[b] ?? "").replace(/\D/g, "").slice(0, 12)])) : {};
+  r.medidas = Array.isArray(r.medidas) ? MEDIDAS.filter((m) => r.medidas.includes(m)) : [];
   if (datos.tipo !== "siniestro") return;
   if (!TIPOS.some((t) => t.k === r.tipo)) { r.tipo = ""; paso = 0; }
   if (r.poliza_id && !datos.polizas.some((p) => p.id === r.poliza_id)) r.poliza_id = "";
@@ -343,6 +348,65 @@ const VALIDA_VIDA = [
 const cuerpoVida = () => ({ clase: "cotizacion_vida", edad: edadDe(r.edad), ocupacion: r.ocupacion.trim(), valor: r.valor === "Otro valor" ? r.valor_otro.trim() : r.valor, nota: r.nota,
   respuestas: [["¿Fumas?", r.fuma], ["¿A quién quieres proteger?", r.protege], ["¿Este seguro respalda un crédito?", r.credito === "Sí" && r.credito_con.trim() ? `Sí, con ${r.credito_con.trim()}` : r.credito]].filter(([, v]) => v) });
 
+/* ---------- cotización empresarial ---------- */
+// Tres pasos: la empresa y el lugar, qué se asegura y por cuánto, y la póliza actual. La carátula que suba la lee después el CRM,
+// así que aquí no se le pide copiar coberturas ni valores de esa póliza.
+const BIENES = ["Edificio o local", "Muebles, equipos y contenidos", "Maquinaria", "Mercancías o inventario"];
+const MEDIDAS = ["Alarma monitoreada", "Cámaras", "Vigilancia", "Extintores", "Rejas o puerta de seguridad"];
+const CARATULA = "Carátula de la póliza actual";
+const casilla = (texto, marcada, alCambiar) => h("label", { class: "at-op casilla" }, h("input", { type: "checkbox", checked: marcada, onchange: (e) => alCambiar(e.target.checked) }), h("span", {}, texto));
+function empresaDatos() {
+  if (datos.empresa && !r.razon) r.razon = datos.nombre || ""; // el enlace es de una empresa del CRM: su nombre ya viene puesto
+  return [
+    campo("razon", "Nombre o razón social de la empresa", { type: "text", value: r.razon, maxlength: 120, autocomplete: "organization", oninput: escribe("razon") }),
+    datos.empresa ? null : campo("nit", "NIT (opcional)", { type: "text", inputmode: "numeric", pattern: "[0-9]*", value: r.nit, maxlength: 12, autocomplete: "off", oninput: (e) => { r.nit = e.target.value = e.target.value.replace(/\D/g, ""); guarda(); } }, "Solo números."),
+    campo("actividad", "¿A qué se dedica la empresa?", { type: "text", value: r.actividad, maxlength: 120, placeholder: "Ej.: panadería, taller, bodega", oninput: escribe("actividad") }),
+    campo("direccion", "Dirección del lugar que quieres asegurar", { type: "text", value: r.direccion, maxlength: 160, autocomplete: "street-address", oninput: escribe("direccion") },
+      "El local, la bodega o la oficina. Si son varias sedes, pon la principal y cuéntanos las demás al final."),
+    campo("ciudad", "Ciudad", { type: "text", value: r.ciudad, maxlength: 80, list: "at-ciudades", autocomplete: "address-level2", oninput: escribe("ciudad") }),
+    h("datalist", { id: "at-ciudades" }, CIUDADES.map((c) => h("option", { value: c }))),
+  ];
+}
+function empresaBienes() {
+  const fila = (que, i) => {
+    const extra = h("div", {});
+    const pintar = () => extra.replaceChildren(...(que in r.bienes ? [campo("valor-" + i, "Valor aproximado en pesos (opcional)", { type: "text", inputmode: "numeric", maxlength: 15, autocomplete: "off", placeholder: "Ej.: 300.000.000",
+      "aria-label": `Valor aproximado en pesos de: ${que} (opcional)`, value: miles(r.bienes[que], 12), oninput: (e) => { r.bienes[que] = e.target.value.replace(/\D/g, "").slice(0, 12); e.target.value = miles(r.bienes[que], 12); guarda(); } })] : []));
+    pintar();
+    return h("div", { class: "at-bien-fila" }, casilla(que, que in r.bienes, (si) => { if (si) r.bienes[que] = ""; else delete r.bienes[que]; guarda(); pintar(); }), extra);
+  };
+  return [
+    h("fieldset", { id: "f-bienes" }, h("legend", {}, "Marca lo que quieres asegurar"), h("div", { class: "at-ops" }, BIENES.map(fila)),
+      h("p", { class: "at-ayuda" }, "El valor es lo que costaría reponerlo hoy. Si no lo sabes, déjalo en blanco: tu asesor te ayuda a calcularlo.")),
+    h("fieldset", { id: "f-medidas" }, h("legend", {}, "¿Qué medidas de seguridad tiene? (opcional)"),
+      h("div", { class: "at-ops pares" }, MEDIDAS.map((m) => casilla(m, r.medidas.includes(m), (si) => { r.medidas = MEDIDAS.filter((x) => x === m ? si : r.medidas.includes(x)); guarda(); })))),
+    conDetalle(opciones("siniestros", "¿Ha tenido robos, incendios, daños u otros siniestros en los últimos 3 años?", SI_NO.map((o) => [o, o]), r.siniestros, elige("siniestros"), true), () => r.siniestros === "Sí",
+      () => campo("siniestros_cual", "¿Qué pasó y cuánto costó, más o menos? (opcional)", { area: true, value: r.siniestros_cual, rows: 3, maxlength: 300, oninput: escribe("siniestros_cual") })),
+  ];
+}
+function empresaPoliza() {
+  return [
+    conDetalle(opciones("tiene", "¿La empresa tiene hoy un seguro para esto?", SI_NO.map((o) => [o, o]), r.tiene, (v) => { r.tiene = v; if (v !== "Sí") delete archivos[CARATULA]; guarda(); }, true), () => r.tiene === "Sí",
+      () => h("div", {},
+        campo("aseguradora", "¿Con qué aseguradora? (opcional)", { type: "text", value: r.aseguradora, maxlength: 60, oninput: escribe("aseguradora") }),
+        campo("vence", "¿Cuándo vence? (opcional)", { type: "text", value: r.vence, maxlength: 40, placeholder: "Ej.: marzo de 2027", oninput: escribe("vence") }),
+        h("p", { class: "at-texto at-campo" }, "Si tienes la carátula de esa póliza, súbela en PDF o en foto: de ahí tomamos las coberturas y los valores, y no tienes que escribirlos."),
+        ranura(CARATULA))),
+    campo("nota", "¿Algo más que debamos saber? (opcional)", { area: true, value: r.nota, rows: 3, maxlength: 1500, oninput: escribe("nota") }, "Por ejemplo, otras sedes o algo que te preocupe especialmente."),
+    consentimiento(" y documentos para preparar la cotización del seguro de mi empresa y pedirla a las aseguradoras"),
+  ];
+}
+const VALIDA_EMPRESA = [
+  () => r.razon.trim().length < 2 ? ["razon", ERR.razon] : r.actividad.trim().length < 3 ? ["actividad", ERR.actividad] : r.direccion.trim().length < 5 ? ["direccion", ERR.direccion] : r.ciudad.trim().length < 2 ? ["ciudad", "Dinos en qué ciudad queda."] : null,
+  () => !BIENES.some((b) => b in r.bienes) ? ["bienes", ERR.bienes] : !r.siniestros ? ["siniestros", ERR.elige] : null,
+  () => !r.tiene ? ["tiene", ERR.elige] : r.autoriza ? null : ["autoriza", ERR.autoriza],
+];
+const cuerpoEmpresa = () => ({ clase: "cotizacion_empresarial", razon: r.razon.trim(), nit: r.nit, actividad: r.actividad.trim(), direccion: r.direccion.trim(), ciudad: r.ciudad.trim(), nota: r.nota,
+  bienes: BIENES.filter((b) => b in r.bienes).map((que) => ({ que, valor: Number(r.bienes[que]) || null })),
+  respuestas: [["Medidas de seguridad", r.medidas.join(", ") || "No marcó ninguna"],
+    ["¿Ha tenido siniestros en los últimos 3 años?", r.siniestros === "Sí" && r.siniestros_cual.trim() ? `Sí: ${r.siniestros_cual.trim()}` : r.siniestros],
+    ["¿Tiene hoy un seguro para esto?", r.tiene === "Sí" ? ["Sí", r.aseguradora.trim() && `con ${r.aseguradora.trim()}`, r.vence.trim() && `vence ${r.vence.trim()}`].filter(Boolean).join(", ") : r.tiene]].filter(([, v]) => v) });
+
 /* ---------- el formulario ---------- */
 // Cada tipo de enlace: sus pasos, sus validaciones, lo que envía y a qué paso volver si el servidor rechaza un dato.
 const FORM = {
@@ -355,13 +419,16 @@ const FORM = {
   cotizacion_vida: { sobre: "Cotiza tu seguro de vida", entrada: "Son dos pasos y toma un minuto. No preguntamos por enfermedades.", enviar: "Pedir cotización",
     pasos: [["Sobre ti", vidaTi], ["¿Qué quieres proteger?", vidaProteger]], valida: VALIDA_VIDA, cuerpo: cuerpoVida,
     donde: { edad: [0, "edad"], ocupacion: [0, "ocupacion"] } },
+  cotizacion_empresarial: { sobre: "Cotiza el seguro de tu empresa", entrada: "Son tres pasos y toma unos tres minutos. Si la empresa ya tiene póliza, ten la carátula a la mano.", enviar: "Pedir cotización",
+    pasos: [["Tu empresa", empresaDatos], ["¿Qué quieres asegurar?", empresaBienes], ["Tu póliza actual", empresaPoliza]], valida: VALIDA_EMPRESA, cuerpo: cuerpoEmpresa,
+    donde: { razon: [0, "razon"], actividad: [0, "actividad"], direccion: [0, "direccion"], ciudad: [0, "ciudad"], bienes: [1, "bienes"] }, err: { ciudad: "Dinos en qué ciudad queda." } },
 };
 function formulario() {
   vista = "formulario";
   const F = FORM[datos.tipo], total = F.pasos.length, n = paso + 1;
   pinta(
     h("div", { class: "at-saludo" }, h("p", { class: "sobretitulo" }, F.sobre), h("h1", {}, F.pasos[paso][0]),
-      paso === 0 ? h("p", { class: "at-texto" }, `${datos.nombre ? `Hola, ${datos.nombre}. ` : ""}${F.entrada}`) : null),
+      paso === 0 ? h("p", { class: "at-texto" }, `${datos.nombre && !datos.empresa ? `Hola, ${datos.nombre}. ` : ""}${F.entrada}`) : null),
     h("div", { class: "at-avance" }, h("span", {}, `Paso ${n} de ${total}`), h("progress", { value: n, max: total, "aria-label": `Paso ${n} de ${total}` })),
     h("form", { class: "at-caja", novalidate: true, oninput: alCorregir, onchange: alCorregir, onsubmit: (e) => { e.preventDefault(); seguir(); } }, F.pasos[paso][1](),
       h("div", { class: "at-acc" }, paso ? h("button", { type: "button", class: "boton secundario", onclick: () => { paso--; guarda(); formulario(); } }, "Atrás") : null,
@@ -383,7 +450,7 @@ async function enviar() {
   if (res.ok) { try { localStorage.removeItem(LLAVE); } catch { /* nada */ } return recibido(res); }
   if (res.error === "no" || res.error === "vencido") return abrir();
   const donde = F.donde[res.error];
-  if (donde) { paso = donde[0]; formulario(); return marcar(donde[1], ERR[res.error]); }
+  if (donde) { paso = donde[0]; formulario(); return marcar(donde[1], (F.err && F.err[res.error]) || ERR[res.error]); }
   b.disabled = false; b.textContent = F.enviar;
   marcar(res.error === "autoriza" ? "autoriza" : "envio", ERR[res.error] || ERR.fallo);
 }
@@ -461,15 +528,15 @@ const ponReferencia = (ref, enVista, antes) => referencia(ref).then((t) => { if 
 /* ---------- aviso o solicitud recibida ---------- */
 async function recibido(res) {
   vista = "recibido";
-  const cot = datos.tipo !== "siniestro";
-  const pendientes = cot ? [] : Object.entries(archivos).flatMap(([etiqueta, fs]) => fs.map((archivo) => ({ archivo, etiqueta })));
+  const cot = datos.tipo !== "siniestro", sube = !cot || datos.tipo === "cotizacion_empresarial";
+  const pendientes = !sube ? [] : Object.entries(archivos).flatMap(([etiqueta, fs]) => fs.map((archivo) => ({ archivo, etiqueta })));
   const zona = h("div", { class: "at-sub", role: "status" });
   const ver = h("button", { type: "button", class: "boton primario ancho", disabled: pendientes.length > 0, onclick: abrir }, cot ? "Ver en qué va mi cotización" : "Ver el estado de mi caso");
   pinta(h("section", { class: "at-caja at-centro" }, h("div", { class: "at-bien" }, ico("ok")), h("h1", {}, cot ? "Recibimos tu solicitud" : "Recibimos tu aviso"),
     res.numero ? [h("p", { class: "at-texto at-junto" }, cot ? "Número de tu solicitud" : "Número de tu caso"), h("p", { class: "at-num" }, `V-${res.numero}`)] : null,
     h("p", { class: "at-texto" }, res.atiende ? `Te atiende ${res.atiende}, del equipo de Vera Seguros.` : cot ? "El equipo de Vera Seguros ya tiene tu solicitud." : "El equipo de Vera Seguros ya tiene tu caso.",
       cot ? " Te contacta con la cotización formal." : ""),
-    zona, h("p", { class: "at-ayuda" }, cot ? "Guarda este enlace: aquí ves en qué va tu cotización." : "Guarda este enlace: aquí ves en qué va tu caso y puedes subir más documentos."), ver));
+    zona, h("p", { class: "at-ayuda" }, cot ? `Guarda este enlace: aquí ves en qué va tu cotización${sube ? " y puedes subir más documentos" : ""}.` : "Guarda este enlace: aquí ves en qué va tu caso y puedes subir más documentos."), ver));
   if (datos.tipo === "cotizacion_salud") ponReferencia(refSalud(), "recibido");
   if (pendientes.length) { await subirTodo(pendientes, zona); ver.disabled = false; }
 }
@@ -492,14 +559,16 @@ function etapas(d) {
     ["Pago", c.estado === "pagado" ? `Pagado${c.fecha_pago ? ` el ${fechaDia(c.fecha_pago)}` : ""}. Caso cerrado.` : n === 5 ? "Falta el pago de la aseguradora." : ""],
   ].map(([t, nota], i) => ({ t, nota, como: objetado && i === 4 ? "mal" : i < n ? "hecha" : i === n && !objetado ? "curso" : "falta" }));
 }
+// Subir más archivos después de enviado; al terminar bien se vuelve a pintar el estado con la lista al día.
+const masArchivos = (titulo, zona) => h("span", { class: "boton secundario at-sube" }, ico("mas"), titulo, h("input", { type: "file", accept: "image/*,application/pdf", multiple: true, "aria-label": titulo, onchange: async (e) => {
+  const x = revisar([...e.target.files]); e.target.value = "";
+  if (x.mal) zona.replaceChildren(h("p", { class: "at-err", role: "alert" }, x.mal));
+  if (x.ok.length && !(await subirTodo(x.ok.slice(0, 10).map((archivo) => ({ archivo, etiqueta: "" })), zona)).length) abrir();
+} }));
 function estado(d) {
   vista = "estado";
   const c = d.caso, [texto, color] = CHIP[c.estado] || ["En curso", "gris"], zona = h("div", { class: "at-sub", role: "status" });
-  const agregar = c.abierto ? h("span", { class: "boton secundario at-sube" }, ico("mas"), "Agregar fotos o documentos", h("input", { type: "file", accept: "image/*,application/pdf", multiple: true, "aria-label": "Agregar fotos o documentos", onchange: async (e) => {
-    const x = revisar([...e.target.files]); e.target.value = "";
-    if (x.mal) zona.replaceChildren(h("p", { class: "at-err", role: "alert" }, x.mal));
-    if (x.ok.length && !(await subirTodo(x.ok.slice(0, 10).map((archivo) => ({ archivo, etiqueta: "" })), zona)).length) abrir();
-  } })) : null;
+  const agregar = c.abierto ? masArchivos("Agregar fotos o documentos", zona) : null;
   pinta(
     h("div", { class: "at-saludo" }, h("p", { class: "sobretitulo" }, "Tu siniestro"), h("h1", {}, d.numero ? `Caso V-${d.numero}` : "Tu caso"), h("p", {}, h("span", { class: "chip " + color }, texto))),
     h("section", { class: "at-caja" }, h("h2", {}, "En qué va"), linea(etapas(d))),
@@ -526,14 +595,20 @@ function etapasCotizacion(d) {
 }
 function estadoCotizacion(d) {
   vista = "estado";
-  const c = d.caso, [texto, color] = CHIP_COT[c.estado] || ["En curso", "gris"], de = d.tipo === "cotizacion_vida" ? "vida" : "salud";
+  const c = d.caso, [texto, color] = CHIP_COT[c.estado] || ["En curso", "gris"], de = { cotizacion_vida: "de vida", cotizacion_empresarial: "empresarial" }[d.tipo] || "de salud";
+  const zona = h("div", { class: "at-sub", role: "status" }), suyos = c.archivos || [];
+  // Solo la empresarial lleva documentos: la carátula de la póliza actual y lo que quiera agregar mientras la solicitud siga abierta.
+  const documentos = d.tipo !== "cotizacion_empresarial" ? null : h("section", { class: "at-caja" }, h("h2", {}, "Documentos"),
+    suyos.length ? h("ul", { class: "at-arch at-largo" }, suyos.map((a) => h("li", {}, h("span", {}, a.nombre))))
+      : h("p", { class: "at-texto" }, c.sube ? "Si tienes la carátula de tu póliza actual, súbela aquí: con ella no hay que escribir coberturas ni valores." : "No subiste documentos."),
+    c.sube ? masArchivos("Agregar documentos", zona) : null, zona);
   const ayuda = h("section", { class: "at-caja at-centro" }, h("p", { class: "at-texto" }, c.estado === "presentada" ? "¿Ya decidiste o tienes una duda?" : "¿Tienes una duda sobre tu cotización?"),
-    botonWa("Escríbenos por WhatsApp", `Hola, escribo por mi cotización de ${de}${d.numero ? ` V-${d.numero}` : ""}.`), h("p", { class: "at-ayuda" }, "Guarda este enlace para volver a ver tu cotización. No lo compartas."));
+    botonWa("Escríbenos por WhatsApp", `Hola, escribo por mi cotización ${de}${d.numero ? ` V-${d.numero}` : ""}.`), h("p", { class: "at-ayuda" }, "Guarda este enlace para volver a ver tu cotización. No lo compartas."));
   pinta(
-    h("div", { class: "at-saludo" }, h("p", { class: "sobretitulo" }, `Tu cotización de ${de}`), h("h1", {}, d.numero ? `Solicitud V-${d.numero}` : "Tu solicitud"), h("p", {}, h("span", { class: "chip " + color }, texto))),
+    h("div", { class: "at-saludo" }, h("p", { class: "sobretitulo" }, `Tu cotización ${de}`), h("h1", {}, d.numero ? `Solicitud V-${d.numero}` : "Tu solicitud"), h("p", {}, h("span", { class: "chip " + color }, texto))),
     h("section", { class: "at-caja" }, h("h2", {}, "En qué va"), linea(etapasCotizacion(d))),
     h("section", { class: "at-caja" }, h("h2", {}, "Tu solicitud"), h("dl", { class: "at-datos" }, dato("Qué pediste", c.que), dato("Te atiende", d.atiende))),
-    ayuda);
+    documentos, ayuda);
   if (c.ref && c.abierto) ponReferencia(c.ref, "estado", ayuda);
 }
 

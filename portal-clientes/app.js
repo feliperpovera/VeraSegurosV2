@@ -574,6 +574,8 @@ function vistaSeguro(c, p) {
     docs.append(h("p", { class: "aviso" }, "Las condiciones generales están descritas en tu carátula. Si necesitas el clausulado, solicítalo a tu asesor."));
   }
 
+  if (d.puede_pedir && !d.solo_ver && p.vigente) docs.append(h("p", { class: "aviso" }, "¿Necesitas otro documento o un cambio en este seguro? ", h("a", { href: `#/solicitudes/${p.id}` }, "Haz una solicitud")));
+
   const pago = h("div", { class: "bloque" }, h("h2", {}, "Pago"));
   if (p.proximo_pago) {
     const pp = p.proximo_pago;
@@ -621,6 +623,89 @@ function vistaSeguro(c, p) {
   c.append(hist);
 }
 
+/* ---------- solicitudes: el cliente pide un cambio, una cancelación o un documento (prueba) ---------- */
+// Las ve quien diga el servidor (datos.puede_pedir: la identidad de prueba, o todos cuando gerencia las encienda). Cada solicitud le llega como
+// tarea a quien lleva ese seguro y aquí se ve en qué va: el estado sale de esa tarea, nadie lo mueve a mano.
+// Las opciones de cada tipo son una propuesta para validar con el equipo: se cambian aquí, sin tocar el servidor.
+const PEDIR = {
+  documento: { titulo: "Un documento", ayuda: "Certificados, carátula, clausulado o constancias.", pregunta: "¿Qué documento necesitas?", sinSeguro: "No es de un seguro en particular",
+    opciones: ["Certificado de la póliza", "Copia de la carátula", "Clausulado o condiciones", "Constancia de pago", "Otro documento"], extra: "¿Para quién o para qué lo necesitas? (opcional)" },
+  modificacion: { titulo: "Cambiar algo de mi seguro", ayuda: "Pagos, asegurados, beneficiarios o datos del seguro.", pregunta: "¿Qué quieres cambiar?", sinSeguro: "No estoy seguro de cuál", soloTomador: true,
+    opciones: ["La forma o la fecha de pago", "Incluir o retirar un asegurado", "Los beneficiarios", "Datos del bien asegurado", "Valores o coberturas", "Otro cambio"], extra: "Cuéntanos el cambio", obligatorio: "Cuéntanos qué quieres cambiar.",
+    nota: "No escribas claves ni datos de tarjetas." },
+  cancelacion: { titulo: "Cancelar un seguro", ayuda: "Tu asesor te contacta para confirmar antes de cancelarlo.", pregunta: "¿Por qué lo quieres cancelar?", soloTomador: true, conSeguro: true,
+    opciones: ["Ya no lo necesito", "Vendí el bien asegurado", "Está muy costoso", "Me cambio de aseguradora", "Otro motivo"], extra: "¿Algo más que debamos saber? (opcional)",
+    nota: "El seguro no se cancela de inmediato: tu asesor te contacta para confirmar la solicitud." },
+};
+const TIPO_SOL = { documento: "Documento", modificacion: "Cambio", cancelacion: "Cancelación" };
+const ESTADO_SOL = { recibida: ["Recibida", "gris"], en_curso: ["En curso", "gris"], falta_dato: ["Falta un dato tuyo", "ambar"], aseguradora: ["En la aseguradora", "gris"], resuelta: ["Resuelta", "verde"], cerrada: ["Cerrada", "gris"] };
+const diaDe = (iso) => new Date(iso).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
+function filaSolicitud(x) {
+  const [texto, color] = ESTADO_SOL[x.estado] || ESTADO_SOL.recibida;
+  return h("div", { class: "fila solicitud" }, h("div", { class: "texto" }, h("div", { class: "titulo" }, `${TIPO_SOL[x.tipo] || "Solicitud"}: ${x.que}`),
+    h("div", { class: "sub" }, [x.numero && `V-${x.numero}`, x.seguro, diaDe(x.creado), x.estado === "resuelta" && x.resuelta ? `resuelta el ${diaDe(x.resuelta)}` : x.atiende && x.estado !== "cerrada" && `la atiende ${x.atiende}`].filter(Boolean).join(" · ")),
+    x.estado === "falta_dato" ? h("div", { class: "sub" }, "Tu asesor te escribe para pedirte el dato que falta.") : null),
+    h("span", { class: `chip ${color}` }, texto));
+}
+const listaSolicitudes = () => h("div", { class: "panel" }, (datos.solicitudes || []).length ? datos.solicitudes.map(filaSolicitud) : h("p", { class: "vacio" }, "Todavía no has hecho solicitudes."));
+function vistaSolicitudes(c, deSeguro) {
+  const e = { tipo: "", poliza: deSeguro && deSeguro.vigente ? deSeguro.poliza : "", que: "", texto: "" };
+  const vigentes = [...new Map(datos.polizas.filter((p) => p.vigente).map((p) => [p.poliza, p])).values()]; // una colectiva repite el número en sus certificados
+  const zona = h("div", {}), lista = h("div", {}, listaSolicitudes());
+  const campoDe = (id, titulo, control, ayuda) => h("div", { class: "pedir-campo", id: "f-" + id }, h("label", { for: id }, titulo), control, ayuda ? h("p", { class: "nota" }, ayuda) : null);
+  const falta = (id, texto) => { const f = $("f-" + id), ctl = $(id); f.append(h("p", { class: "pedir-mal", role: "alert" }, texto)); ctl.setAttribute("aria-invalid", "true"); ctl.focus(); };
+  const corregido = (ev) => { const f = ev.target.closest(".pedir-campo"), m = f && f.querySelector(".pedir-mal"); if (m) { m.remove(); ev.target.removeAttribute("aria-invalid"); } };
+  function montar() {
+    const detalle = h("div", { class: "pedir-detalle" }), msj = h("p", { class: "error", role: "alert", hidden: true }), boton = h("button", { type: "submit", class: "boton primario" }, "Enviar solicitud");
+    const pintarDetalle = () => {
+      const T = PEDIR[e.tipo];
+      if (!T) return detalle.replaceChildren();
+      const propias = vigentes.filter((p) => !T.soloTomador || p.rol === "Tomador");
+      if (T.conSeguro && !propias.length) return detalle.replaceChildren(h("p", { class: "aviso sin-margen" }, "No tienes seguros vigentes a tu nombre para cancelar. Si necesitas ayuda, escríbele a tu asesor."));
+      if (!propias.some((p) => p.poliza === e.poliza)) e.poliza = "";
+      const seguro = h("select", { id: "pedir-seguro", onchange: (ev) => { e.poliza = ev.target.value; } }, h("option", { value: "" }, T.conSeguro ? "Elige el seguro…" : T.sinSeguro),
+        propias.map((p) => h("option", { value: p.poliza, selected: p.poliza === e.poliza }, [p.ramo, p.compania, `Póliza ${p.poliza}`, p.placa].filter(Boolean).join(" · "))));
+      const que = h("select", { id: "pedir-que", onchange: (ev) => { e.que = ev.target.value; } }, h("option", { value: "" }, "Elige…"), T.opciones.map((o) => h("option", { value: o, selected: o === e.que }, o)));
+      const texto = h("textarea", { id: "pedir-texto", rows: "4", maxlength: "1500", oninput: (ev) => { e.texto = ev.target.value; } }); texto.value = e.texto;
+      msj.hidden = true;
+      detalle.replaceChildren(...[propias.length ? campoDe("pedir-seguro", "¿De cuál seguro?", seguro, T.soloTomador && propias.length < vigentes.length ? "Los cambios y las cancelaciones los pide quien tomó el seguro." : null) : null,
+        campoDe("pedir-que", T.pregunta, que), campoDe("pedir-texto", T.extra, texto, T.nota), msj, h("div", { class: "acciones" }, boton)].filter(Boolean));
+    };
+    const enviar = async (ev) => {
+      ev.preventDefault();
+      const T = PEDIR[e.tipo]; if (!T || boton.disabled) return;
+      detalle.querySelectorAll(".pedir-mal").forEach((m) => m.remove()); detalle.querySelectorAll("[aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid")); msj.hidden = true;
+      if (T.conSeguro && !e.poliza) return falta("pedir-seguro", "Elige el seguro que quieres cancelar.");
+      if (!e.que) return falta("pedir-que", "Elige una opción.");
+      if ((T.obligatorio || /^Otro/.test(e.que)) && e.texto.trim().length < 5) return falta("pedir-texto", T.obligatorio || "Cuéntanos un poco más.");
+      boton.disabled = true; boton.textContent = "Enviando…";
+      try {
+        const r = await api({ accion: "solicitud", sesion, tipo: e.tipo, poliza: e.poliza, que: e.que, texto: e.texto });
+        if (r.estado === 401) { salir("Tu sesión terminó por seguridad. Ingresa de nuevo."); return; }
+        if (!r.ok) { msj.textContent = r.d.error || "No pudimos registrar tu solicitud."; msj.hidden = false; return; }
+        if (r.d.solicitudes) { datos.solicitudes = r.d.solicitudes; lista.replaceChildren(listaSolicitudes()); }
+        Object.assign(e, { tipo: "", que: "", texto: "" });
+        const otra = h("button", { type: "button", class: "boton secundario", onclick: montar }, "Hacer otra solicitud");
+        zona.replaceChildren(h("div", { class: "bloque pedir-ok", role: "status" }, h("span", { class: "marca", html: CHULO }),
+          h("div", {}, h("h2", {}, r.d.numero ? `Recibimos tu solicitud V-${r.d.numero}` : "Recibimos tu solicitud"),
+            h("p", {}, r.d.atiende ? `La atiende ${r.d.atiende}, del equipo de Vera Seguros.` : "El equipo de Vera Seguros ya la tiene.", " Abajo ves en qué va."), h("div", { class: "acciones" }, otra))));
+        otra.focus();
+      } catch (err) { msj.textContent = "No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo."; msj.hidden = false; }
+      finally { boton.disabled = false; boton.textContent = "Enviar solicitud"; }
+    };
+    // Las tres opciones no se vuelven a pintar al elegir: quien navega con el teclado no pierde el foco.
+    const tipos = h("fieldset", { class: "pedir-tipos" }, h("legend", {}, "¿Qué necesitas?"), h("div", {}, Object.entries(PEDIR).map(([k, t]) => h("label", { class: "pedir-tipo" },
+      h("input", { type: "radio", name: "pedir-tipo", value: k, checked: e.tipo === k, onchange: () => { e.tipo = k; e.que = ""; pintarDetalle(); } }), h("strong", {}, t.titulo), h("span", {}, t.ayuda)))));
+    pintarDetalle();
+    zona.replaceChildren(h("form", { class: "bloque pedir", novalidate: true, onsubmit: enviar, oninput: corregido, onchange: corregido }, tipos, detalle));
+  }
+  if (datos.solo_ver) zona.append(h("div", { class: "bloque" }, h("p", { class: "aviso sin-margen" }, "Estás viendo el portal como usuario maestro: aquí ves las solicitudes del cliente, pero las crea el cliente.")));
+  else montar();
+  c.append(h("section", { class: "seccion" }, h("h1", {}, "Solicitudes"),
+    h("p", { class: "bajada" }, "Pide aquí un cambio en tu seguro, una cancelación o un documento. Le llega a quien lleva ese seguro en Vera Seguros y aquí ves en qué va."), zona),
+    h("section", { class: "seccion" }, h("h2", {}, "Tus solicitudes"), lista));
+}
+
 /* ---------- pintado y navegación ---------- */
 function pintar(conservarPosicion) {
   if (!datos) return;
@@ -630,8 +715,10 @@ function pintar(conservarPosicion) {
   const m = location.hash.match(/^#\/seguro\/(\d+)(\/reclamar)?$/);
   const p = m ? datos.polizas.find((x) => x.id === Number(m[1])) : null;
   const enDatos = location.hash === "#/datos", enLineas = location.hash === "#/emergencias";
-  if (p) vistaSeguro(c, p); else if (enDatos) c.append(tarjetaDatos()); else if (enLineas) vistaEmergencias(c); else vistaPrincipal(c);
-  for (const [id, activa] of [["tab-seguros", !enDatos && !enLineas], ["tab-emergencias", enLineas], ["tab-datos", enDatos]]) activa ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
+  const sol = datos.puede_pedir ? location.hash.match(/^#\/solicitudes(?:\/(\d+))?$/) : null; // #/solicitudes/<n>: con ese seguro ya elegido
+  if (p) vistaSeguro(c, p); else if (sol) vistaSolicitudes(c, sol[1] ? datos.polizas.find((x) => x.id === Number(sol[1])) : null); else if (enDatos) c.append(tarjetaDatos()); else if (enLineas) vistaEmergencias(c); else vistaPrincipal(c);
+  $("tab-solicitudes").hidden = !datos.puede_pedir;
+  for (const [id, activa] of [["tab-seguros", !enDatos && !enLineas && !sol], ["tab-emergencias", enLineas], ["tab-solicitudes", !!sol], ["tab-datos", enDatos]]) activa ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
 
   $("pie-actualizado").textContent = datos.corte_base ? `Información actualizada al ${fechaLarga(datos.corte_base)}.` : "";
   const contacto = $("pie-contacto");
