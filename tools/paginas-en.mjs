@@ -15,10 +15,10 @@ export function paginasEn({ ROOT, SITE, ORG, esc, WA, ICON_WA, VERSION_COTIZADOR
   </div></section>`;
   const faqLd = (pares) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: 'en',
     mainEntity: pares.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() } })) });
-  const cta = (titulo, msg, boton, clase) => `
+  const cta = (titulo, msg, boton, clase, enlace) => `
   <section class="cta-final"><div class="wrap">
     <h2>${esc(titulo)}</h2>
-    <a class="btn-wa boton-grande ${clase}" href="${WA(msg)}" target="_blank" rel="noopener">${ICON_WA} ${esc(boton)}</a>
+    ${enlace ? `<a class="btn-wa boton-grande" href="${enlace}" hreflang="es">${esc(boton)}</a>` : `<a class="btn-wa boton-grande ${clase}" href="${WA(msg)}" target="_blank" rel="noopener">${ICON_WA} ${esc(boton)}</a>`}
     <p class="legal-mini">Coverage, premiums, deductibles and conditions depend on each insurer’s review and underwriting rules. This information is for guidance only and does not replace the policy terms.</p>
   </div></section>`;
   const productos = PRODUCTOS.filter((p) => SEO_EN[p.slug] && p.slug !== 'salud');
@@ -355,7 +355,7 @@ ${p.slug === 'auto' && AUTO_EN ? AUTO_EN.html : `
     <p class="lead">${esc(e.intro)}</p>
     <div class="ctas">${e.slug_en === 'soat' ? `
       <a class="btn-wa boton-grande" href="/seguros/auto/?soat=1#soat" hreflang="es">Buy SOAT online (form in Spanish)</a>` : ''}
-      <a class="btn-wa boton-grande btn-wa-producto" data-seguro="${esc(p.t)}" href="${WA(`Hi Vera Seguros! (English, please) I would like a quote: ${e.nombre_en}.`)}" target="_blank" rel="noopener">${ICON_WA} Get a quote on WhatsApp</a>
+      ${e.slug_en === 'soat' ? '' : `<a class="btn-wa boton-grande btn-wa-producto" data-seguro="${esc(p.t)}" href="${WA(`Hi Vera Seguros! (English, please) I would like a quote: ${e.nombre_en}.`)}" target="_blank" rel="noopener">${ICON_WA} Get a quote on WhatsApp</a>`}
       <a class="btn-tel" href="tel:+573156705627">Call: +57 315 670 5627</a>
     </div>
   </div></section>`}
@@ -377,7 +377,7 @@ ${faq.length ? faqSec(`${e.nombre_en}: frequently asked questions`, faq) : ''}
     <h2 id="h-rel">More ${esc((CAT_EN[p.cat] || 'insurance').toLowerCase())}</h2>
     <ul class="relacionados">${hermanos.map((h) => `<li><a href="/en/insurance/${SEO_EN[h.slug].slug_en}/">${esc(SEO_EN[h.slug].nombre_en)}</a></li>`).join('')}</ul>
   </div></section>` : ''}
-${cta(`Interested in ${e.nombre_en.toLowerCase()}?`, `Hi Vera Seguros! (English, please) I would like a quote: ${e.nombre_en}.`, `Get a ${e.nombre_en.toLowerCase()} quote`, 'btn-wa-producto-cta')}
+${cta(`Interested in ${e.nombre_en.toLowerCase()}?`, `Hi Vera Seguros! (English, please) I would like a quote: ${e.nombre_en}.`, e.slug_en === 'soat' ? 'Buy SOAT online (form in Spanish)' : `Get a ${e.nombre_en.toLowerCase()} quote`, 'btn-wa-producto-cta', e.slug_en === 'soat' ? '/seguros/auto/?soat=1#soat' : '')}
 `,
     };
   });

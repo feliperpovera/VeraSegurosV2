@@ -226,7 +226,7 @@ ${cta('Hola Vera Seguros, quiero entender el deducible de mi seguro de carro.')}
 </ul>
 <h2>Cuál necesitas</h2>
 <p>El SOAT, siempre. El todo riesgo, si quieres proteger tu vehículo y tu patrimonio.</p>
-${cta('Hola Vera Seguros, quiero cotizar SOAT y todo riesgo.')}`,
+${cta('Hola Vera Seguros, quiero cotizar el todo riesgo.')}`,
     [['¿Cuánto es la multa por no tener SOAT?', '<p>30 salarios mínimos legales diarios vigentes, más inmovilización del vehículo (Ley 769 de 2002, art. 131, literal D.2).</p>'],
       ['¿Cuánto cuesta el SOAT en 2026?', `<p>Tiene tarifas máximas por tipo de vehículo, publicadas por <a href="${FASE[1]}" target="_blank" rel="noopener">Fasecolda</a>. Puedes <a href="/comprar-soat/">comprarlo en línea</a>.</p>`],
       ['¿El SOAT cubre el arreglo de mi carro?', '<p>No. El SOAT no cubre daños a vehículos ni a objetos.</p>']],

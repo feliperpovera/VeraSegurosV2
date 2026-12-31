@@ -687,6 +687,8 @@ function pagina(p) {
   const hermanos = PRODUCTOS.filter((x) => x.cat === p.cat && x.slug !== p.slug && x.slug !== MOTO_EN_AUTO).slice(0, 6);
   const wa = WA(`Hola Vera Seguros, quiero cotizar: ${nombre}.`);
   const esSalud = p.slug === 'salud';
+  // El SOAT solo se vende en la página (Felipe, 30-dic-2026): su página no ofrece cotizarlo por WhatsApp.
+  const soatEnLinea = p.slug === 'soat' && !!SOAT_PORTAL;
   const seo = SEO[p.slug] || {};
   const faq = esSalud ? SALUD_FAQ : (seo.faq || []).map((f) => [f.q, `<p>${esc(f.a)}</p>`]);
 
@@ -724,7 +726,7 @@ function pagina(p) {
     <p class="lead">${esc(seo.intro || (esSalud ? 'Compara SURA, Seguros Bolívar, Allianz, AXA Colpatria, MAPFRE y Seguros Mundial, con precios por edad y asesoría gratis.' : p.intro))}</p>
     <div class="ctas">
       ${p.slug === 'soat' && SOAT_PORTAL ? '<a class="btn-wa boton-grande" href="/seguros/auto/?soat=1#soat">Comprar SOAT en línea</a>' : ''}
-      <a class="btn-wa boton-grande btn-wa-producto" data-seguro="${esc(p.t)}" href="${wa}" target="_blank" rel="noopener">${ICON_WA} Cotizar por WhatsApp</a>
+      ${soatEnLinea ? '' : `<a class="btn-wa boton-grande btn-wa-producto" data-seguro="${esc(p.t)}" href="${wa}" target="_blank" rel="noopener">${ICON_WA} Cotizar por WhatsApp</a>`}
       <a class="btn-tel" href="tel:+573156705627">Llamar: 315 670 5627</a>
     </div>
     ${esSalud ? '<p class="calif-google"><a href="https://maps.google.com/?cid=8693140535604075894" target="_blank" rel="noopener"><span aria-hidden="true">★</span> ' + GOOGLE_CALIFICACION + ' en Google · ' + GOOGLE_RESENAS + ' reseñas</a></p>' : ''}
@@ -755,7 +757,7 @@ ${faq.length ? faqSec(faq, esSalud ? 'Preguntas frecuentes sobre seguros de salu
   </div></section>` : ''}
   <section class="cta-final"><div class="wrap">
     <h2>¿Te interesa ${esSalud ? 'un seguro de salud' : 'este seguro'}?</h2>
-    <a class="btn-wa boton-grande btn-wa-producto-cta" data-seguro="${esc(p.t)}" href="${wa}" target="_blank" rel="noopener">${ICON_WA} Cotizar ${esc(nombre.toLowerCase())}</a>
+    ${soatEnLinea ? '<a class="btn-wa boton-grande" href="/seguros/auto/?soat=1#soat">Comprar SOAT en línea</a>' : `<a class="btn-wa boton-grande btn-wa-producto-cta" data-seguro="${esc(p.t)}" href="${wa}" target="_blank" rel="noopener">${ICON_WA} Cotizar ${esc(nombre.toLowerCase())}</a>`}
     <p class="legal-mini">Las coberturas, primas, deducibles y condiciones están sujetas al análisis de cada aseguradora y a sus políticas de suscripción. La información es orientativa y no reemplaza las condiciones generales ni particulares de cada póliza.</p>
   </div></section>
 ` });
@@ -872,7 +874,7 @@ escribir(path.join(ROOT, 'comprar-soat', 'index.html'), shell({
       <li>La licencia de tránsito a mano, para confirmar el tipo, el cilindraje y el modelo.</li>
     </ul>
     <p>¿Tienes dudas? Escríbenos y te ayudamos. La compra se hace aquí, en la página. Más información sobre el <a href="/seguros/soat/">SOAT para carro y moto en Colombia</a>.</p>
-    <p style="text-align:center"><a class="btn-wa boton-grande" data-seguro="SOAT" href="${WA('Hola Vera Seguros, tengo una duda sobre el SOAT.')}" target="_blank" rel="noopener">${ICON_WA} Escríbenos por WhatsApp</a></p>
+    <p style="text-align:center"><a class="btn-wa boton-grande" data-seguro="SOAT" href="${WA('Hola Vera Seguros, necesito ayuda con una compra en la página.')}" target="_blank" rel="noopener">${ICON_WA} Escríbenos por WhatsApp</a></p>
   </div></section>
 ${faqSec(SOAT_FAQ, 'Preguntas frecuentes sobre el SOAT')}` }));
 
