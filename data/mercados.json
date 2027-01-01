@@ -157,44 +157,196 @@
   }
  ],
  "monedas": {
-  "fecha": "2026-12-31",
+  "fecha": "2027-01-01",
   "cop": {
-   "usd": 3473.48270868,
-   "eur": 3678.3728198463814,
-   "gbp": 4409.192838592311,
-   "cny": 521.2223552764306,
-   "jpy": 21.385508134187546,
-   "mxn": 173.59392931005908,
-   "brl": 607.4381594673796,
-   "ars": 2.1329601595114864,
-   "clp": 3.39557887534249,
-   "pen": 990.314928009976,
-   "ves": 3.6679163797740753,
-   "cad": 2409.1811577860253,
-   "aud": 2254.6147514916656,
-   "chf": 3991.5270825282873,
-   "uyu": 83.85800874863588,
-   "bob": 296.21624571723737,
-   "dop": 56.67297624015714,
-   "crc": 7.796716867290929,
-   "gtq": 453.1083662180851,
-   "pab": 3473.48270868,
-   "krw": 2.6153346598327873,
-   "inr": 37.01359382687289,
-   "rub": 41.83254215225729,
-   "try": 67.04250490222313,
-   "aed": 945.8087702328115,
-   "sek": 327.9715224426615,
-   "nok": 347.8131359933412,
-   "dkk": 492.037495237139,
-   "hkd": 442.89743902432866,
-   "sgd": 2667.984944302052,
-   "nzd": 1856.3401427000651,
-   "zar": 193.0094494779598,
-   "ils": 1041.6499543558023
+   "usd": 3486.67298546,
+   "eur": 3675.4443203135065,
+   "gbp": 4416.39132833761,
+   "cny": 523.020805611437,
+   "jpy": 21.393408481499556,
+   "mxn": 174.09359979064786,
+   "brl": 610.4703786541413,
+   "ars": 2.1410101447632552,
+   "clp": 3.408303283911555,
+   "pen": 995.3109422518725,
+   "ves": 3.681913914812867,
+   "cad": 2409.935895263804,
+   "aud": 2256.1293015081637,
+   "chf": 3989.5598809349663,
+   "uyu": 84.06227314274098,
+   "bob": 296.1199489368968,
+   "dop": 56.69834500710761,
+   "crc": 7.821928004666518,
+   "gtq": 454.97177201175987,
+   "pab": 3486.67298546,
+   "krw": 2.6190038393429926,
+   "inr": 37.223662376822936,
+   "rub": 41.54309507328031,
+   "try": 67.26358459089943,
+   "aed": 949.4004044819605,
+   "sek": 327.2463610822784,
+   "nok": 347.0996935882461,
+   "dkk": 491.64770978669986,
+   "hkd": 444.66885059637815,
+   "sgd": 2673.605062155799,
+   "nzd": 1854.4335481802395,
+   "zar": 193.04196905441339,
+   "ils": 1030.2215532327523
   }
  },
  "noticias": [
+  {
+   "titulo": "Venta de carros eléctricos en Colombia se disparó en 2026: ya alcanza el 16 % del mercado total",
+   "enlace": "https://www.valoraanalitik.com/venta-de-carros-electricos-en-colombia-se-disparo-en-2026-ya-alcanza-el-16-del-mercado-total/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2027/01/Venta-de-carros-electricos-en-Colombia-se-disparo-en-2026.jpg",
+   "fecha": "2027-01-01T18:30:00.000Z"
+  },
+  {
+   "titulo": "Nuevos impuestos en Colombia para 2027: estas son las fechas en que comenzarán a cobrarlos y a quiénes afectarán",
+   "enlace": "https://www.valoraanalitik.com/nuevos-impuestos-en-colombia-para-2027-estas-son-las-fechas-en-que-comenzaran-a-cobrarlos-y-a-quienes-afectaran/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Nuevos-impuestos-en-Colombia-para-2027_-estas-son-las-fechas-en-que-comenzaran-a-cobrarlos.jpg",
+   "fecha": "2027-01-01T18:00:00.000Z"
+  },
+  {
+   "titulo": "Aumento de gasolina fue mucho menor en estas dos ciudades: subió menos de $300 por galón en enero",
+   "enlace": "https://www.portafolio.co/economia/regiones/aumento-de-gasolina-fue-mucho-menor-en-estas-dos-ciudades-subio-menos-de-300-por-galon-en-enero-509406",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2025/11/10/6912bb4e1b5d5.r_d.1122-748-0.jpeg",
+   "fecha": "2027-01-01T17:43:39.000Z"
+  },
+  {
+   "titulo": "El dólar perdió casi $1.000 en Colombia en dos años: estos son los escenarios que podrían marcar su rumbo en 2027",
+   "enlace": "https://www.portafolio.co/economia/finanzas/el-dolar-perdio-casi-1-000-en-colombia-en-dos-anos-estos-son-los-escenarios-que-podrian-marcar-su-rumbo-en-509405",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/02/13/698fa925dc1d1.r_d.352-295-0.png",
+   "fecha": "2027-01-01T17:39:10.000Z"
+  },
+  {
+   "titulo": "Colombia matriculó 358.795 vehículos nuevos en 2026 y superó el récord histórico que mantenía desde 2011",
+   "enlace": "https://www.eltiempo.com/economia/sectores/colombia-matriculo-358-795-vehiculos-nuevos-en-2026-y-supero-el-record-historico-que-mantenia-desde-3613131",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/11/23/6b0462fa56b6c.r_d.316-186-0.jpeg",
+   "fecha": "2027-01-01T17:17:41.000Z"
+  },
+  {
+   "titulo": "En 2026 Colombia alcanzó la venta más alta de carros nuevos en su historia",
+   "enlace": "https://www.valoraanalitik.com/colombia-alcanzo-record-historico-en-venta-de-carros-nuevos-se-matricularon-358-795-vehiculos/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2027/01/Colombia-alcanzo-record-historico-en-venta-de-carros-nuevos.jpg",
+   "fecha": "2027-01-01T16:53:00.000Z"
+  },
+  {
+   "titulo": "'Ciencia de papel': Minciencia criticó convocatoria de beneficios tributarios sin respaldo fiscal en Gobierno Petro",
+   "enlace": "https://www.portafolio.co/economia/gobierno/ciencia-de-papel-minciencia-critico-convocatoria-de-beneficios-tributarios-sin-respaldo-fiscal-en-gobierno-petro-509403",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/02/14/699093a99ea0a.jpeg",
+   "fecha": "2027-01-01T16:52:33.000Z"
+  },
+  {
+   "titulo": "Nuevo CERT ampliaría los productos beneficiados y facilitaría el acceso de las pymes exportadoras",
+   "enlace": "https://www.eltiempo.com/economia/sectores/nuevo-cert-ampliaria-los-productos-beneficiados-y-facilitaria-el-acceso-de-las-pymes-exportadoras-3613125",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/04/08/69d6ddba84289.r_d.800-600-0.jpeg",
+   "fecha": "2027-01-01T16:41:13.000Z"
+  },
+  {
+   "titulo": "El nuevo FELIM reemplaza al IAMAS y cambia las reglas para incentivar la producción automotriz en Colombia",
+   "enlace": "https://www.eltiempo.com/economia/sectores/el-nuevo-felim-reemplaza-al-iamas-y-cambia-las-reglas-para-incentivar-la-produccion-automotriz-en-colombia-3613121",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/11/17/6afbf2d51b146.jpeg",
+   "fecha": "2027-01-01T16:17:42.000Z"
+  },
+  {
+   "titulo": "El 55 % de las microempresas en Colombia acepta billeteras digitales, pero el comercio electrónico sigue rezagado",
+   "enlace": "https://www.valoraanalitik.com/el-55-de-las-microempresas-en-colombia-acepta-billeteras-digitales-pero-el-comercio-electronico-sigue-rezagado/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2023/09/Billetera-digital.jpg",
+   "fecha": "2027-01-01T16:00:00.000Z"
+  },
+  {
+   "titulo": "Bogotá inicia 2027 con problemas de calidad del aire por uso de pólvora: cuatro localidades presentan afectaciones",
+   "enlace": "https://www.portafolio.co/economia/regiones/bogota-inicia-2027-con-problemas-de-calidad-del-aire-por-uso-de-polvora-cuatro-localidades-presentan-afectaciones-509401",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2027/01/01/6b37ca868a049.jpeg",
+   "fecha": "2027-01-01T15:48:39.000Z"
+  },
+  {
+   "titulo": "Empresarios piden fortalecer la inversión para recuperar el empleo formal, tras repunte del desempleo en Colombia",
+   "enlace": "https://www.portafolio.co/economia/empleo/empresarios-piden-fortalecer-la-inversion-para-recuperar-el-empleo-formal-tras-repunte-del-desempleo-en-colombia-509400",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/09/17/6aac1dbcaab64.r_d.792-145-0.jpeg",
+   "fecha": "2027-01-01T15:24:44.000Z"
+  },
+  {
+   "titulo": "Precio de la gasolina en Colombia sube $1.770 desde hoy: así queda el galón por ciudades",
+   "enlace": "https://www.valoraanalitik.com/precio-de-la-gasolina-en-colombia-sube-1-770-desde-hoy-asi-queda-el-galon-por-ciudades/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2027/01/Precio-de-la-gasolina-en-Colombia-sube-1.770-desde-hoy.jpg",
+   "fecha": "2027-01-01T14:58:00.000Z"
+  },
+  {
+   "titulo": "Atención viajeros: dos accidentes complican la movilidad en la vía Bogotá- Girardot este 1 de enero de 2027",
+   "enlace": "https://www.portafolio.co/economia/regiones/atencion-viajeros-dos-accidentes-complican-la-movilidad-en-la-via-bogota-girardot-este-1-de-enero-de-509397",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2027/01/01/6b37b46c29432.jpeg",
+   "fecha": "2027-01-01T14:17:15.000Z"
+  },
+  {
+   "titulo": "Entrevista | Así compite Getty Images con las imágenes gratuitas y las generadas con inteligencia artificial",
+   "enlace": "https://www.valoraanalitik.com/entrevista-getty-images-inteligencia-artificial/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/gettyimagesyearinreview.jpg",
+   "fecha": "2027-01-01T14:00:00.000Z"
+  },
+  {
+   "titulo": "Alza de gasolina y Acpm sumaría 0,30 puntos a la inflación de enero: Ley de Rescate aportaría hasta 0,70 en 2027",
+   "enlace": "https://www.portafolio.co/economia/impuestos/alza-de-gasolina-y-acpm-sumaria-0-30-puntos-a-la-inflacion-de-enero-ley-de-rescate-aportaria-hasta-0-70-en-509395",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/02/02/6980cff603f78.jpeg",
+   "fecha": "2027-01-01T13:58:40.000Z"
+  },
+  {
+   "titulo": "Colpensiones recibirá billonarios ahorros para garantizar mesadas en Colombia con nueva reforma tributaria",
+   "enlace": "https://www.valoraanalitik.com/colpensiones-recibira-billonarios-ahorros-para-garantizar-mesadas-en-colombia-con-nueva-reforma-tributaria/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/colpensiones-billonarios-recursos.jpg",
+   "fecha": "2027-01-01T13:00:00.000Z"
+  },
+  {
+   "titulo": "¿Gana entre $5 y $6,7 millones? Así cambiarán los descuentos de nómina y los impuestos que pagará en 2027",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/gana-entre-5-y-6-7-millones-asi-cambiaran-los-descuentos-de-nomina-y-los-impuestos-que-pagara-en-3613065",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/06/18/6a34538208d3c.jpeg",
+   "fecha": "2027-01-01T12:38:18.000Z"
+  },
+  {
+   "titulo": "El año arranca con alza en las tarifas del Soat, entre 3,45% y 6,30% según categoría",
+   "enlace": "https://www.larepublica.co/finanzas/el-ano-arranca-con-el-aumento-en-las-tarifas-del-soat-4557220",
+   "medio": "La República",
+   "tema": "finanzas",
+   "imagen": "https://img.lalr.co/cms/2026/12/31130803/web_fina_31122026_soat_1080x900-1.jpg?size=xl&ratio=r40_21&f=jpg",
+   "fecha": "2027-01-01T05:01:47.000Z"
+  },
   {
    "titulo": "Gobierno anuncia aumento del precio de la gasolina y el ACPM desde este 1.° de enero de 2027: subirá 1.770 y 329 pesos, respectivamente",
    "enlace": "https://www.eltiempo.com/economia/sector-financiero/gobierno-anuncia-aumento-del-precio-de-la-gasolina-y-el-acpm-desde-este-1-de-enero-de-2027-subira-1-770-y-329-pesos-respectivamente-3613077",
@@ -210,14 +362,6 @@
    "tema": "finanzas",
    "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/10/27/6ae125facb75e.r_d.800-451-0.jpeg",
    "fecha": "2026-12-31T23:24:21.000Z"
-  },
-  {
-   "titulo": "¿Gana entre $5 y $6,7 millones? Así cambiarán los descuentos de nómina y los impuestos que pagará en 2027",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/gana-entre-5-y-6-7-millones-asi-cambiaran-los-descuentos-de-nomina-y-los-impuestos-que-pagara-en-3613065",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/06/18/6a34538208d3c.jpeg",
-   "fecha": "2026-12-31T23:21:20.000Z"
   },
   {
    "titulo": "Salario mínimo 2027 en Colombia: qué sube, qué no y todo lo que debe saber tras el aumento del 10,10 % que comienza a regir este viernes 1.º de enero",
@@ -340,14 +484,6 @@
    "fecha": "2026-12-31T17:12:17.000Z"
   },
   {
-   "titulo": "Andi respalda aumento del 12,1% en la UPC para 2027, pero advierte que persisten brechas financieras en salud",
-   "enlace": "https://www.portafolio.co/economia/finanzas/andi-respalda-aumento-del-12-1-en-la-upc-para-2027-pero-advierte-que-persisten-brechas-financieras-en-salud-509386",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/12/02/6b106dd53ba75.r_d.389-339-0.jpeg",
-   "fecha": "2026-12-31T17:11:20.000Z"
-  },
-  {
    "titulo": "Ministerio de Salud fijó el incremento de la UPC para 2027 e introdujo cambios metodológicos clave",
    "enlace": "https://www.valoraanalitik.com/ministerio-de-salud-fijo-el-incremento-de-la-upc-para-2027-e-introdujo-cambios-metodologicos-clave/",
    "medio": "Valora Analitik",
@@ -364,36 +500,12 @@
    "fecha": "2026-12-31T16:54:19.000Z"
   },
   {
-   "titulo": "Bolsa de Colombia cerró 2026 entre las más rentables de Sudamérica: el dólar fue clave en su desempeño",
-   "enlace": "https://www.portafolio.co/economia/finanzas/bolsa-de-colombia-cerro-2026-entre-las-mas-rentables-de-sudamerica-el-dolar-fue-clave-en-su-desempeno-509378",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/02/26/69a06b6a0c768.png",
-   "fecha": "2026-12-31T16:51:49.000Z"
-  },
-  {
    "titulo": "Brent salta más de 6% al cierre de 2026 tras año marcado por la volatilidad geopolítica",
    "enlace": "https://www.larepublica.co/finanzas/brent-salta-mas-de-6-al-cierre-de-2026-tras-ano-marcado-por-la-volatilidad-geopolitica-4557201",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/31114905/web_fin_asimoviobrent.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-31T16:49:51.000Z"
-  },
-  {
-   "titulo": "Adres presenta denuncia penal por presuntos hechos de corrupción en el manejo de recursos de la salud en Colombia",
-   "enlace": "https://www.portafolio.co/economia/gobierno/adres-presenta-denuncia-penal-por-presuntos-hechos-de-corrupcion-en-el-manejo-de-recursos-de-la-salud-en-colombia-509381",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/10/27/6ae0a095f27c0.r_d.533-224-0.png",
-   "fecha": "2026-12-31T16:36:54.000Z"
-  },
-  {
-   "titulo": "En el final del 2026 e inicios del 2027 habrá lluvias en varias regiones y temperaturas de hasta 40 grados en otras",
-   "enlace": "https://www.portafolio.co/economia/regiones/en-el-final-del-2026-e-inicios-del-2027-habra-lluvias-en-varias-regiones-y-temperaturas-de-hasta-40-grados-en-otras-509377",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2025/09/17/68cace81615dc.jpeg",
-   "fecha": "2026-12-31T16:22:12.000Z"
   },
   {
    "titulo": "Así subirán los avalúos catastrales en Colombia desde el 1 de enero de 2027",
@@ -404,108 +516,12 @@
    "fecha": "2026-12-31T16:17:13.000Z"
   },
   {
-   "titulo": "Gobierno oficializó el Presupuesto de 2027 por $634,9 billones y definió cómo se distribuirá el gasto público",
-   "enlace": "https://www.portafolio.co/economia/gobierno-oficializo-el-presupuesto-de-2027-por-634-9-billones-y-definio-como-se-distribuira-el-gasto-publico-509376",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/03/16/69b86c2e2bbaa.png",
-   "fecha": "2026-12-31T16:10:32.000Z"
-  },
-  {
-   "titulo": "¿Por qué enero golpea el bolsillo de los colombianos? Experto revela los errores que debe evitar",
-   "enlace": "https://www.portafolio.co/economia/por-que-enero-golpea-el-bolsillo-de-los-colombianos-experto-revela-los-errores-que-debe-evitar-509375",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/01/16/696ac9fbd195a.jpeg",
-   "fecha": "2026-12-31T16:06:29.000Z"
-  },
-  {
-   "titulo": "El desempleo en Colombia subió a 8,2 % en noviembre: hubo 261.000 ocupados menos frente a 2025",
-   "enlace": "https://www.eltiempo.com/economia/sectores/el-desempleo-en-colombia-subio-a-8-2-en-noviembre-hubo-261-000-ocupados-menos-frente-a-3612995",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/09/02/6a9838f831117.jpeg",
-   "fecha": "2026-12-31T16:05:34.000Z"
-  },
-  {
-   "titulo": "Pagos de salud, Sena e ICBF en Colombia: así cambiarán las liquidaciones en la 'Pila' desde enero de 2027; conozca quiénes tendrán que aportar más",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/pagos-de-salud-sena-e-icbf-en-colombia-asi-cambiaran-las-liquidaciones-en-la-pila-a-partir-de-enero-de-2027-conozca-quienes-tendran-que-aportar-mas-3612941",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/11/18/6afe460eccac0.jpeg",
-   "fecha": "2026-12-31T16:01:23.000Z"
-  },
-  {
-   "titulo": "Breakfast Live reforzó comunidad con más de 690.000 fans en el 2026; estas serán sus apuestas para 2027",
-   "enlace": "https://www.valoraanalitik.com/breakfast-live-reforzo-comunidad-con-mas-de-690-000-fans-en-el-2026-estas-seran-sus-apuestas-para-2027/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Concierto-de-Ryan-Castro.jpg",
-   "fecha": "2026-12-31T16:00:00.000Z"
-  },
-  {
-   "titulo": "Registro mercantil será más barato en Colombia en 2027: estos son los cambios para los empresarios",
-   "enlace": "https://www.portafolio.co/economia/registro-mercantil-sera-mas-barato-en-colombia-en-2027-estos-son-los-cambios-para-los-empresarios-509374",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/31/6b36781158e1f.jpeg",
-   "fecha": "2026-12-31T15:55:01.000Z"
-  },
-  {
-   "titulo": "Atención | Desempleo en Colombia subió al 8,2 % en noviembre de 2026 y se ubicó en niveles de 2024",
-   "enlace": "https://www.valoraanalitik.com/atencion-desempleo-en-colombia-subio-al-82-en-noviembre-de-2026-y-se-ubico-en-niveles-de-2024/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2023/08/Desempleo-en-Colombia.jpg",
-   "fecha": "2026-12-31T15:07:40.000Z"
-  },
-  {
-   "titulo": "CARF advierte que Colombia enfrentará mayores necesidades de refinanciación de deuda en 2027 por créditos de corto plazo",
-   "enlace": "https://www.eltiempo.com/economia/sectores/carf-advierte-que-colombia-enfrentara-mayores-necesidades-de-refinanciacion-de-deuda-en-2027-por-creditos-de-corto-plazo-3612981",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/21/6b29aab70e8f2.png",
-   "fecha": "2026-12-31T14:58:22.000Z"
-  },
-  {
-   "titulo": "ETB, Grupo Sura y Nutresa lideraron el segundo año de crecimiento a doble dígito en Bolsa de Colombia",
-   "enlace": "https://www.valoraanalitik.com/etb-grupo-sura-y-nutresa-lideraron-el-segundo-ano-de-crecimiento-a-doble-digito-en-bolsa-de-colombia/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Fachadas-de-ETB-Grupo-Sura-y-Nutresa.png",
-   "fecha": "2026-12-31T14:00:00.000Z"
-  },
-  {
-   "titulo": "Por trabajar este 1 de enero en Colombia, pago de recargo tiene importante aumento",
-   "enlace": "https://www.valoraanalitik.com/por-trabajar-este-1-de-enero-en-colombia-pago-de-recargo-tiene-importante-aumento/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/mayor-pago-por-trabajar-1-de-enero-en-colombia.jpg",
-   "fecha": "2026-12-31T13:00:00.000Z"
-  },
-  {
    "titulo": "En el cierre de 2026, Moody's presentó la proyección más cercana a la TRM del dólar",
    "enlace": "https://www.larepublica.co/finanzas/en-el-cierre-de-2026-moody-s-presento-la-proyeccion-mas-cercana-a-la-trm-del-dolar-4557080",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/31075215/web_fina_proyecciones_dolar_31122026_1080x900-1.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-31T12:53:54.000Z"
-  },
-  {
-   "titulo": "Trabajadores independientes en Colombia: pagos adicionales de diciembre podrían cambiar sus aportes a seguridad social",
-   "enlace": "https://www.valoraanalitik.com/trabajadores-independientes-en-colombia-pagos-adicionales-de-diciembre-podrian-cambiar-sus-aportes-a-seguridad-social/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Trabajadores-independientes-en-Colombia_-pagos-adicionales-de-diciembre-podrian-cambiar-sus-aportes.jpg",
-   "fecha": "2026-12-31T12:00:00.000Z"
-  },
-  {
-   "titulo": "Peso colombiano desafió al dólar: lideró las ganancias en diciembre y fue la única moneda regional que se apreció en 2026",
-   "enlace": "https://www.valoraanalitik.com/peso-colombiano-desafio-al-dolar-lidero-las-ganancias-en-diciembre-y-fue-la-unica-moneda-regional-que-se-aprecio-en-2026/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2025/12/Pesos-y-dolares-Canva.png",
-   "fecha": "2026-12-31T11:32:15.000Z"
   },
   {
    "titulo": "El oro va hacia su peor año desde 2013, ante subidas de tasas de interés de la FED",
@@ -530,22 +546,6 @@
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/31062457/web_fina_4x1000_31122026_1080x900.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-31T05:01:34.000Z"
-  },
-  {
-   "titulo": "Superfinanciera confirma aumento de las tarifas del SOAT para 2027: este será el ajuste máximo",
-   "enlace": "https://www.valoraanalitik.com/superfinanciera-confirma-aumento-de-las-tarifas-del-soat-para-2027-este-sera-el-ajuste-maximo/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Las-tarifas-del-SOAT-para-2027-tendran-incrementos-diferenciados-segun-la-categoria-del-vehiculo.jpg",
-   "fecha": "2026-12-31T02:26:00.000Z"
-  },
-  {
-   "titulo": "CDT, Fondos de Inversión y ETF, entre las alternativas de inversión para 2027",
-   "enlace": "https://www.larepublica.co/finanzas/cdt-fondos-de-inversion-y-etf-entre-las-alternativas-de-inversion-para-el-proximo-ano-4556179",
-   "medio": "La República",
-   "tema": "finanzas",
-   "imagen": "https://img.lalr.co/cms/2026/12/30163213/web_fin_alternativasdeinverion.jpg?size=xl&ratio=r40_21&f=jpg",
-   "fecha": "2026-12-30T21:51:28.000Z"
   },
   {
    "titulo": "Aseguradoras han pagado cerca de $3,5 billones a los afectados por el terremoto del 10 de agosto",
@@ -628,5 +628,5 @@
    "fecha": "2026-11-18T15:53:16.000Z"
   }
  ],
- "actualizado": "2027-01-01T01:20:06.987Z"
+ "actualizado": "2027-01-01T18:47:51.769Z"
 }
