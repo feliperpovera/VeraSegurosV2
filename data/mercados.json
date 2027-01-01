@@ -157,44 +157,148 @@
   }
  ],
  "monedas": {
-  "fecha": "2026-12-30",
+  "fecha": "2026-12-31",
   "cop": {
-   "usd": 3420.83256676,
-   "eur": 3635.46438556768,
-   "gbp": 4355.089724280937,
-   "cny": 513.3096816324845,
-   "jpy": 21.047262257132665,
-   "mxn": 171.80315768887382,
-   "brl": 602.8809512798421,
-   "ars": 2.09934122677057,
-   "clp": 3.3344927804769218,
-   "pen": 975.4927229371964,
-   "ves": 3.610045665957704,
-   "cad": 2372.7203450460756,
-   "aud": 2221.5934796176716,
-   "chf": 3944.7792514797284,
-   "uyu": 82.41926594604608,
-   "bob": 292.7055921073784,
-   "dop": 55.91536220779039,
-   "crc": 7.689827476782464,
-   "gtq": 446.4510662249638,
-   "pab": 3420.83256676,
-   "krw": 2.564285992489559,
-   "inr": 36.53261142091788,
-   "rub": 41.718065236126876,
-   "try": 66.16527204957865,
-   "aed": 931.4724484029953,
-   "sek": 323.7619456765904,
-   "nok": 341.8591099134031,
-   "dkk": 486.3149280665496,
-   "hkd": 436.2721645234212,
-   "sgd": 2629.9709310253716,
-   "nzd": 1837.8227678468081,
-   "zar": 191.31858329718565,
-   "ils": 1031.3064636300192
+   "usd": 3473.48270868,
+   "eur": 3678.3728198463814,
+   "gbp": 4409.192838592311,
+   "cny": 521.2223552764306,
+   "jpy": 21.385508134187546,
+   "mxn": 173.59392931005908,
+   "brl": 607.4381594673796,
+   "ars": 2.1329601595114864,
+   "clp": 3.39557887534249,
+   "pen": 990.314928009976,
+   "ves": 3.6679163797740753,
+   "cad": 2409.1811577860253,
+   "aud": 2254.6147514916656,
+   "chf": 3991.5270825282873,
+   "uyu": 83.85800874863588,
+   "bob": 296.21624571723737,
+   "dop": 56.67297624015714,
+   "crc": 7.796716867290929,
+   "gtq": 453.1083662180851,
+   "pab": 3473.48270868,
+   "krw": 2.6153346598327873,
+   "inr": 37.01359382687289,
+   "rub": 41.83254215225729,
+   "try": 67.04250490222313,
+   "aed": 945.8087702328115,
+   "sek": 327.9715224426615,
+   "nok": 347.8131359933412,
+   "dkk": 492.037495237139,
+   "hkd": 442.89743902432866,
+   "sgd": 2667.984944302052,
+   "nzd": 1856.3401427000651,
+   "zar": 193.0094494779598,
+   "ils": 1041.6499543558023
   }
  },
  "noticias": [
+  {
+   "titulo": "Gobierno anuncia aumento del precio de la gasolina y el ACPM desde este 1.° de enero de 2027: subirá 1.770 y 329 pesos, respectivamente",
+   "enlace": "https://www.eltiempo.com/economia/sector-financiero/gobierno-anuncia-aumento-del-precio-de-la-gasolina-y-el-acpm-desde-este-1-de-enero-de-2027-subira-1-770-y-329-pesos-respectivamente-3613077",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/04/28/69f09de8e8da5.r_d.600-400-0.jpeg",
+   "fecha": "2026-12-31T23:33:38.000Z"
+  },
+  {
+   "titulo": "Arroceros piden reunión urgente con MinAgricultura por incertidumbre sobre aranceles y precios del grano",
+   "enlace": "https://www.eltiempo.com/economia/sectores/arroceros-piden-reunion-urgente-con-minagricultura-por-incertidumbre-sobre-aranceles-y-precios-del-grano-3613072",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2026/10/27/6ae125facb75e.r_d.800-451-0.jpeg",
+   "fecha": "2026-12-31T23:24:21.000Z"
+  },
+  {
+   "titulo": "¿Gana entre $5 y $6,7 millones? Así cambiarán los descuentos de nómina y los impuestos que pagará en 2027",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/gana-entre-5-y-6-7-millones-asi-cambiaran-los-descuentos-de-nomina-y-los-impuestos-que-pagara-en-3613065",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/06/18/6a34538208d3c.jpeg",
+   "fecha": "2026-12-31T23:21:20.000Z"
+  },
+  {
+   "titulo": "Salario mínimo 2027 en Colombia: qué sube, qué no y todo lo que debe saber tras el aumento del 10,10 % que comienza a regir este viernes 1.º de enero",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/salario-minimo-2027-en-colombia-que-sube-que-no-y-todo-lo-que-debe-saber-tras-el-aumento-del-10-10-que-comienza-a-regir-este-viernes-1-o-de-enero-3613062",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/15/6b218b87d4261.png",
+   "fecha": "2026-12-31T23:05:00.000Z"
+  },
+  {
+   "titulo": "Coljuegos cierra 2026 con la incautación de 121 elementos de apuestas ilegales en ocho establecimientos de Medellín",
+   "enlace": "https://www.portafolio.co/economia/regiones/coljuegos-cierra-2026-con-la-incautacion-de-121-elementos-de-apuestas-ilegales-en-ocho-establecimientos-de-medellin-509391",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/31/6b36c64ca7e64.jpeg",
+   "fecha": "2026-12-31T21:21:58.000Z"
+  },
+  {
+   "titulo": "Industria cosmética y de aseo en Colombia crecería 3,4 % en ventas durante 2026",
+   "enlace": "https://www.valoraanalitik.com/industria-cosmetica-y-de-aseo-en-colombia-creceria-34-en-ventas-durante-2026/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Industria-cosmetica.png",
+   "fecha": "2026-12-31T21:00:00.000Z"
+  },
+  {
+   "titulo": "De La Espriella despide 2026 y plantea que el empleo, la seguridad y la prosperidad sean prioridades de 2027",
+   "enlace": "https://www.portafolio.co/economia/gobierno/de-la-espriella-despide-2026-y-plantea-que-el-empleo-la-seguridad-y-la-prosperidad-sean-prioridades-de-509390",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/31/6b36c04ba5d13.jpeg",
+   "fecha": "2026-12-31T20:55:31.000Z"
+  },
+  {
+   "titulo": "'Gobierno favorable a la inversión y en corregir desequilibrio fiscal', principal factor detrás de la revaluación",
+   "enlace": "https://www.portafolio.co/economia/finanzas/gobierno-favorable-a-la-inversion-y-en-corregir-desequilibrio-fiscal-principal-factor-detras-de-la-revaluacion-509389",
+   "medio": "Portafolio",
+   "tema": "finanzas",
+   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/03/05/69aa356d15508.r_d.543-556-0.jpeg",
+   "fecha": "2026-12-31T20:08:06.000Z"
+  },
+  {
+   "titulo": "Susie Wolff y la estrategia comercial para devolver a las mujeres a la parrilla de la Fórmula 1",
+   "enlace": "https://www.valoraanalitik.com/susie-wolff-y-la-estrategia-comercial-para-devolver-a-las-mujeres-a-la-parrilla-de-la-formula-1/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Susie-Wolff-y-la-estrategia-comercial-para-devolver-a-las-mujeres-a-la-parrilla-de-la-Formula-1.jpg",
+   "fecha": "2026-12-31T20:00:00.000Z"
+  },
+  {
+   "titulo": "Esto debe saber sobre el fin del cálculo de la DTF y sus productos en los bancos",
+   "enlace": "https://www.larepublica.co/finanzas/esto-debe-saber-sobre-el-fin-del-calculo-de-la-dtf-y-sus-productos-en-los-bancos-4557266",
+   "medio": "La República",
+   "tema": "finanzas",
+   "imagen": "https://img.lalr.co/cms/2026/12/31141932/WEB_fin_calculo_DTF.jpg?size=xl&ratio=r40_21&f=jpg",
+   "fecha": "2026-12-31T19:20:25.000Z"
+  },
+  {
+   "titulo": "Entrevista | Efrén Martínez: La salud mental, una deuda pendiente que en 2027 compartirán el Estado y las empresas",
+   "enlace": "https://www.valoraanalitik.com/entrevista-efren-martinez-salud-mental-estado-empresas/",
+   "medio": "Valora Analitik",
+   "tema": "finanzas",
+   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/efrenmartinez2026.jpg",
+   "fecha": "2026-12-31T19:00:00.000Z"
+  },
+  {
+   "titulo": "Compras internacionales por internet tendrán cambios tributarios desde enero de 2027: así funcionará el IVA",
+   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/compras-internacionales-por-internet-tendran-cambios-tributarios-desde-enero-de-2027-asi-funcionara-el-iva-3613055",
+   "medio": "El Tiempo",
+   "tema": "finanzas",
+   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/23/6b2c0d2f6ad6e.jpeg",
+   "fecha": "2026-12-31T18:55:31.000Z"
+  },
+  {
+   "titulo": "Wall Street cierra en baja por cuarta sesión consecutiva en el último día del año",
+   "enlace": "https://www.larepublica.co/finanzas/wall-street-cierra-en-baja-por-cuarta-sesion-consecutiva-en-el-ultimo-dia-del-ano-4557313",
+   "medio": "La República",
+   "tema": "finanzas",
+   "imagen": "https://img.lalr.co/cms/2026/12/31170313/web_fin_indicesbursatiles-3.jpg?size=xl&ratio=r40_21&f=jpg",
+   "fecha": "2026-12-31T18:41:15.000Z"
+  },
   {
    "titulo": "FDN financiará cinco proyectos solares de Erco Energía con hasta $300.000 millones",
    "enlace": "https://www.larepublica.co/finanzas/fdn-financiara-cinco-proyectos-solares-de-erco-energia-con-hasta-300-000-millones-4557297",
@@ -204,7 +308,7 @@
    "fecha": "2026-12-31T18:23:07.000Z"
   },
   {
-   "titulo": "Así quedaron las nuevas tarifas del Soat que entran en vigencia desde el 1 de enero",
+   "titulo": "Las nuevas tarifas del Soat para 2027 entrarán en vigencia desde el próximo 1 de enero",
    "enlace": "https://www.larepublica.co/finanzas/las-nuevas-tarifas-del-soat-que-entran-en-vigencia-desde-el-1-de-enero-de-2027-4557118",
    "medio": "La República",
    "tema": "finanzas",
@@ -324,7 +428,7 @@
    "fecha": "2026-12-31T16:05:34.000Z"
   },
   {
-   "titulo": "Pagos de salud, Sena e ICBF en Colombia: así cambiarán las liquidaciones en la PILA a partir de enero de 2027; conozca quiénes tendrán que aportar más",
+   "titulo": "Pagos de salud, Sena e ICBF en Colombia: así cambiarán las liquidaciones en la 'Pila' desde enero de 2027; conozca quiénes tendrán que aportar más",
    "enlace": "https://www.eltiempo.com/economia/finanzas-personales/pagos-de-salud-sena-e-icbf-en-colombia-asi-cambiaran-las-liquidaciones-en-la-pila-a-partir-de-enero-de-2027-conozca-quienes-tendran-que-aportar-mas-3612941",
    "medio": "El Tiempo",
    "tema": "finanzas",
@@ -348,30 +452,6 @@
    "fecha": "2026-12-31T15:55:01.000Z"
   },
   {
-   "titulo": "Balance de movilidad hoy: así va el plan éxodo para la salida de Bogotá con reportes de accidentes y cierres",
-   "enlace": "https://www.portafolio.co/economia/balance-de-movilidad-hoy-asi-va-el-plan-exodo-para-la-salida-de-bogota-con-reportes-de-accidentes-y-cierres-509371",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/12/31/6b367a0baabd5.png",
-   "fecha": "2026-12-31T15:55:00.000Z"
-  },
-  {
-   "titulo": "Estos son los gastos que subirán en Colombia desde enero de 2027 por el salario mínimo y la reforma",
-   "enlace": "https://www.portafolio.co/economia/estos-son-los-gastos-que-subiran-en-colombia-desde-enero-de-2027-por-el-salario-minimo-y-la-reforma-509373",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/files/fp/uploads/2026/01/08/6960362219af5.r_d.666-1000-0.jpeg",
-   "fecha": "2026-12-31T15:43:30.000Z"
-  },
-  {
-   "titulo": "Desempleo en Colombia: en noviembre la tasa de desocupación aumentó a 8,2% frente al mismo mes del 2025",
-   "enlace": "https://www.portafolio.co/economia/desempleo-en-colombia-en-noviembre-la-tasa-de-desocupacion-aumento-a-8-2-frente-al-mismo-mes-del-509369",
-   "medio": "Portafolio",
-   "tema": "finanzas",
-   "imagen": "https://imagenes.portafolio.co/files/og_thumbnail/uploads/2026/08/03/6a709daaa45b7.jpeg",
-   "fecha": "2026-12-31T15:41:45.000Z"
-  },
-  {
    "titulo": "Atención | Desempleo en Colombia subió al 8,2 % en noviembre de 2026 y se ubicó en niveles de 2024",
    "enlace": "https://www.valoraanalitik.com/atencion-desempleo-en-colombia-subio-al-82-en-noviembre-de-2026-y-se-ubico-en-niveles-de-2024/",
    "medio": "Valora Analitik",
@@ -386,14 +466,6 @@
    "tema": "finanzas",
    "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/21/6b29aab70e8f2.png",
    "fecha": "2026-12-31T14:58:22.000Z"
-  },
-  {
-   "titulo": "¿Cómo quedaron las tarifas del Soat para carros y motos este 2027? Estos son los incrementos confirmados por la Superfinanciera",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/como-quedaron-las-tarifas-del-soat-para-carros-y-motos-este-2027-estos-son-los-incrementos-confirmados-por-la-superfinanciera-3612969",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/12/31/6b366561882dc.png",
-   "fecha": "2026-12-31T14:34:16.000Z"
   },
   {
    "titulo": "ETB, Grupo Sura y Nutresa lideraron el segundo año de crecimiento a doble dígito en Bolsa de Colombia",
@@ -460,38 +532,6 @@
    "fecha": "2026-12-31T05:01:34.000Z"
   },
   {
-   "titulo": "Baloto y Baloto Revancha: conozca aquí los resultados del último sorteo del miércoles 30 de diciembre de 2026",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/baloto-y-baloto-revancha-conozca-aqui-los-resultados-del-ultimo-sorteo-del-miercoles-30-de-diciembre-de-3612905",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/uploads/2026/04/18/69e43d1da8e74.png",
-   "fecha": "2026-12-31T04:12:11.000Z"
-  },
-  {
-   "titulo": "Lotería del Meta del miércoles 30 de diciembre de 2026: resultado, número ganador y premios del sorteo",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/loteria-del-meta-del-miercoles-30-de-diciembre-de-2026-resultado-numero-ganador-y-premios-del-sorteo-3612892",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/09/03/68b8eb6415368.r_d.553-282-0.png",
-   "fecha": "2026-12-31T04:09:18.000Z"
-  },
-  {
-   "titulo": "Tasa de usura en Colombia bajará en enero de 2027: así cambiará el interés máximo para las tarjetas de crédito según la Superintendencia Financiera",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/tasa-de-usura-en-colombia-bajara-en-enero-de-2027-asi-cambiara-el-interes-maximo-para-las-tarjetas-de-credito-segun-la-superintendencia-financiera-3612752",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/04/01/67ebfe5fc2952.r_d.1473-473-0.jpeg",
-   "fecha": "2026-12-31T03:55:18.000Z"
-  },
-  {
-   "titulo": "¿Cuánto deben pagarle por trabajar el 1.° de enero si gana un salario mínimo? Esto dice la ley sobre el recargo en días festivos en Colombia",
-   "enlace": "https://www.eltiempo.com/economia/finanzas-personales/cuanto-deben-pagarle-por-trabajar-el-1-de-enero-si-gana-un-salario-minimo-esto-dice-la-ley-sobre-el-recargo-en-dias-festivos-en-colombia-3612779",
-   "medio": "El Tiempo",
-   "tema": "finanzas",
-   "imagen": "https://imagenes2.eltiempo.com/files/og_thumbnail/files/fp/uploads/2025/08/28/68b0786451be0.r_d.1130-638-0.png",
-   "fecha": "2026-12-31T02:46:50.000Z"
-  },
-  {
    "titulo": "Superfinanciera confirma aumento de las tarifas del SOAT para 2027: este será el ajuste máximo",
    "enlace": "https://www.valoraanalitik.com/superfinanciera-confirma-aumento-de-las-tarifas-del-soat-para-2027-este-sera-el-ajuste-maximo/",
    "medio": "Valora Analitik",
@@ -500,52 +540,12 @@
    "fecha": "2026-12-31T02:26:00.000Z"
   },
   {
-   "titulo": "Aportes a salud subirán en 2027: Gobierno confirma las nuevas tarifas según los ingresos de los trabajadores",
-   "enlace": "https://www.valoraanalitik.com/aportes-a-salud-subiran-en-2027-gobierno-confirma-las-nuevas-tarifas-segun-los-ingresos-de-los-trabajadores/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/Ana-Maria-Vesga-ministra-de-Salud-firmo-la-resolucion-que-establece-las-nuevas-reglas-de-cotizacio.jpg",
-   "fecha": "2026-12-31T01:17:00.000Z"
-  },
-  {
-   "titulo": "Bolsa de Colombia cierra su año bursátil al frente de los principales mercados de la región",
-   "enlace": "https://www.valoraanalitik.com/bolsa-de-colombia-cierra-su-ano-bursatil-al-frente-de-los-principales-mercados-de-la-region/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/La-Bolsa-de-Colombia-lidero-el-desempeno-bursatil-de-los-principales-mercados-de-la-region-en-2026.jpg",
-   "fecha": "2026-12-31T00:12:00.000Z"
-  },
-  {
-   "titulo": "El impuesto de la reforma tributaria que ya se está cobrando a los compradores en Colombia",
-   "enlace": "https://www.valoraanalitik.com/el-impuesto-de-la-reforma-tributaria-que-ya-se-esta-cobrando-a-los-compradores-en-colombia/",
-   "medio": "Valora Analitik",
-   "tema": "finanzas",
-   "imagen": "https://www.valoraanalitik.com/wp-content/uploads/2026/12/El-impuesto-de-la-reforma-tributaria-que-ya-se-esta-cobrando-a-los-compradores-en-Colombia.jpg",
-   "fecha": "2026-12-30T23:20:00.000Z"
-  },
-  {
    "titulo": "CDT, Fondos de Inversión y ETF, entre las alternativas de inversión para 2027",
    "enlace": "https://www.larepublica.co/finanzas/cdt-fondos-de-inversion-y-etf-entre-las-alternativas-de-inversion-para-el-proximo-ano-4556179",
    "medio": "La República",
    "tema": "finanzas",
    "imagen": "https://img.lalr.co/cms/2026/12/30163213/web_fin_alternativasdeinverion.jpg?size=xl&ratio=r40_21&f=jpg",
    "fecha": "2026-12-30T21:51:28.000Z"
-  },
-  {
-   "titulo": "Cómo blindar sus cuentas bancarias ante el aumento de fraudes digitales",
-   "enlace": "https://www.larepublica.co/finanzas/como-blindar-sus-cuentas-bancarias-ante-el-aumento-de-fraudes-digitales-4555938",
-   "medio": "La República",
-   "tema": "finanzas",
-   "imagen": "https://img.lalr.co/cms/2026/12/30115139/Web_FIN__Fraude_Bancario.jpg?size=xl&ratio=r40_21&f=jpg",
-   "fecha": "2026-12-30T21:08:57.000Z"
-  },
-  {
-   "titulo": "Tiendas de barrio endurecen control de caja por el pico de efectivo de diciembre",
-   "enlace": "https://www.larepublica.co/finanzas/tiendas-de-barrio-endurecen-control-de-caja-por-el-pico-de-efectivo-de-diciembre-4556584",
-   "medio": "La República",
-   "tema": "finanzas",
-   "imagen": "https://img.lalr.co/cms/2026/12/30133422/WEB_fin_efectivo_cierre_de_ano.jpg?size=xl&ratio=r40_21&f=jpg",
-   "fecha": "2026-12-30T18:51:42.000Z"
   },
   {
    "titulo": "Aseguradoras han pagado cerca de $3,5 billones a los afectados por el terremoto del 10 de agosto",
@@ -628,5 +628,5 @@
    "fecha": "2026-11-18T15:53:16.000Z"
   }
  ],
- "actualizado": "2026-12-31T18:35:00.777Z"
+ "actualizado": "2027-01-01T01:20:06.987Z"
 }
